@@ -67,7 +67,12 @@ export function gatherSetupView(app){
   '<div class="awb-bottom"><div><strong>New regional plants ('+newHerbs.length+')</strong><p class="awb-muted">'+esc(missing.map(h=>h.name).join(', ')||'All proposed herb names are present in the linked catalogue.')+'</p>'+
   '<p class="awb-muted">Import creates World Items with reagent UUID links, pictures and descriptions. It never replaces existing Items. Refresh herb sources after importing.</p></div>'+
   button('gm-gather-import','Install missing biome herbs','awb-primary')+'</div>'+
-  '<details><summary>Notion herb tiers ('+originalTierConflicts.length+' anomalies)</summary><p class="awb-muted">These are pre-existing Notion definitions where the herb rarity differs from the reagent tier; no automatic changes are made.</p>'+
+  
+  '<div class="awb-bottom"><div><strong>Bundled botanical artwork</strong>'+
+  '<p class="awb-muted">The 23 new regional herb paintings are included locally as JPEGs. The original 43 Notion images have not been bundled; existing custom art is preserved. These controls only modify World Items, never compendium entries.</p></div>'+
+  button('gm-gather-artwork','Update missing/default art')+
+  button('gm-gather-artwork-force','Replace all available herb art')+'</div>'+
+'<details><summary>Notion herb tiers ('+originalTierConflicts.length+' anomalies)</summary><p class="awb-muted">These are pre-existing Notion definitions where the herb rarity differs from the reagent tier; no automatic changes are made.</p>'+
   originalTierConflicts.map(h=>'<p><strong>'+esc(h.name)+'</strong> · Herb '+esc(h.rarity)+' → '+esc(h.reagents.join(' / '))+'</p>').join('')+'</details>'+
   '<details><summary>Notion/source comparison ('+caveats.length+')</summary>'+
   '<div class="awb-folder-issues">'+(caveats.map(c=>'<p><strong>'+esc(c.name)+'</strong> · '+esc(c.message)+'</p>').join('')||'<p>No property differences detected for matched herbs.</p>')+'</div></details>'+
@@ -104,6 +109,20 @@ export async function gatherAction(app,action){
   const valid=await app.services.saveGatherConfig(settings(app));
   app.gatherOverridesDraft=structuredClone(valid);
   app.notice={text:'Biome DC overrides and herb weights saved.',kind:'good'};return true;
+ }
+ if(action==='gm-gather-artwork'||action==='gm-gather-artwork-force'){
+  const force=action==='gm-gather-artwork-force';
+  const confirmed=await foundry.applications.api.DialogV2.confirm({
+   window:{title:force?'Replace existing herb artwork':'Fill missing herb artwork'},
+   content:force?'<p>Replace custom images for matching World Items wherever a bundled herb image exists? Compendium Items remain unchanged.</p>':
+    '<p>Replace only blank/default placeholder images and the module\'s older herb SVG illustrations. Custom World Item artwork remains untouched.</p>',
+   yes:{label:force?'Replace available images':'Update default images'},no:{label:'Cancel'},rejectClose:false
+  });
+  if(!confirmed)return true;
+  const result=await app.services.updateHerbArtwork({overwriteCustom:force});
+  app.notice={text:'Updated '+result.updated+' World Item images; '+result.custom+
+   ' custom images protected, '+result.unbundled+' without bundled art, '+result.failed+' errors.',kind:result.failed?'warn':'good'};
+  return true;
  }
  if(action==='gm-gather-import'){
   const confirmed=await foundry.applications.api.DialogV2.confirm({

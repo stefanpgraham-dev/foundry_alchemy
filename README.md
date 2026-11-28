@@ -1,6 +1,12 @@
 # Alchemy Workbench — Foundry VTT v14 / D&D 5e
 
-**v0.5.9 — complete biome gathering, illustrated herb import and source-link fixes.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
+**v0.5.10 — local JPEG artwork for 23 new herbs and safe GM image refresh.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
+
+## Herb artwork status (v0.5.10)
+
+The 23 region-specific illustrated herbs now use real local JPGs in `assets/herbs/` instead of generated SVG stand-ins. New herb imports use the local assets automatically; the **GM Setup → Gathering → Update missing/default art** action updates only blank or default images and the module's previous SVGs on matching **World Items**. Existing custom art is protected; **Replace all available herb art** requires separate confirmation to overwrite it. Source-linked tables refresh afterwards. Compendium items are not edited.
+
+**Important limitation:** The original 43 Notion herb portraits are not yet bundled locally. Their Notion file references could be read but the original image bytes could not be transferred safely in this environment, so this update intentionally leaves their source artwork untouched. This release bundles 23 of 66, not all 66. To finish exact visual parity, obtain the remaining 43 Notion source images (for example through a Notion export), then add them to `assets/herbs/` and update the associated registry entries. No newly invented replacement illustrations are used in place of those originals.
 
 ## Installation
 

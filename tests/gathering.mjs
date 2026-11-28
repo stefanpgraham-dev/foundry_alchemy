@@ -21,10 +21,11 @@ for(const h of registry.herbs){
  if(h.new){
   assert.equal(h.biomes.length,1,'new herbs remain biome-specific');
   assert(h.description.length>=60,'new plants have real flavour descriptions');
-  assert(h.img?.endsWith('.svg'));
+  assert(h.img?.endsWith('.jpg'));
   const target=path.join(root,h.img.replace('modules/alchemy-workbench/',''));
   assert(fs.existsSync(target),'missing illustration for '+h.name+': '+target);
-  assert(fs.readFileSync(target,'utf8').includes('<svg'));
+  const bytes=fs.readFileSync(target);
+  assert(bytes.length>20000&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff,'bundled herb picture is a valid JPEG: '+h.name);
  }else assert(h.notionUrl.startsWith('https://'),'existing Notion source preserved');
 }
 // Simulate the linked 66 World/compendium Items and ensure every category is

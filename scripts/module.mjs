@@ -6,6 +6,7 @@ import {recipeDC,recipeHours,seedDefaults,validateLibrary,migrateRecipeTools} fr
 import {brewToolSummary} from './recipe-tools.mjs';
 import {brewingEligibility,selectBrewingTool,rollAlchemyToolCheck,naturalD20Result,herbalismEligibility,rollHerbalismGathering} from './eligibility.mjs';
 import {BIOMES,linkBiomeRegistry,biomeTable,weightedPick,gatherYield,validateGatherConfig} from './gathering.mjs';
+import {herbArtworkPlan} from './herb-artwork.mjs';
 import {defaultRules,validateRules,criticalDiceCount,bonusRollFormula,partialRollFormula,extraTimeHours} from './rules.mjs';
 import {macroActors,preferredMacroActor,resolveRequestedActor} from './actor-selection.mjs';
 
@@ -61,7 +62,7 @@ async function selectActor(){
 function workbench(actor){
  const app=new AlchemyWorkbench(actor,{
   get recipes(){return recipes;},get defaultRecipes(){return defaultRecipes;},get herbs(){return herbs;},get potions(){return game.settings.get(MID,'potionCatalog')||[];},mappings:setting,submit:submitAction,saveMappings,saveRecipes,
-  get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,herbalismEligibility,importGatherHerbs,
+  get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,herbalismEligibility,importGatherHerbs,updateHerbArtwork,
   directories:()=>game.settings.get(MID,'directoryConfig'),
   directoryReport:()=>game.settings.get(MID,'directoryReport'),
   rules:worldRules,saveRules,previewDirectories,refreshDirectories,pending:pendingDialog,brewingEligibility
@@ -286,6 +287,27 @@ async function refreshDirectories(config){
  }
  ui.notifications.info('Alchemy: '+scan.report.validHerbs+' herbs, '+scan.report.mappedReagents+'/9 reagents and '+scan.report.mappedPotions+' potion outputs mapped; '+scan.report.issues.length+' notices. '+marked+' actor Items classified.');
  return scan.report;
+}
+/** Updates matching World Item images only. Compendium contents, existing
+ * descriptions, linked reagents and user-supplied pictures are untouched
+ * unless the GM deliberately requests replacement. */
+async function updateHerbArtwork({overwriteCustom=false}={}){
+ if(!game.user.isGM)throw Error('GM privileges required to update artwork.');
+ const plan=herbArtworkPlan(game.items.contents,herbRegistry,{overwriteCustom});
+ let updated=0,failed=0;
+ for(const row of plan.updates){
+  try{await row.item.update({img:row.to});updated++;}
+  catch(error){failed++;console.warn(MID+': artwork update failed for '+row.item.name,error);}
+ }
+ if(updated){
+  const cfg=normalizeDirectoryConfig(game.settings.get(MID,'directoryConfig'));
+  if(cfg.herbFolderId||cfg.herbPackIds.length){
+   try{await refreshDirectories(cfg);}
+   catch(error){console.warn(MID+': herb images updated, but the source refresh failed',error);}
+  }
+ }
+ return {updated,failed,custom:plan.custom.length,unchanged:plan.unchanged.length,
+  unbundled:plan.unbundled.length,available:herbRegistry.herbs.filter(h=>Boolean(h.img)).length};
 }
 /** Explicit and idempotent world import; never overwrite a GM’s Items. */
 async function importGatherHerbs(){

@@ -1,5 +1,6 @@
 /* Biome-linked herb gathering and weighted selection. Pure functions are
  * independent of Foundry; only scanned herb source UUIDs may be awarded. */
+import {isDefaultHerbImage,bundledHerbImage} from './herb-artwork.mjs';
 export const BIOMES=Object.freeze(['Forest','Grasslands','Desert','Marsh','Jungle','Caves','Mountains','Shore','Tundra','Underground']);
 export const TIER_WEIGHTS=Object.freeze({common:60,rare:30,exotic:10});
 export const REAGENTS=Object.freeze(['common_curative','common_poisonous','common_reactive','rare_curative','rare_poisonous','rare_reactive','exotic_curative','exotic_poisonous','exotic_reactive']);
@@ -14,6 +15,7 @@ export function linkBiomeRegistry(scanned=[],registry={},overrides={}){
     original?.biomes||herb.biomes||[];
   const clean=[...new Set(biomes.filter(x=>BIOMES.includes(x)))];
   return {...herb,biomes:clean,
+   img:isDefaultHerbImage(herb.img)&&bundledHerbImage(original)?bundledHerbImage(original):herb.img,
    gatherWeight:safeWeight(override.weight??original?.weight??herb.gatherWeight??1),
    notionUrl:original?.notionUrl||'',registryMatched:Boolean(original),
    registryRarity:original?.rarity||'',
