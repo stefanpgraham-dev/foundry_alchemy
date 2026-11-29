@@ -13,6 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate brewing module syntax before packaging
+        run: |
+          node --check scripts/drink-engine.mjs
+          node --check scripts/drink-brewing.mjs
+          node --check scripts/module.mjs
+          node --check scripts/workbench.mjs
+          node --check scripts/directory-ui.mjs
+          node --check scripts/rules-ui.mjs
       - name: Run smoke and regression tests
         run: npm test
       - name: Build release manifest and ZIP
