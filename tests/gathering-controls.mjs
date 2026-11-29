@@ -98,7 +98,7 @@ assert(html.includes('data-rule-section="alchemy"><summary'),'collapsed alchemy 
 assert(html.includes('data-rule-section="gathering"><summary'),'collapsed gathering group');
 assert(html.includes('data-rule-section="drinks" open'),'drink group remains expanded');
 assert(html.includes('data-rule-subsection="potion-critical"'),'critical remains nested content');
-assert.match(css,/\\.awb-rule-section\\[open\\] > summary i/);
+assert.match(css,/\.awb-rule-section\[open\] > summary i/);
 assert.match(css,/\.awb-gathering-switch/);
 assert.match(css,/--awb-ui-panel/);
 console.log('World gathering switch defaults, UI and GM action guards, silent d10000 and persistent rules rollups passed.');
