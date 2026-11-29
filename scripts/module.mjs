@@ -4,8 +4,8 @@ import {AlchemyWorkbench} from './workbench.mjs';
 import {scanConfiguredSources,defaultDirectoryConfig,normalizeDirectoryConfig,sourceAliases} from './directories.mjs';
 import {recipeDC,recipeHours,seedDefaults,validateLibrary,migrateRecipeTools} from './recipes.mjs';
 import {brewToolSummary} from './recipe-tools.mjs';
-import {brewingEligibility,selectBrewingTool,rollAlchemyToolCheck,naturalD20Result,herbalismEligibility,rollHerbalismGathering} from './eligibility.mjs';
-import {BIOMES,linkBiomeRegistry,biomeTable,weightedPick,gatherYield,validateGatherConfig} from './gathering.mjs';
+import {brewingEligibility,selectBrewingTool,rollAlchemyToolCheck,naturalD20Result,herbalismEligibility,rollHerbalismGathering,natureEligibility,rollNatureHerbs} from './eligibility.mjs';
+import {BIOMES,linkBiomeRegistry,biomeTable,weightedPick,gatherYield,validateGatherConfig,discoveryTable,discoveredTier,specificFindDC,rarityGatherDC,eligibleSpecificHerbs} from './gathering.mjs';
 import {herbArtworkPlan} from './herb-artwork.mjs';
 import {defaultRules,validateRules,criticalDiceCount,bonusRollFormula,partialRollFormula,extraTimeHours} from './rules.mjs';
 import {macroActors,preferredMacroActor,resolveRequestedActor} from './actor-selection.mjs';
@@ -29,6 +29,9 @@ async function saveGatherConfig(config){
 const openWorkbenches=new Set();
 let recipes=[],herbs=[],defaultRecipes=[],herbRegistry={herbs:[]};
 const locks=new Set(),waiting=new Map(),decisions=new Map();
+// GM-authoritative finds are one-use and actor-specific. Actor flags mirror
+// discoveries for display only; they cannot authorize an inventory reward.
+const foundHerbs=new Map();
 const SOCKET=`module.${MID}`;
 const pickGM=()=>game.users.filter(u=>u.active&&u.isGM).sort((a,b)=>a.id.localeCompare(b.id))[0];
 const owns=(actor,user)=>user?.isGM||actor?.testUserPermission(user,'OWNER');
@@ -62,7 +65,7 @@ async function selectActor(){
 function workbench(actor){
  const app=new AlchemyWorkbench(actor,{
   get recipes(){return recipes;},get defaultRecipes(){return defaultRecipes;},get herbs(){return herbs;},get potions(){return game.settings.get(MID,'potionCatalog')||[];},mappings:setting,submit:submitAction,saveMappings,saveRecipes,
-  get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,herbalismEligibility,importGatherHerbs,updateHerbArtwork,
+  get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,herbalismEligibility,natureEligibility,importGatherHerbs,updateHerbArtwork,
   directories:()=>game.settings.get(MID,'directoryConfig'),
   directoryReport:()=>game.settings.get(MID,'directoryReport'),
   rules:worldRules,saveRules,previewDirectories,refreshDirectories,pending:pendingDialog,brewingEligibility
@@ -257,6 +260,7 @@ async function refreshDirectories(config){
   await game.settings.set(MID,'directoryConfig',selection);
   await game.settings.set(MID,'directoryReport',scan.report);
   herbs=scan.herbs;
+  foundHerbs.clear();
   if(hasPotionSource){
    recipes.splice(0,recipes.length,...nextRecipes);
    // The recipe editor retains a draft across re-renders. Update it after an
@@ -365,7 +369,7 @@ async function submitAction(data){
   waiting.set(message.nonce,{resolve,reject,timeout});
  });
  game.socket.emit(SOCKET,message);
- const result=await answer;ui.notifications.info(result);return result;
+ const result=await answer;ui.notifications.info(typeof result==='string'?result:result?.message||'Alchemy action completed.');return result;
 }
 async function roll(formula,flavor,actor){
  const r=await new Roll(formula).evaluate();
@@ -469,11 +473,14 @@ async function executeRequest(p,senderId){
  finally{locks.delete(key);}
 }
 function respond(p,userId,ok,message){
- if(userId===game.user.id){ui.notifications[ok?'info':'error'](`Alchemy: ${message}`);return;}
+ if(userId===game.user.id){
+  const display=typeof message==='string'?message:message?.message||'Alchemy action completed.';
+  ui.notifications[ok?'info':'error']('Alchemy: '+display);return;
+ }
  game.socket.emit(SOCKET,{type:'result',nonce:p.nonce,targetUserId:userId,ok,message});
 }
 async function performAction(p,senderId){
- if(!['brew','extract','refine','finish','gather'].includes(p.mode))throw new Error('Invalid crafting mode.');
+ if(!['brew','extract','refine','finish','gather','find'].includes(p.mode))throw new Error('Invalid crafting mode.');
  const actor=validActor(p.actorId,senderId),map=setting();
  if(p.mode==='finish'){
   if(!game.users.get(senderId)?.isGM)throw new Error('Only the GM can complete pending brewing time.');
@@ -495,36 +502,86 @@ async function performAction(p,senderId){
   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:`<p><strong>Alchemy completed:</strong> ${esc(job.recipeName)} × ${job.batch}. Additional ${job.extraHours} hours elapsed.</p>`});
   return `${job.recipeName} × ${job.batch} awarded.`;
  }
+ if(p.mode==='find'){
+  if(!BIOMES.includes(p.biome))throw Error('Choose a valid herb biome.');
+  if(!['random','specific'].includes(p.findMode))throw Error('Choose random or specific herb discovery.');
+  const eligible=eligibleSpecificHerbs(herbs,p.biome);
+  if(!eligible.length)throw Error('No mapped and enabled herbs in this biome. Refresh sources.');
+  if(!natureEligibility(actor).ok)throw Error('Native Nature skill roll unavailable.');
+  const policy=worldRules().gathering;
+  const base=gatherConfig().biomeDC?.[p.biome]??policy.findDC;
+  let dc=base,target=null;
+  if(p.findMode==='specific'){
+   target=eligible.find(h=>h.id===p.herbId);
+   if(!target)throw Error('The requested herb is not available in this biome.');
+   dc=specificFindDC(base,target.rarity,policy);
+  }
+  // Another find attempt replaces the previous discovery, including on failure.
+  foundHerbs.delete(actor.id);
+  await actor.unsetFlag(MID,'herbDiscovery');
+  const check=await rollNatureHerbs(actor,dc,{reason:'Find '+(target?.name||'Herbs')});
+  let chosen=null,unlocked=null;
+  if(check.total>=dc){
+   if(target)chosen=target;
+   else{
+    unlocked=discoveredTier(check.total,base,herbs,p.biome,{rareMargin:policy.rareMargin,exoticMargin:policy.exoticMargin});
+    if(unlocked){
+     const table=discoveryTable(herbs,p.biome,unlocked);
+     const first=await roll('1d100',p.biome+' '+unlocked+' herb table · first d100',actor);
+     const second=await roll('1d100',p.biome+' '+unlocked+' herb table · second d100',actor);
+     const value=(Number(first.total)-1)*100+Number(second.total);
+     chosen=weightedPick(table,value).herb;
+    }
+   }
+  }
+  const found=chosen?{id:chosen.id,name:chosen.name,rarity:chosen.rarity,img:chosen.img,
+   biome:p.biome,sourceUuid:chosen.sourceUuid}:null;
+  if(found){
+   foundHerbs.set(actor.id,{...found,issuedTo:senderId});
+   await actor.setFlag(MID,'herbDiscovery',found);
+  }
+  const message=found?'Found '+found.name+' ('+found.rarity+') in '+p.biome+'. Gather it before searching again.':
+   'Found no harvestable herbs in '+p.biome+' (Nature '+check.total+' vs DC '+dc+').';
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:
+   '<article class="awb-chat"><h3>Find Herbs · '+esc(p.biome)+'</h3>'+
+   '<p><strong>Intelligence (Nature):</strong> '+check.total+' vs DC '+dc+'</p>'+
+   (found?'<p><strong>Discovered:</strong> '+esc(found.name)+' ('+esc(found.rarity)+')</p>':
+    '<p>No herbs discovered.</p>')+'</article>'});
+  return {message,found};
+ }
  if(p.mode==='gather'){
-   if(!BIOMES.includes(p.biome))throw Error('Select a valid gathering biome.');
-   const rule=worldRules().gathering,dc=gatherConfig().biomeDC?.[p.biome]||rule.dc;
-   const table=biomeTable(herbs,p.biome,rule.tierWeights);
-   if(!table.length)throw Error('No eligible source-linked herbs in '+p.biome+'. Refresh herb sources.');
+  const found=foundHerbs.get(actor.id);
+  if(!found)throw Error('Find an herb first using Nature. No verified discovery is pending.');
+  if(!BIOMES.includes(p.biome)||found.biome!==p.biome)throw Error('The discovered herb belongs to a different biome.');
+  if(!['herbalism','nature'].includes(p.method))throw Error('Select a valid gathering method.');
+  const herb=herbBy(found.id);
+  if(!herb||herb.sourceUuid!==found.sourceUuid||herb.rarity!==found.rarity||
+   !eligibleSpecificHerbs(herbs,p.biome).some(x=>x.id===herb.id))
+   throw Error('The discovered source herb is no longer available. Find herbs again.');
+  const policy=worldRules().gathering,dc=rarityGatherDC(herb.rarity,policy);
+  const method=p.method;
+  if(method==='herbalism'){
    const eligible=herbalismEligibility(actor);
    if(!eligible.ok)throw Error(eligible.errors.join(' '));
-   const check=await rollHerbalismGathering(actor,dc);
-   const count=gatherYield(check.total,dc,rule);
-   const selected=new Map();
-   for(let i=0;i<count;i++){
-    const high=await roll('1d100',p.biome+' herb table · first d100',actor);
-    const low=await roll('1d100',p.biome+' herb table · second d100',actor);
-    const value=(Number(high.total)-1)*100+Number(low.total);
-    const herb=weightedPick(table,value).herb;
-    selected.set(herb.id,{herb,qty:(selected.get(herb.id)?.qty||0)+1});
-   }
-   if(selected.size){
-    const outputs=[...selected.values()].map(x=>({kind:'herb',id:x.herb.id,quantity:x.qty}));
-    await applyInventory(actor,[],outputs,map);
-   }
-   const report=[...selected.values()].map(x=>'<li>'+esc(x.herb.name)+' × '+x.qty+'</li>').join('');
-   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:
-    '<article class="awb-chat"><h3>Herb Gathering · '+esc(p.biome)+'</h3>'+
-    '<p><strong>Wisdom (Herbalism Kit):</strong> '+check.total+' vs DC '+dc+
+  }else if(!natureEligibility(actor).ok)
+   throw Error('Native Nature checks are unavailable.');
+  // A discovery grants one attempt. Consume before rolling to prevent retry
+  // farming after failed checks or errors awarding Items.
+  foundHerbs.delete(actor.id);
+  await actor.unsetFlag(MID,'herbDiscovery');
+  const check=method==='herbalism'?await rollHerbalismGathering(actor,dc):
+   await rollNatureHerbs(actor,dc,{disadvantage:true,reason:'Gather '+herb.name});
+  const count=gatherYield(check.total,dc,policy);
+  if(count)await applyInventory(actor,[],[{kind:'herb',id:herb.id,quantity:count}],map);
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:
+   '<article class="awb-chat"><h3>Gather Herbs · '+esc(herb.name)+'</h3>'+
+   '<p><strong>'+(method==='nature'?'Intelligence (Nature), disadvantage':'Wisdom (Herbalism Kit)')+
+    ':</strong> '+check.total+' vs '+esc(herb.rarity)+' DC '+dc+
     ' · <strong>Collected:</strong> '+count+'</p>'+
-    (report?'<ul>'+report+'</ul>':'<p>No herbs collected.</p>')+'</article>'});
-   return count?'Gathered '+count+' herb'+(count===1?'':'s')+' from '+p.biome+'.':
-    'Gathering failed; no herbs collected.';
-  }
+   '</article>'});
+  return count?'Gathered '+count+' × '+herb.name+'.':
+   'Failed to gather '+herb.name+'. The discovery has been used.';
+ }
   if(p.mode==='extract'){
   const plan=planExtract(actor,p.herbId,p.itemId,p.quantity,herbs,map,p.reagentKey);
   await applyInventory(actor,plan.consume,plan.outputs,map);

@@ -1,6 +1,18 @@
 # Alchemy Workbench — Foundry VTT v14 / D&D 5e
 
-**v0.5.10 — local JPEG artwork for 23 new herbs and safe GM image refresh.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
+**v0.5.11 — Nature-based herb discovery, specific searches and rarity-based harvesting.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
+
+## v0.5.11 — Find and Gather Herbs
+
+**Two-stage exploration:** Select a biome, then **Find Herbs** with an Intelligence (Nature) check. A general search against the biome DC finds Common at DC, Rare at DC +5, or Exotic at DC +10. The first matching, source-linked herb is chosen by the **weighted table within the unlocked rarity tier**, not the earlier 60/30/10 cross-tier lottery. If the unlocked tier is empty in that biome, discovery falls back to the highest available lower tier. The **GM Setup → Gathering** biome DC settings control this discovery check. A failed search awards nothing.
+
+**Specific search:** Choose a herb that is actually mapped to that biome. Its Nature check DC is the biome's finding DC plus a configurable rarity bonus (default Common +0, Rare +5, Exotic +10). A targeted success finds that exact herb, never a substitute. Entries missing from the source folder/compendium or disabled with weight 0 are not offered.
+
+**Gathering the discovered herb:** A successful find is a one-use opportunity. **Gather Herbs** can use either **Wisdom (Herbalism Kit)** (carried and proficient) or **Intelligence (Nature) with disadvantage**, without requiring a kit. Gathering DCs depend on **the herb's rarity**: default Common 12, Rare 17, Exotic 22, adjustable globally in **GM Setup → Rules**. A successful harvest grants one copy of the found herb, DC +5 grants two, and DC +10 grants three copies. One identified species is harvested per attempt; items are copied from the actual validated World/compendium source. Each attempt consumes the discovery regardless of success or failure. The GM performs all rolls and inventory changes.
+
+**Migration:** The old global gathering DC is recognised as the new default *finding* DC when loading pre-0.5.11 rules. Per-biome DC overrides and per-herb weights remain. Stored legacy 60/30/10 tier weights remain readable for compatibility but **no longer affect discovery**; Nature roll margins decide the tier. This fixes the previous possibility of an Exotic draw on a barely successful discovery check.
+
+**Operational note:** A successful find is held in the active GM's memory and mirrored to the actor flag for the UI. Reloading/restarting the active GM clears the authority to award it; find again after restart. This prevents a client from inventing a found herb or altering its rarity during gathering.
 
 ## Herb artwork status (v0.5.10)
 

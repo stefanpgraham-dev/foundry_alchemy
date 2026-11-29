@@ -6,7 +6,10 @@ export const defaultRules=()=>({
  hours:{common:2,rare:4,exotic:6},
  maxBatch:100,
  gathering:{
-  dc:15,plusFive:5,plusTen:10,yield2:2,yield3:3,
+  dc:15,findDC:15,rareMargin:5,exoticMargin:10,
+  gatherDC:{common:12,rare:17,exotic:22},
+  specificBonus:{common:0,rare:5,exotic:10},
+  plusFive:5,plusTen:10,yield2:2,yield3:3,
   tierWeights:{common:60,rare:30,exotic:10}
  },
  critical:{
@@ -54,7 +57,16 @@ export function validateRules(input){
   schema:1,dc:{},hours:{},
   maxBatch:integer(input.maxBatch??d.maxBatch,'Maximum batch',1,100),
   gathering:{
-   dc:integer(g.dc??d.gathering.dc,'Herb gathering DC',1,40),
+   // Legacy dc and tierWeights are retained for old saved worlds, but
+   // finding determines the rarity tier instead of using a tier lottery.
+   dc:integer(g.dc??d.gathering.dc,'Legacy herb gathering DC',1,40),
+   findDC:integer(g.findDC??g.dc??d.gathering.findDC,'Base biome Nature DC',1,40),
+   rareMargin:integer(g.rareMargin??d.gathering.rareMargin,'Rare discovery margin',1,20),
+   exoticMargin:integer(g.exoticMargin??d.gathering.exoticMargin,'Exotic discovery margin',2,30),
+   gatherDC:Object.fromEntries(['common','rare','exotic'].map(t=>[
+    t,integer(g.gatherDC?.[t]??d.gathering.gatherDC[t],t+' herbalism gathering DC',1,40)])),
+   specificBonus:Object.fromEntries(['common','rare','exotic'].map(t=>[
+    t,integer(g.specificBonus?.[t]??d.gathering.specificBonus[t],t+' specific find DC bonus',0,30)])),
    plusFive:integer(g.plusFive??d.gathering.plusFive,'Second herb margin',1,20),
    plusTen:integer(g.plusTen??d.gathering.plusTen,'Third herb margin',2,30),
    yield2:integer(g.yield2??d.gathering.yield2,'Second herb yield',1,10),
@@ -81,6 +93,14 @@ export function validateRules(input){
   }
  };
  if(!checked.failure.twoPassMode)throw Error('Both-success failure outcome must be player choice, extra time or immediate yield.');
+ if(checked.gathering.exoticMargin<=checked.gathering.rareMargin)
+  throw Error('Exotic discovery margin must exceed rare discovery margin.');
+ if(checked.gathering.gatherDC.rare<checked.gathering.gatherDC.common||
+    checked.gathering.gatherDC.exotic<checked.gathering.gatherDC.rare)
+  throw Error('Gathering DC must not decrease at higher rarity.');
+ if(checked.gathering.specificBonus.rare<checked.gathering.specificBonus.common||
+    checked.gathering.specificBonus.exotic<checked.gathering.specificBonus.rare)
+  throw Error('Specific search DC bonus must not decrease at higher rarity.');
  if(checked.gathering.plusTen<=checked.gathering.plusFive)
   throw Error('Third herb margin must exceed second herb margin.');
  if(checked.gathering.yield3<checked.gathering.yield2)

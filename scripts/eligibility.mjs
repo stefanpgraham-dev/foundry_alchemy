@@ -126,3 +126,30 @@ export async function rollHerbalismGathering(actor,dc){
   throw Error('Herbalism gathering check was cancelled.');
  return roll;
 }
+
+/** Native dnd5e Nature (Intelligence) skill checks.
+ * Gathering by Nature has disadvantage; discovery uses a normal Nature check.
+ * Explicit per-roll options preserve the system's own modifier/effect pipeline.
+ */
+export function natureEligibility(actor){
+ return {ok:typeof actor?.rollSkill==='function',
+  errors:typeof actor?.rollSkill==='function'?[]:['Native D&D 5e Nature skill checks unavailable.']};
+}
+export async function rollNatureHerbs(actor,dc,{disadvantage=false,reason='Find Herbs'}={}){
+ const eligible=natureEligibility(actor);
+ if(!eligible.ok)throw Error(eligible.errors.join(' '));
+ const cfg={skill:'nat',target:dc};
+ if(disadvantage){
+  cfg.disadvantage=true;
+  cfg.advantage=false;
+  cfg.rolls=[{options:{advantageMode:-1,disadvantage:true}}];
+ }
+ const result=await actor.rollSkill(cfg,{configure:false},{
+  create:true,data:{flavor:'Alchemy · Intelligence (Nature) · '+reason+
+   ' · DC '+dc+(disadvantage?' · Disadvantage':'')}
+ });
+ const roll=Array.isArray(result)?result[0]:result?.rolls?.[0]||result;
+ if(!roll||!Number.isFinite(Number(roll.total)))
+  throw Error('Nature check was cancelled.');
+ return roll;
+}

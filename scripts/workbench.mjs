@@ -41,6 +41,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
      this.rulesDraft=null;this.rulesDirty=false;
      this.herbQuery='';this.herbFilter='all';this.herbSort='name';
      this.gatherBiome='Caves';this.gatherOverridesDraft=null;
+     this.gatherFindMode='random';this.gatherSpecificId=null;this.gatherMethod='herbalism';this.gatherTableTier='common';this.gatherFound=null;
     this.busy=false;this.notice=null;
     this._artworkCache=new Map();
     this._checkedArtwork=new Set();
@@ -293,7 +294,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(['refine-minus','refine-plus'].includes(action)){this.refineQty+=action.endsWith('minus')?-1:1;await this.render();return;}
     try{
       this.busy=true;
-      if(action==='gather-roll')await gatherAction(this,action);
+      if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
       else if(action==='brew')await this._doBrew();
       else if(action==='extract')await this._doExtract();
       else if(action==='refine')await this._doRefine();

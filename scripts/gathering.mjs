@@ -51,6 +51,43 @@ export function biomeTable(herbs,biome,tierWeights=TIER_WEIGHTS){
  }
  return rows;
 }
+/** Discovery is rarity-gated by the Nature check, rather than a global
+ * 60/30/10 lottery. Per-herb weights still govern selection within each tier. */
+export const DISCOVERY_TIERS=Object.freeze(['common','rare','exotic']);
+export function discoveryTable(herbs,biome,tier){
+ if(!BIOMES.includes(biome))throw Error('Unknown gathering biome.');
+ if(!DISCOVERY_TIERS.includes(tier))throw Error('Unknown herb rarity.');
+ const group=herbs.filter(h=>h?.sourceUuid&&h.biomes?.includes(biome)&&
+  h.rarity===tier&&Number(h.gatherWeight??1)>0)
+  .sort((a,b)=>a.name.localeCompare(b.name));
+ const sum=group.reduce((n,h)=>n+Math.max(0,Number(h.gatherWeight??1)),0);
+ if(!sum)return [];
+ return group.map(herb=>({herb,tier,probability:100*Number(herb.gatherWeight??1)/sum}));
+}
+/** The check sets a *maximum* findable rarity. Empty rarity tiers step down
+ * to a lower unlocked tier rather than inventing an out-of-biome Item. */
+export function discoveredTier(total,dc,herbs,biome,{rareMargin=5,exoticMargin=10}={}){
+ if(!Number.isFinite(Number(total))||!Number.isFinite(Number(dc)))throw Error('Invalid Nature check.');
+ const difference=Number(total)-Number(dc);
+ if(difference<0)return null;
+ const unlocked=difference>=exoticMargin?'exotic':difference>=rareMargin?'rare':'common';
+ const max=DISCOVERY_TIERS.indexOf(unlocked);
+ for(let i=max;i>=0;i--)if(discoveryTable(herbs,biome,DISCOVERY_TIERS[i]).length)
+  return DISCOVERY_TIERS[i];
+ return null;
+}
+export function specificFindDC(base,rarity,gathering){
+ if(!DISCOVERY_TIERS.includes(rarity))throw Error('Invalid specific herb rarity.');
+ const bonus=Number(gathering?.specificBonus?.[rarity]??{common:0,rare:5,exotic:10}[rarity]);
+ return Number(base)+bonus;
+}
+export function rarityGatherDC(rarity,gathering){
+ if(!DISCOVERY_TIERS.includes(rarity))throw Error('Invalid gathered herb rarity.');
+ return Number(gathering?.gatherDC?.[rarity]??{common:12,rare:17,exotic:22}[rarity]);
+}
+export function eligibleSpecificHerbs(herbs,biome){
+ return DISCOVERY_TIERS.flatMap(t=>discoveryTable(herbs,biome,t).map(r=>r.herb));
+}
 export function weightedPick(entries,roll){
  const r=Number(roll);
  if(!Number.isFinite(r)||r<1||r>10000||!Number.isSafeInteger(r))throw Error('Weighted result must be 1–10000');

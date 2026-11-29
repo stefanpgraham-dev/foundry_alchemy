@@ -20,17 +20,26 @@ export function rulesView(app){
   '<div class="awb-rule-tier"><strong>'+tier[0].toUpperCase()+tier.slice(1)+'</strong>'+
   numbers('dc.'+tier,r.dc[tier],{min:1,max:40})+
   numbers('hours.'+tier,r.hours[tier],{min:.25,max:72,step:.25})+'</div>').join('');
- const gathering=sheet('Herb gathering',
-  'Make a Wisdom (Herbalism Kit) check. Each successful herb is drawn separately from the selected biome table.',
+ const gathering=sheet('Find and gather herbs',
+  'First locate a source-linked herb with Intelligence (Nature). A general search unlocks Common at the biome DC, Rare at DC +5 and Exotic at DC +10. Then harvest the discovered Item using a rarity-based check.',
   '<div class="awb-rule-fields">'+
-  field('Gathering DC','Default 15; each biome may override the DC.',numbers('gathering.dc',r.gathering.dc,{min:1,max:40}))+
+  field('Base Nature discovery DC','Default 15; individual biomes can override this under Gathering.',numbers('gathering.findDC',r.gathering.findDC,{min:1,max:40}))+
+  field('Rare discovery margin','Default DC +5 above biome Nature DC.',numbers('gathering.rareMargin',r.gathering.rareMargin,{min:1,max:20}))+
+  field('Exotic discovery margin','Default DC +10 above biome Nature DC.',numbers('gathering.exoticMargin',r.gathering.exoticMargin,{min:2,max:30}))+
+  '</div>'+
+  '<h4>Targeted Nature search bonuses</h4><p class="awb-muted">Looking for a specific herb uses biome Nature DC plus the bonus for its rarity. It does not roll a random herb.</p>'+
+  '<div class="awb-rule-fields">'+
+  tiers.map(t=>field(t[0].toUpperCase()+t.slice(1)+' specific search bonus',
+   'Added to the current biome DC.',numbers('gathering.specificBonus.'+t,r.gathering.specificBonus[t],{min:0,max:30}))).join('')+
+  '</div>'+
+  '<h4>Gathering DC by herb rarity</h4><p class="awb-muted">Wisdom (Herbalism Kit) requires a proficient kit. Intelligence (Nature) is allowed instead, always at disadvantage.</p>'+
+  '<div class="awb-rule-fields">'+
+  tiers.map(t=>field(t[0].toUpperCase()+t.slice(1)+' gathering DC',
+   'Used only after successfully finding that herb.',numbers('gathering.gatherDC.'+t,r.gathering.gatherDC[t],{min:1,max:40}))).join('')+
   field('Second yield at DC +','Default +5.',numbers('gathering.plusFive',r.gathering.plusFive,{min:1,max:20}))+
-  field('Herbs at second threshold','Default 2.',numbers('gathering.yield2',r.gathering.yield2,{min:1,max:10}))+
+  field('Herbs at second threshold','Default 2 of the found herb.',numbers('gathering.yield2',r.gathering.yield2,{min:1,max:10}))+
   field('Third yield at DC +','Default +10.',numbers('gathering.plusTen',r.gathering.plusTen,{min:2,max:30}))+
-  field('Herbs at third threshold','Default 3.',numbers('gathering.yield3',r.gathering.yield3,{min:1,max:10}))+
-  field('Common rarity weight','Default 60.',numbers('gathering.tierWeights.common',r.gathering.tierWeights.common,{min:0,max:100}))+
-  field('Rare rarity weight','Default 30.',numbers('gathering.tierWeights.rare',r.gathering.tierWeights.rare,{min:0,max:100}))+
-  field('Exotic rarity weight','Default 10.',numbers('gathering.tierWeights.exotic',r.gathering.tierWeights.exotic,{min:0,max:100}))+
+  field('Herbs at third threshold','Default 3 of the found herb.',numbers('gathering.yield3',r.gathering.yield3,{min:1,max:10}))+
   '</div>');
  const critical=sheet('Critical success',
   'A natural d20 at or above the threshold triggers independent Alchemist’s Supplies follow-up checks. Each successful check can grant bonus potions.',
@@ -54,7 +63,7 @@ export function rulesView(app){
   field('Additional time for full yield','Percent of the original brewing time; default +50%.',numbers('failure.extraTimePercent',r.failure.extraTimePercent,{min:0,max:300}))+
   '</div>');
  return '<div class="awb-rules"><div class="awb-rule-heading"><div><h2>Brewing rules</h2>'+
-  '<p class="awb-muted">World-wide rules. Every change affects future brewing attempts; pending batches retain their original reward and time.</p></div>'+
+  '<p class="awb-muted">World-wide rules for brewing and herb discovery. Changes affect future attempts; pending brewing batches retain their original reward and time.</p></div>'+
   '<div class="awb-rule-toolbar"><button type="button" class="awb-primary" data-action="gm-rules-save">Save rules</button>'+
   '<button type="button" data-action="gm-rules-reset">Restore default rules</button></div></div>'+
   sheet('Difficulty and brewing time','The highest ingredient tier selects this DC and duration. Individual recipes can override either.',
@@ -64,7 +73,8 @@ export function rulesView(app){
   sheet('Fixed crafting fundamentals','These are intentionally not toggles: modifying them requires changes to the item economy and check pipeline, not just configuration.',
     '<div class="awb-rule-static"><p><strong>Tool check:</strong> Intelligence + Alchemist’s Supplies, requiring both tools and proficiency (or expertise).</p>'+
     '<p><strong>Dice:</strong> Initial and follow-up d20s use native D&D 5e checks. Bonus, partial and percentile rolls appear in Foundry chat / Dice So Nice.</p>'+
-    '<p><strong>Gathering:</strong> Wisdom (Herbalism Kit), with GM-awarded source-verified loot; time managed by the GM.</p>'+ 
+    '<p><strong>Herb finding:</strong> Intelligence (Nature) determines which herb is located and its tier. A targeted find increases DC by rarity.</p>'+ 
+    '<p><strong>Herb gathering:</strong> Wisdom (Herbalism Kit) or Intelligence (Nature) with disadvantage. DC is based on the herb rarity, and the find grants one harvest attempt. Time managed by the GM.</p>'+ 
     '<p><strong>Herb extraction:</strong> 1 herb → 1 chosen reagent; no check.</p>'+
     '<p><strong>Reagent value:</strong> Common 1, Rare 3, Exotic 9; downgrades only, with unspent change returned. No check.</p>'+
     '<p><strong>Timing:</strong> GM manages elapsed time; extra-time jobs are completed by GM action. No automatic calendar advancement.</p></div>')+
