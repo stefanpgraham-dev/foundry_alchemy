@@ -139,6 +139,82 @@ export async function performDrinkBrew(actor,p,mappings){
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>'+esc(data.name)+'</strong> brewed: '+doses+' doses ('+drink.hours+' hours). Properties have been recorded on the consumable.</p>'});
  return data.name+' · '+doses+' doses';
 }
+
+/* Only effects with well-defined native mechanics are applied automatically.
+   Complex triggers (on attacks, speech, concentration, ongoing damage, haste,
+   spell-slot arbitration) are deliberately left for the GM rather than applying
+   incorrect always-on bonuses. */
+function seconds(value,kind){
+ if(kind==='haste')return Math.max(6,Number(value)*6);
+ if(value==='1 minute'||value==='1 minutes')return 60;
+ if(value==='1 hour')return 3600;
+ if(value==='8 hours')return 28800;
+ return 60;
+}
+async function activeEffect(actor,title,changes,time,statuses=[]){
+ await actor.createEmbeddedDocuments('ActiveEffect',[{
+  name:title,img:'icons/consumables/drinks/beer-mug-brown.webp',
+  origin:actor.uuid,disabled:false,transfer:false,changes,
+  duration:{seconds:time,startTime:game.time.worldTime},
+  ...(statuses.length?{statuses}:{}),
+  flags:{[MID]:{drinkEffect:true}}
+ }]);
+}
+async function applyDrinkResult(actor,effect,positive,val){
+ const kind=effect.kind;
+ const n=Number(val);
+ const text=positive?'Benefit':'Drawback';
+ const title='Brewed drink · '+text+' · '+kind;
+ const duration=seconds(val,kind);
+ const change=(key,value,mode=2)=>({key,mode,value:String(value),priority:20});
+ const mood=positive?1:-1;
+ // Straightforward immediate HP results and temp HP: no separate chat dice.
+ if(['heal','temp'].includes(kind)&&Number.isFinite(n)){
+  const hp=actor.system?.attributes?.hp||{};
+  if(kind==='heal'){
+   const next=Math.max(0,Math.min(Number(hp.max||0),Number(hp.value||0)+n*mood));
+   await actor.update({'system.attributes.hp.value':next});return true;
+  }
+  if(positive){await actor.update({'system.attributes.hp.temp':Math.max(Number(hp.temp||0),n)});return true;}
+  await actor.update({'system.attributes.hp.value':Math.max(0,Number(hp.value||0)-n)});return true;
+ }
+ if(kind==='speed'){
+  await activeEffect(actor,title,[change('system.attributes.movement.walk',10*mood)],duration);return true;
+ }
+ if(kind==='ac'){
+  await activeEffect(actor,title,[change('system.attributes.ac.bonus',mood)],duration);return true;
+ }
+ // Conditions are native D&D 5e ActiveEffect statuses. Positive versions end
+ // the existing condition; full immunity is still descriptive/GM-managed.
+ const conditions={frightened:'frightened',charmed:'charmed',poisoned:'poisoned',paralyzed:'paralyzed',sight:'blinded'};
+ const status=conditions[kind];
+ if(status){
+  if(positive){
+   if(kind==='sight')return false;
+   const afflicted=[...actor.effects].filter(e=>e.statuses?.has?.(status));
+   if(afflicted.length)await actor.deleteEmbeddedDocuments('ActiveEffect',afflicted.map(e=>e.id));
+   return false; // Permanent immunity is NOT applied automatically.
+  }
+  await activeEffect(actor,title,[],duration,[status]);return true;
+ }
+ if(kind==='poison-resistance'&&!positive){
+  await activeEffect(actor,title,[],duration,['poisoned']);return true;
+ }
+ const mids={
+  'physical-saves':['str','dex','con'].map(k=>'flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.ability.save.'+k),
+  'mental-saves':['int','wis','cha'].map(k=>'flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.ability.save.'+k),
+  'physical-checks':['str','dex','con'].map(k=>'flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.ability.check.'+k),
+  'mental-checks':['int','wis'].map(k=>'flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.ability.check.'+k),
+  initiative:['flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.ability.check.init'],
+  intimidation:['flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.skill.itm'],
+  social:['flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.skill.prs','flags.midi-qol.'+(positive?'advantage':'disadvantage')+'.skill.dec']
+ };
+ if(mids[kind]?.length && game.modules.get('midi-qol')?.active){
+  await activeEffect(actor,title,mids[kind].map(k=>change(k,1,5)),duration);return true;
+ }
+ return false;
+}
+
 export async function performDrinkDose(actor,item){
  const data=item?.getFlag?.(MID,'drink');if(!data)throw Error('Not a brewed drink.');
  const current=Number(item.system?.uses?.spent||0),max=Number(item.system?.uses?.max||data.doses);
@@ -154,12 +230,16 @@ export async function performDrinkDose(actor,item){
   const pv=valueFor(positive,effect.tier),nv=valueFor(negative,effect.negativeTier);
   const resolve=async v=>/^\\d+d\\d+$/.test(v)?String(await die(v)):v;
   const posVal=await resolve(pv),negVal=await resolve(nv);
-  reports.push('Benefit: '+positive.positive.replace('X',posVal));
+  const benefitAuto=await applyDrinkResult(actor,positive,true,posVal);
+  reports.push('Benefit: '+positive.positive.replace('X',posVal)+(benefitAuto?' (applied)':' (GM resolution where required)'));
   // CON saves are player facing, so use native visible rolls.
   const rolls=await actor.rollSavingThrow({ability:'con',target:saveDC},{configure:false},
    {create:true,data:{flavor:'Brewed '+type.label+' · resist '+effect.category+' drawback · DC '+saveDC}});
   const check=Array.isArray(rolls)?rolls[0]:rolls?.rolls?.[0]||rolls;
-  if(Number(check?.total)<saveDC)reports.push('Drawback: '+negative.negative.replace('X',negVal));
+  if(Number(check?.total)<saveDC){
+   const drawbackAuto=await applyDrinkResult(actor,negative,false,negVal);
+   reports.push('Drawback: '+negative.negative.replace('X',negVal)+(drawbackAuto?' (applied)':' (GM resolution where required)'));
+  }
  }
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),
   content:'<h3>'+esc(type.label)+' · drink consumed</h3><p>'+reports.map(esc).join('</p><p>')+'</p>'});
