@@ -54,6 +54,7 @@ function sorted(rows,app){
 export function directoryView(app){
  if(!game.user.isGM)return '<div class="awb-alert awb-alert-warn">Only a GM can configure the world.</div>';
  const enabled=app.services.gatheringEnabled?.()!==false;
+ const drinkOn=app.services.brewingEnabled?.()===true;
  if(!enabled&&app.gmKind==='gathering')app.gmKind='directories';
  const current=normalizeDirectoryConfig(config(app)),r=report(app),map=mappings(app),kind=app.gmKind;
  const issues=r.issues||[];
@@ -154,7 +155,9 @@ export function directoryView(app){
   '<label class="awb-gathering-switch"><span><strong>Gathering On</strong>'+
   '<small>Show herb finding, gathering checks and gathering settings. Herbs and potions remain available when off.</small></span>'+
   '<input type="checkbox" data-gathering-enabled aria-label="Gathering On" '+
-  (enabled?'checked':'')+'></label>'+
+  (enabled?'checked':'')+'></label>'+ 
+   '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable the separate drinks tab. Off by default; existing drinks are preserved.</small></span>'+ 
+   '<input type="checkbox" data-drink-brewing-enabled aria-label="Drink Brewing On" '+(drinkOn?'checked':'')+'></label>'+
   nav+body+'</section>';
 }
 
