@@ -54,7 +54,7 @@ function sorted(rows,app){
 export function directoryView(app){
  if(!game.user.isGM)return '<div class="awb-alert awb-alert-warn">Only a GM can configure the world.</div>';
  const enabled=app.services.gatheringEnabled?.()!==false;
- const drinkOn=app.services.brewingEnabled?.()===true;
+ const drinkOn=app.services.brewingEnabled?.()!==false;
  if(!enabled&&app.gmKind==='gathering')app.gmKind='directories';
  const current=normalizeDirectoryConfig(config(app)),r=report(app),map=mappings(app),kind=app.gmKind;
  const issues=r.issues||[];
