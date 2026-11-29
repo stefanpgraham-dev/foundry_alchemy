@@ -160,7 +160,9 @@ globalThis.fetch=async url=>{
 await import('../scripts/module.mjs');
 check(typeof hooks.init==='function'&&typeof hooks.ready==='function','Foundry startup hooks registered');
 await hooks.init();
-check(registered.length===9,'world rules, gathering overrides, recipe, directory, herb/potion catalogues, report, mappings and pending settings registered');
+check(registered.length===11,'world rules, gathering controls, recipe, directory, catalogues, report, mappings and pending settings registered');
+check(registered.some(x=>x.key==='gatheringEnabled'&&x.config.scope==='world'&&x.config.default===true),'gathering is on by default for new and upgraded worlds');
+check(registered.some(x=>x.key==='ruleSections'&&x.config.scope==='client'),'rules panel expansion state is per-client');
 check(typeof moduleEntry.api.open==='function'&&typeof moduleEntry.api.setup==='function','UI API available');
 game.user={id:'gm',isGM:true};
 await hooks.ready();
