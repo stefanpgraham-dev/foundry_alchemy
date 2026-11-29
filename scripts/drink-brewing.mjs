@@ -1,0 +1,159 @@
+import {DRINKS,TIERS,CATEGORIES,selectEffect,valueFor,identifyDC,reduceTier,saveModifier,validatedSelections,doseCount} from './drink-engine.mjs';
+import {findMatchedInventory,applyInventory} from './inventory.mjs';
+const MID='alchemy-workbench';
+const esc=v=>foundry.utils.escapeHTML(String(v??''));
+export const brewingEnabled=()=>game.settings.get(MID,'drinkBrewingEnabled')===true;
+const die=async formula=>(await new Roll(formula).evaluate()).total; // No chat message; Dice So Nice never sees these.
+const tierFor=key=>key.split('_')[0];
+const categoryFor=key=>key.split('_')[1];
+const brewerTool=item=>item?.type==='tool' && /brewer.?s?.?supplies|brewing.?supplies|brewer.?s?.?kit/i.test(item.name||'');
+const proficiency=actor=>{
+ const data=actor?.system?.tools?.brew||actor?.system?.tools?.brewer||{};
+ const value=data.prof?.multiplier??data.prof?.value??data.value??data.proficiency??0;
+ return Number(value) || (data.prof?.hasProficiency?1:0);
+};
+export function brewerEligibility(actor){
+ const item=[...(actor?.items||[])].find(x=>brewerTool(x)&&Number(x.system?.quantity??1)>0);
+ const multiplier=proficiency(actor);
+ const errors=[];
+ if(!item)errors.push('A carried Brewer’s Supplies tool is required.');
+ if(multiplier<1)errors.push('Proficiency with Brewer’s Supplies is required.');
+ if(typeof actor?.rollToolCheck!=='function')errors.push('D&D 5e native tool checks are required.');
+ return {ok:errors.length===0,errors,item,multiplier};
+}
+function actorReagents(actor,mappings){return findMatchedInventory(actor,mappings);}
+export function drinkView(app){
+ const counts={};for(const row of actorReagents(app.actor,app.services.mappings()))counts[row.key]=(counts[row.key]||0)+row.quantity;
+ const elig=brewerEligibility(app.actor),selected=app.drinkSelections||{};
+ const kinds=Object.entries(DRINKS).map(([id,d])=>'<option value="'+id+'" '+(app.drinkKind===id?'selected':'')+'>'+d.label+' · '+d.hours+' hours · CON DC '+d.dc+'</option>').join('');
+ const rows=CATEGORIES.map(category=>{
+  const choice=selected[category]||{tier:'',quantity:1,boost:'positive'};
+  const opts='<option value="">No '+category+' reagent</option>'+TIERS.map(tier=>{
+   const key=tier+'_'+category,qty=counts[key]||0;
+   return '<option value="'+tier+'" '+(choice.tier===tier?'selected':'')+' '+(qty?'':'disabled')+'>'+tier+' · '+qty+' available</option>';
+  }).join('');
+  return '<div class="awb-mapping-card"><strong>'+esc(category[0].toUpperCase()+category.slice(1))+'</strong>'+
+   '<label class="awb-field">Reagent tier<select data-drink-tier="'+category+'">'+opts+'</select></label>'+
+   '<label class="awb-field">Quantity<select data-drink-qty="'+category+'">'+[1,2].map(n=>'<option value="'+n+'" '+(Number(choice.quantity)===n?'selected':'')+' '+(choice.tier&&(counts[choice.tier+'_'+category]||0)<n?'disabled':'')+'>'+n+(n===2?' (duplicate)':'')+'</option>').join('')+'</select></label>'+
+   (Number(choice.quantity)===2?'<label class="awb-field">Duplicate advantage<select data-drink-boost="'+category+'"><option value="positive" '+(choice.boost==='positive'?'selected':'')+'>Positive effect</option><option value="negative" '+(choice.boost==='negative'?'selected':'')+'>Negative effect</option></select></label>':'')+
+   '</div>';
+ }).join('');
+ return '<section class="awb-panel"><div class="awb-panel-heading"><h2>Brew Drinks</h2></div>'+
+  '<p class="awb-muted">One reagent category per colour, optionally doubled at the same tier. Every internal effect, identification and dose roll is silent. Only the main Brewer’s Supplies DC check appears in chat.</p>'+
+  '<label class="awb-field">Drink type<select data-drink-kind>'+kinds+'</select></label>'+
+  '<div class="awb-mapping-list">'+rows+'</div>'+
+  (!elig.ok?'<p class="awb-alert awb-alert-warn">'+esc(elig.errors.join(' '))+'</p>':'')+
+  '<div class="awb-bottom"><small>'+esc(elig.ok?'Intelligence (Brewer’s Supplies), '+(elig.multiplier===2?'expertise':'proficient'):'Brewer’s Supplies required')+'</small>'+
+  '<button type="button" class="awb-primary" data-action="drink-brew" '+(elig.ok?'':'disabled')+'>Brew Drink</button></div></section>';
+}
+export function drinkInput(app,event){
+ const el=event.target;if(el.matches?.('[data-drink-kind]')){app.drinkKind=el.value;return true;}
+ const category=el.dataset?.drinkTier||el.dataset?.drinkQty||el.dataset?.drinkBoost;
+ if(!category)return false;
+ app.drinkSelections??={};
+ const row=app.drinkSelections[category]||{tier:'',quantity:1,boost:'positive'};
+ if(el.dataset.drinkTier)row.tier=el.value;
+ else if(el.dataset.drinkQty)row.quantity=Number(el.value);
+ else row.boost=el.value;
+ app.drinkSelections[category]=row;
+ if(el.dataset.drinkTier||el.dataset.drinkQty)void app.render();
+ return true;
+}
+export async function drinkAction(app){
+ const selections=CATEGORIES.flatMap(category=>{
+  const row=app.drinkSelections?.[category];return row?.tier?[{category,tier:row.tier,quantity:Number(row.quantity)||1,boost:row.boost}]:[];
+ });
+ validatedSelections(selections);
+ const drink=DRINKS[app.drinkKind||'ale'];
+ const ok=await foundry.applications.api.DialogV2.confirm({
+  window:{title:'Brew '+drink.label},
+  content:'<p>Consume the selected reagents and make an Intelligence (Brewer’s Supplies) check?</p><p>Brewing time: '+drink.hours+' hours. The module tracks the result; the GM tracks elapsed time.</p>',
+  yes:{label:'Roll & Brew'},no:{label:'Cancel'},rejectClose:false
+ });
+ if(!ok)return;
+ const result=await app.services.submit({mode:'drinkBrew',actorId:app.actor.id,drinkKind:app.drinkKind||'ale',selections});
+ app.notice={text:result||'Drink brewed.',kind:'good'};
+}
+/** Resolve ingredient allocations on the GM, never from user-supplied Item IDs. */
+function consumePlan(actor,mappings,selections){
+ const rows=actorReagents(actor,mappings),consume=[];
+ for(const selection of selections){
+  const key=selection.tier+'_'+selection.category;
+  let needed=selection.quantity;
+  for(const item of rows.filter(x=>x.key===key)){
+   if(!needed)break;const amount=Math.min(needed,item.quantity);
+   consume.push({id:item.id,quantity:amount});needed-=amount;
+  }
+  if(needed)throw Error('Insufficient mapped '+key+' reagent.');
+ }
+ return consume;
+}
+async function toolCheck(actor,item,dc,{silent=false,tag='Brewing'}={}){
+ const result=await actor.rollToolCheck({tool:actor.system.tools?.brew?'brew':'brewer',ability:'int',item,target:dc},
+  {configure:false},{create:!silent,data:{flavor:'Alchemy · '+tag+' · Intelligence (Brewer’s Supplies) · DC '+dc}});
+ const roll=Array.isArray(result)?result[0]:result?.rolls?.[0]||result;
+ if(!Number.isFinite(Number(roll?.total)))throw Error('Brewer’s Supplies check cancelled.');
+ return Number(roll.total);
+}
+function itemSnapshot(drink,kind,doses,effects,quality){
+ const identified=effects.flatMap(e=>[e.positive.positive.replace('X',valueFor(e.positive,e.tier)),
+   ...(e.identified?[e.negative.negative.replace('X',valueFor(e.negative,e.negativeTier))]:[])]);
+ const description='<p>Crafted '+drink.label+'. Quality '+quality+'. '+doses+' doses.</p><ul>'+identified.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
+ '<p>Use the Alchemy Workbench <strong>Drink Dose</strong> control to resolve each serving automatically.</p>';
+ return {name:'Brewed '+drink.label,type:'consumable',img:'icons/consumables/drinks/beer-mug-brown.webp',
+  system:{quantity:1,description:{value:description},uses:{spent:0,max:String(doses),recovery:[]}},
+  flags:{[MID]:{drink:{kind,quality,doses,effects,version:1}}}};
+}
+export async function performDrinkBrew(actor,p,mappings){
+ if(!brewingEnabled())throw Error('Drink brewing is disabled in GM Setup.');
+ const choice=brewerEligibility(actor);if(!choice.ok)throw Error(choice.errors.join(' '));
+ const drink=DRINKS[p.drinkKind];if(!drink)throw Error('Invalid drink type.');
+ const selections=validatedSelections(p.selections);
+ const consume=consumePlan(actor,mappings,selections);
+ // Only main crafting DC appears in chat. All other rolls are silent.
+ const quality=await toolCheck(actor,choice.item,identifyDC(selections.reduce((a,b)=>TIERS.indexOf(a.tier)>TIERS.indexOf(b.tier)?a:b).tier),{tag:'Brew '+drink.label});
+ const effects=[];
+ for(const row of selections){
+  const formula=Number(row.quantity)===2?'2d20kh1':'1d20';
+  const pos=selectEffect(row.category,await die(row.boost==='positive'?formula:'1d20'));
+  const neg=selectEffect(row.category,await die(row.boost==='negative'?formula:'1d20'));
+  const identifiedRoll=await toolCheck(actor,choice.item,identifyDC(row.tier),{silent:true,tag:'Identify '+row.category});
+  const identified=identifiedRoll>=identifyDC(row.tier);
+  const negativeTier=identifiedRoll>=identifyDC(row.tier)+5?reduceTier(row.tier):row.tier;
+  effects.push({category:row.category,tier:row.tier,negativeTier,positive:pos,negative:neg,identified});
+ }
+ // One d5 per proficiency point, including expertise as doubled proficiency bonus.
+ const points=Math.max(1,Math.floor(Number(actor.system?.attributes?.prof||2)*choice.multiplier));
+ const rolls=await Promise.all(Array.from({length:Math.min(24,points)},()=>die('1d5')));
+ const doses=doseCount(rolls);
+ const data=itemSnapshot(drink,p.drinkKind,doses,effects,quality);
+ await applyInventory(actor,consume,[{kind:'potion',id:'drink-'+foundry.utils.randomID(),name:data.name,quantity:1,snapshot:data}],mappings);
+ await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>'+esc(data.name)+'</strong> brewed: '+doses+' doses ('+drink.hours+' hours). Properties have been recorded on the consumable.</p>'});
+ return data.name+' · '+doses+' doses';
+}
+export async function performDrinkDose(actor,item){
+ const data=item?.getFlag?.(MID,'drink');if(!data)throw Error('Not a brewed drink.');
+ const current=Number(item.system?.uses?.spent||0),max=Number(item.system?.uses?.max||data.doses);
+ if(current>=max)throw Error('This drink is empty.');
+ const type=DRINKS[data.kind];if(!type)throw Error('Unrecognised drink type.');
+ // Reserve a charge before resolution: failure must not allow duplicate consumption.
+ await item.update({'system.uses.spent':current+1});
+ const total=Number(data.quality);
+ const saveDC=Math.max(1,type.dc+saveModifier(total));
+ const reports=[];
+ for(const effect of data.effects){
+  const positive=effect.positive,negative=effect.negative;
+  const pv=valueFor(positive,effect.tier),nv=valueFor(negative,effect.negativeTier);
+  const resolve=async v=>/^\\d+d\\d+$/.test(v)?String(await die(v)):v;
+  const posVal=await resolve(pv),negVal=await resolve(nv);
+  reports.push('Benefit: '+positive.positive.replace('X',posVal));
+  // CON saves are player facing, so use native visible rolls.
+  const rolls=await actor.rollSavingThrow({ability:'con',target:saveDC},{configure:false},
+   {create:true,data:{flavor:'Brewed '+type.label+' · resist '+effect.category+' drawback · DC '+saveDC}});
+  const check=Array.isArray(rolls)?rolls[0]:rolls?.rolls?.[0]||rolls;
+  if(Number(check?.total)<saveDC)reports.push('Drawback: '+negative.negative.replace('X',negVal));
+ }
+ await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),
+  content:'<h3>'+esc(type.label)+' · drink consumed</h3><p>'+reports.map(esc).join('</p><p>')+'</p>'});
+ return type.label+' dose consumed ('+(max-current-1)+' remaining).';
+}
