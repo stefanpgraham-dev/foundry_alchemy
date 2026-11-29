@@ -325,7 +325,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     }
     if(target.dataset.tab){
       if(target.dataset.tab==='gather'&&this.services.gatheringEnabled?.()===false)return;
-       if(target.dataset.tab==='drinks'&&this.services.brewingEnabled?.()!==true)return;
+       if(target.dataset.tab==='drinks'&&this.services.brewingEnabled?.()===false)return;
       this.tab=target.dataset.tab;this.notice=null;await this.render();return;
     }
     if(target.dataset.recipe){this.recipeId=target.dataset.recipe;this.batch=1;this.selectedIds=null;await this.render();return;}
