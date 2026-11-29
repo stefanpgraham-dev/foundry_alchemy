@@ -2,7 +2,7 @@ import {DRINKS,TIERS,CATEGORIES,selectEffect,valueFor,identifyDC,reduceTier,save
 import {findMatchedInventory,applyInventory} from './inventory.mjs';
 const MID='alchemy-workbench';
 const esc=v=>foundry.utils.escapeHTML(String(v??''));
-export const brewingEnabled=()=>game.settings.get(MID,'drinkBrewingEnabled')===true;
+export const brewingEnabled=()=>game.settings.get(MID,'drinkBrewingEnabled')!==false;
 const die=async formula=>(await new Roll(formula).evaluate()).total; // No chat message; Dice So Nice never sees these.
 const tierFor=key=>key.split('_')[0];
 const categoryFor=key=>key.split('_')[1];
