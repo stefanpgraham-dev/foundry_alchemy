@@ -16,8 +16,8 @@ assert.match(moduleText,/register\(MID,'ruleSections',\{[^}]*scope:'client'/);
 assert.match(moduleText,/if\(\(p.mode==='find'\|\|p.mode==='gather'\)&&!gatheringEnabled\(\)\)throw/);
 assert.match(moduleText,/foundHerbs\.clear\(\)/);
 assert.match(moduleText,/actor\.unsetFlag\(MID,'herbDiscovery'\)/);
-assert.match(moduleText,/gatheringEnabled,setGatheringEnabled,ruleSections,saveRuleSections/);
-assert.match(moduleText,/MID\+'\.gatheringEnabled'\]\.includes\(setting.key\)/);
+assert.match(moduleText,/gatheringEnabled,setGatheringEnabled,brewingEnabled,setDrinkBrewingEnabled,ruleSections,saveRuleSections/);
+assert.match(moduleText,/MID\+'\.gatheringEnabled',MID\+'\.drinkBrewingEnabled'\]\.includes\(setting.key\)/);
 assert.match(moduleText,/const selection=await new Roll\('1d10000'\)\.evaluate\(\)/);
 assert(!moduleText.includes("const first=await roll('1d100'"),'old d100 herb-selection animation removed');
 assert(!moduleText.includes("const second=await roll('1d100'"),'only one random outcome');
@@ -83,17 +83,22 @@ assert(html.includes('Gathering Rules — Herbs'));
 assert(html.includes('data-rule-field="gathering.findDC"'));
 assert(html.includes('data-rule-field="gathering.gatherDC.common"'));
 
-for(const id of ['potion-difficulty','potion-critical','potion-failure','potion-optional',
- 'herb-discovery','herb-harvest','herb-biomes','general-fundamentals']){
- assert(html.includes('data-rule-section="'+id+'" open'),id+' expanded by default');
- assert(html.includes('data-rule-toggle="'+id+'"'),id+' native summary click target');
+for(const id of ['alchemy','gathering','drinks','general']){
+ assert(html.includes('data-rule-section="'+id+'" open'),id+' top-level group expanded by default');
+ assert(html.includes('data-rule-toggle="'+id+'"'),id+' has summary click target');
 }
-app.ruleSectionsDraft={'potion-critical':false,'herb-harvest':false};
+for(const id of ['potion-difficulty','potion-critical','potion-failure','potion-optional',
+ 'herb-discovery','herb-harvest','herb-biomes','drink-brewing-rules','general-fundamentals']){
+ assert(html.includes('data-rule-subsection="'+id+'"'),id+' remains a normal subsection');
+ assert(!html.includes('data-rule-toggle="'+id+'"'),id+' must not independently collapse');
+}
+app.ruleSectionsDraft={'alchemy':false,'gathering':false};
 html=rulesView(app);
-assert(html.includes('data-rule-section="potion-critical"><summary'),'collapsed critical section');
-assert(html.includes('data-rule-section="herb-harvest"><summary'),'collapsed harvest section');
-assert(html.includes('data-rule-section="potion-difficulty" open'),'other sections remain expanded');
-assert.match(css,/\.awb-rule-section\[open\] > summary i/);
+assert(html.includes('data-rule-section="alchemy"><summary'),'collapsed alchemy group');
+assert(html.includes('data-rule-section="gathering"><summary'),'collapsed gathering group');
+assert(html.includes('data-rule-section="drinks" open'),'drink group remains expanded');
+assert(html.includes('data-rule-subsection="potion-critical"'),'critical remains nested content');
+assert.match(css,/\\.awb-rule-section\\[open\\] > summary i/);
 assert.match(css,/\.awb-gathering-switch/);
 assert.match(css,/--awb-ui-panel/);
 console.log('World gathering switch defaults, UI and GM action guards, silent d10000 and persistent rules rollups passed.');
