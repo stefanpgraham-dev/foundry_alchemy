@@ -127,7 +127,7 @@ export async function performDrinkBrew(actor,p,mappings){
   const neg=selectEffect(row.category,await die(row.boost==='negative'?formula:'1d20'));
   const identifiedRoll=await toolCheck(actor,choice.item,identifyDC(row.tier),{silent:true,tag:'Identify '+row.category});
   const identified=identifiedRoll>=identifyDC(row.tier);
-  const negativeTier=identifiedRoll>=identifyDC(row.tier)+5?reduceTier(row.tier):row.tier;
+  const negativeTier=identifiedRoll>identifyDC(row.tier)+5?reduceTier(row.tier):row.tier;
   effects.push({category:row.category,tier:row.tier,negativeTier,positive:pos,negative:neg,identified});
  }
  // One d5 per proficiency point, including expertise as doubled proficiency bonus.
