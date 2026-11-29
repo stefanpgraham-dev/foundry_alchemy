@@ -53,6 +53,8 @@ function sorted(rows,app){
 
 export function directoryView(app){
  if(!game.user.isGM)return '<div class="awb-alert awb-alert-warn">Only a GM can configure the world.</div>';
+ const enabled=app.services.gatheringEnabled?.()!==false;
+ if(!enabled&&app.gmKind==='gathering')app.gmKind='directories';
  const current=normalizeDirectoryConfig(config(app)),r=report(app),map=mappings(app),kind=app.gmKind;
  const issues=r.issues||[];
  const legacyPotionAvailable=itemPacks(game.packs).some(pack=>pack.collection==='dnd5e.items');
@@ -89,7 +91,7 @@ export function directoryView(app){
  const nav='<div class="awb-subtabs">'+[
   ['directories','Directories'],['herbs','Herbs ('+app.services.herbs.length+')'],
   ['reagents','Reagents ('+Object.keys(map.reagents||{}).length+'/9)'],
-  ['recipes','Recipes ('+app.services.recipes.length+')'],['gathering','Gathering'],['rules','Rules']
+  ['recipes','Recipes ('+app.services.recipes.length+')'],...(enabled?[['gathering','Gathering']]:[]),['rules','Rules']
  ].map(([id,name])=>'<button type="button" data-gm-kind="'+id+'" class="'+(kind===id?'active':'')+'">'+esc(name)+'</button>').join('')+'</div>';
  let body='';
  if(kind==='recipes')body=recipeEditorView(app);
@@ -148,12 +150,20 @@ export function directoryView(app){
   }
  }
  return '<section class="awb-panel awb-gm"><div class="awb-panel-heading"><div><h2>Alchemy world configuration</h2><p>Directory-driven herbs, reagents and potion outputs · GM-only</p></div>'+
-  button('gm-pending','Pending brews')+'</div>'+nav+body+'</section>';
+  button('gm-pending','Pending brews')+'</div>'+
+  '<label class="awb-gathering-switch"><span><strong>Gathering On</strong>'+
+  '<small>Show herb finding, gathering checks and gathering settings. Herbs and potions remain available when off.</small></span>'+
+  '<input type="checkbox" data-gathering-enabled aria-label="Gathering On" '+
+  (enabled?'checked':'')+'></label>'+
+  nav+body+'</section>';
 }
 
 export async function directoryAction(app,action,target){
  if(!game.user.isGM)throw new Error('GM privileges required.');
- if(action.startsWith('gm-gather-'))return gatherAction(app,action);
+ if(action.startsWith('gm-gather-')){
+  if(app.services.gatheringEnabled?.()===false)throw Error('Gathering is disabled in GM Setup.');
+  return gatherAction(app,action);
+ }
  if(action.startsWith('gm-recipe-'))return recipeEditorAction(app,action,target);
   if(action.startsWith('gm-rules-'))return rulesEditorAction(app,action);
  if(action==='gm-open-item'){

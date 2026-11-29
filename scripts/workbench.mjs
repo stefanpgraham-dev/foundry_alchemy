@@ -38,7 +38,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     this.selectedRefineId=null;this.refineTier=null;this.refineQty=1;
     this.change='highest';this.selectedIds=null;
     this.gmKind='directories';this.gmSearch='';this.gmFilter='all';this.gmSort='name';this.mappingDraft=null;this.directoryDraft=null;
-     this.rulesDraft=null;this.rulesDirty=false;
+     this.rulesDraft=null;this.rulesDirty=false;this.ruleSectionsDraft=null;
      this.herbQuery='';this.herbFilter='all';this.herbSort='name';
      this.gatherBiome='Caves';this.gatherOverridesDraft=null;
      this.gatherFindMode='random';this.gatherSpecificId=null;this.gatherMethod='herbalism';this.gatherTableTier='common';this.gatherFound=null;
@@ -112,7 +112,10 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   }
   _layout(){
     const mapping=this.services.mappings(),reagentRows=this._inventory(),herbRows=this._herbs();
-    const tabs=[['brew','fa-flask','Brew Potions'],['extract','fa-leaf','Prepare Herbs'],['refine','fa-arrows-down-to-line','Refine Reagents'],['inventory','fa-boxes-stacked','Inventory'],['gather','fa-seedling','Gather Herbs']];
+    const gatherOn=this.services.gatheringEnabled?.()!==false;
+    if(!gatherOn&&this.tab==='gather')this.tab='brew';
+    const tabs=[['brew','fa-flask','Brew Potions'],['extract','fa-leaf','Prepare Herbs'],['refine','fa-arrows-down-to-line','Refine Reagents'],['inventory','fa-boxes-stacked','Inventory']];
+    if(gatherOn)tabs.push(['gather','fa-seedling','Gather Herbs']);
     if(game.user.isGM)tabs.push(['gm','fa-gear','GM Setup']);
     return `<div class="awb-shell">
       <header class="awb-hero">
@@ -244,6 +247,21 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   }
   _change(event){
     const el=event.target;
+    if(el.matches?.('[data-gathering-enabled]')){
+      if(!game.user.isGM)return;
+      const enabled=Boolean(el.checked);el.disabled=true;
+      void this.services.setGatheringEnabled(enabled).then(async()=>{
+        this.notice={text:enabled?'Gathering enabled.':'Gathering disabled; herb and potion inventories remain available.',kind:'good'};
+        if(!enabled&&this.gmKind==='gathering')this.gmKind='directories';
+        await this.render();
+      }).catch(error=>{
+        el.checked=!enabled;
+        this.notice={text:error.message||String(error),kind:'warn'};
+        ui.notifications.error('Alchemy: '+(error.message||error));
+        void this.render();
+      }).finally(()=>{el.disabled=false;});
+      return;
+    }
     if(gatherInput(this,event))return;
     if(el.matches?.('[data-rule-field]')){rulesEditorInput(this,event);return;}
     if(el.matches?.('[data-recipe-filter],[data-recipe-sort],[data-recipe-output-select]')){recipeEditorInput(this,event);return;}
@@ -276,15 +294,30 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     }
   }
   async _click(event){
-    const target=event.target.closest?.('[data-tab],[data-recipe],[data-herb],[data-herb-key],[data-refine],[data-refine-tier],[data-gm-kind],[data-gather-pick],[data-action]');
+    const target=event.target.closest?.('[data-tab],[data-recipe],[data-herb],[data-herb-key],[data-refine],[data-refine-tier],[data-gm-kind],[data-gather-pick],[data-rule-toggle],[data-action]');
     if(!target||this.busy)return;
-    if(target.dataset.tab){this.tab=target.dataset.tab;this.notice=null;await this.render();return;}
+    if(target.dataset.ruleToggle){
+      event.preventDefault(); // Native <summary> otherwise toggles again.
+      const details=target.closest('details[data-rule-section]');
+      if(!details||details.dataset.ruleSection!==target.dataset.ruleToggle)return;
+      const next=!details.open;
+      details.open=next;
+      this.ruleSectionsDraft??={...(this.services.ruleSections?.()||{})};
+      this.ruleSectionsDraft[target.dataset.ruleToggle]=next;
+      try{await this.services.saveRuleSections({...this.ruleSectionsDraft});}
+      catch(error){console.warn('Alchemy: could not persist rule panel state',error);}
+      return; // Do not re-render: preserve unsaved rule inputs and scroll.
+    }
+    if(target.dataset.tab){
+      if(target.dataset.tab==='gather'&&this.services.gatheringEnabled?.()===false)return;
+      this.tab=target.dataset.tab;this.notice=null;await this.render();return;
+    }
     if(target.dataset.recipe){this.recipeId=target.dataset.recipe;this.batch=1;this.selectedIds=null;await this.render();return;}
     if(target.dataset.herb){this.selectedHerbId=target.dataset.herb;this.herbKey=null;this.herbQty=1;await this.render();return;}
     if(target.dataset.herbKey){this.herbKey=target.dataset.herbKey;await this.render();return;}
     if(target.dataset.refine){this.selectedRefineId=target.dataset.refine;this.refineQty=1;this.refineTier=null;await this.render();return;}
     if(target.dataset.refineTier){this.refineTier=target.dataset.refineTier;await this.render();return;}
-    if(target.dataset.gmKind){this.gmKind=target.dataset.gmKind;this.gmSearch='';this.gmFilter='all';await this.render();return;}
+    if(target.dataset.gmKind){if(target.dataset.gmKind==='gathering'&&this.services.gatheringEnabled?.()===false)return;this.gmKind=target.dataset.gmKind;this.gmSearch='';this.gmFilter='all';await this.render();return;}
     if(target.dataset.gatherPick){this.gatherBiome=target.dataset.gatherPick;await this.render();return;}
     const action=target.dataset.action;
     if(action==='herb-filter'){const list=['all','common','rare','exotic'];this.herbFilter=list[(list.indexOf(this.herbFilter)+1)%list.length];this.herbQuery='';await this.render();return;}

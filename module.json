@@ -2,7 +2,7 @@
   "id": "alchemy-workbench",
   "title": "Alchemy Workbench",
   "description": "Foundry v14 D&D5e alchemy, potion brewing, herb refining and biome-weighted gathering with world/compendium sources.",
-  "version": "0.5.11",
+  "version": "0.5.12",
   "authors": [
     {
       "name": "stefanpgraham-dev"

@@ -1,6 +1,16 @@
 # Alchemy Workbench — Foundry VTT v14 / D&D 5e
 
-**v0.5.11 — Nature-based herb discovery, specific searches and rarity-based harvesting.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
+**v0.5.12 — Gathering On world toggle, silent d10000 and collapsible potion/gathering rules.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
+
+## v0.5.12 — Gathering toggle, silent selection and Rules navigation
+
+**GM Setup → Gathering On:** A world-wide switch (ON by default, including upgrades) now appears at the top of GM Setup, before the sub-tabs. Turning it OFF hides the player-facing Gather Herbs tab, the GM Gathering configuration tab and all herb gathering rules under Rules. The GM's find/gather requests are rejected server-side while disabled, including requests issued by macros or clients that have an old tab open. Disabling clears outstanding one-use herb discoveries. World herb source mappings, DCs, biome weights, inventories, potion brewing, herb extraction and reagent refinement are preserved and work normally. Re-enable the switch to restore the gathering UI and saved rules without recreating settings.
+
+**Silent d10000:** General Nature discovery now selects a source-linked herb with **one `1d10000` Roll evaluated without posting a chat message**. Dice So Nice does not animate that internal selection. The native Nature d20 roll and gathering check still use visible system rolls, retaining the same 10,000-result probability precision.
+
+**GM Setup → Rules:** Clearly labelled **Alchemy Rules — Potions** (Difficulty & Brewing Time, Critical Success, Failed Brewing, Optional Brewing Rules), **Gathering Rules — Herbs** (Discovery & Nature Checks, Harvesting & Rarity DCs, Biome Configuration), and **General Settings** (Fixed Crafting Fundamentals). Each individual subsection expands and collapses independently using an accessible native summary, defaults to expanded and remembers its state in the GM's per-client settings across workbench reopening. Toggling panels does not re-render the form or discard unsaved values. Save Rules and Restore Defaults remain visible above the sections.
+
+**Optional brewing rules:** The potion-specific subsection is reserved for future optional mechanics. No new optional brewing behaviour has been added.
 
 ## v0.5.11 — Find and Gather Herbs
 
