@@ -115,7 +115,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   _layout(){
     const mapping=this.services.mappings(),reagentRows=this._inventory(),herbRows=this._herbs();
     const gatherOn=this.services.gatheringEnabled?.()!==false;
-     const drinkOn=this.services.brewingEnabled?.()===true;
+     const drinkOn=this.services.brewingEnabled?.()!==false;
      if(!drinkOn&&this.tab==='drinks')this.tab='brew';
     if(!gatherOn&&this.tab==='gather')this.tab='brew';
     const tabs=[['brew','fa-flask','Brew Potions'],['extract','fa-leaf','Prepare Herbs'],['refine','fa-arrows-down-to-line','Refine Reagents'],['inventory','fa-boxes-stacked','Inventory']];
