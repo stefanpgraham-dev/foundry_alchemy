@@ -111,7 +111,7 @@ function itemSnapshot(drink,kind,doses,effects,quality){
  return {name:'Brewed '+drink.label,type:'consumable',img:'icons/consumables/drinks/beer-mug-brown.webp',
   system:{
    quantity:1,description:{value:description},uses:{spent:0,max:String(doses),recovery:[]},
-   activities:{drinkDose:{
+   activities:{awDrinkDose00001:{
      type:'utility',name:'Drink Dose',
      activation:{type:'action',value:1},
      consumption:{targets:[]},
@@ -227,6 +227,7 @@ export async function performDrinkDose(actor,item){
  const data=item?.getFlag?.(MID,'drink');if(!data)throw Error('Not a brewed drink.');
  const current=Number(item.system?.uses?.spent||0),max=Number(item.system?.uses?.max||data.doses);
  if(current>=max)throw Error('This drink is empty.');
+ if(typeof actor?.rollSavingThrow!=='function')throw Error('Native Constitution saving throws are unavailable.');
  const type=DRINKS[data.kind];if(!type)throw Error('Unrecognised drink type.');
  // Reserve a charge before resolution: failure must not allow duplicate consumption.
  await item.update({'system.uses.spent':current+1});
@@ -238,14 +239,14 @@ export async function performDrinkDose(actor,item){
   const pv=valueFor(positive,effect.tier),nv=valueFor(negative,effect.negativeTier);
   const resolve=async v=>/^\\d+d\\d+$/.test(v)?String(await die(v)):v;
   const posVal=await resolve(pv),negVal=await resolve(nv);
-  const benefitAuto=await applyDrinkResult(actor,positive,true,posVal);
+  const benefitAuto=await applyDrinkResult(actor,positive,true,posVal).catch(error=>{console.warn(MID+': drink benefit requires GM resolution',error);return false;});
   reports.push('Benefit: '+positive.positive.replace('X',posVal)+(benefitAuto?' (applied)':' (GM resolution where required)'));
   // CON saves are player facing, so use native visible rolls.
   const rolls=await actor.rollSavingThrow({ability:'con',target:saveDC},{configure:false},
    {create:true,data:{flavor:'Brewed '+type.label+' · resist '+effect.category+' drawback · DC '+saveDC}});
   const check=Array.isArray(rolls)?rolls[0]:rolls?.rolls?.[0]||rolls;
   if(Number(check?.total)<saveDC){
-   const drawbackAuto=await applyDrinkResult(actor,negative,false,negVal);
+   const drawbackAuto=await applyDrinkResult(actor,negative,false,negVal).catch(error=>{console.warn(MID+': drink drawback requires GM resolution',error);return false;});
    reports.push('Drawback: '+negative.negative.replace('X',negVal)+(drawbackAuto?' (applied)':' (GM resolution where required)'));
   }
  }
