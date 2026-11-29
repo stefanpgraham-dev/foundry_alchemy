@@ -156,7 +156,7 @@ export function directoryView(app){
   '<small>Show herb finding, gathering checks and gathering settings. Herbs and potions remain available when off.</small></span>'+
   '<input type="checkbox" data-gathering-enabled aria-label="Gathering On" '+
   (enabled?'checked':'')+'></label>'+ 
-   '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable the separate drinks tab. Off by default; existing drinks are preserved.</small></span>'+ 
+   '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable the separate drinks tab. On by default; existing drinks are preserved.</small></span>'+ 
    '<input type="checkbox" data-drink-brewing-enabled aria-label="Drink Brewing On" '+(drinkOn?'checked':'')+'></label>'+
   nav+body+'</section>';
 }
