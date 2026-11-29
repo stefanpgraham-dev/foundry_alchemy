@@ -85,7 +85,10 @@ const app={
 const html=gatherView(app);
 assert(html.includes('Find Herbs (Nature)')&&html.includes('DC 18'));
 assert(html.includes('DC 23')&&html.includes('DC 28'));
-assert(html.includes('data-gather-method')&&html.includes('data-gather-herb'));
+assert(html.includes('data-gather-method')&&html.includes('data-gather-mode'));
+app.gatherFindMode='specific';
+assert(gatherView(app).includes('data-gather-herb'),'specific selector is rendered only for targeted discovery');
+app.gatherFindMode='random';
 assert(html.includes('disadvantage'));
 assert(html.includes('probabilities')||html.includes('Probabilities'));
 assert(html.includes('data-action="gather-roll" disabled'),'cannot gather without discovered herb');
