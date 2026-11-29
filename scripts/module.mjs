@@ -7,6 +7,7 @@ import {brewToolSummary} from './recipe-tools.mjs';
 import {brewingEligibility,selectBrewingTool,rollAlchemyToolCheck,naturalD20Result,herbalismEligibility,rollHerbalismGathering,natureEligibility,rollNatureHerbs} from './eligibility.mjs';
 import {BIOMES,linkBiomeRegistry,biomeTable,weightedPick,gatherYield,validateGatherConfig,discoveryTable,discoveredTier,specificFindDC,rarityGatherDC,eligibleSpecificHerbs} from './gathering.mjs';
 import {herbArtworkPlan} from './herb-artwork.mjs';
+import {brewingEnabled,performDrinkBrew,performDrinkDose} from './drink-brewing.mjs';
 import {defaultRules,validateRules,criticalDiceCount,bonusRollFormula,partialRollFormula,extraTimeHours} from './rules.mjs';
 import {macroActors,preferredMacroActor,resolveRequestedActor} from './actor-selection.mjs';
 
@@ -21,6 +22,11 @@ const gatherConfig=()=>validateGatherConfig(game.settings.get(MID,'gatherOverrid
 // Separate world switch: existing worlds default to enabled. Definitions,
 // harvested items, mappings and brewing rules remain intact when disabled.
 const gatheringEnabled=()=>game.settings.get(MID,'gatheringEnabled')!==false;
+async function setDrinkBrewingEnabled(enabled){
+ if(!game.user.isGM)throw Error('GM privileges required.');
+ await game.settings.set(MID,'drinkBrewingEnabled',Boolean(enabled));
+ return Boolean(enabled);
+}
 const ruleSections=()=>game.settings.get(MID,'ruleSections')||{};
 const saveRuleSections=state=>game.settings.set(MID,'ruleSections',state);
 async function setGatheringEnabled(enabled){
@@ -86,7 +92,7 @@ async function selectActor(){
 function workbench(actor){
  const app=new AlchemyWorkbench(actor,{
   get recipes(){return recipes;},get defaultRecipes(){return defaultRecipes;},get herbs(){return herbs;},get potions(){return game.settings.get(MID,'potionCatalog')||[];},mappings:setting,submit:submitAction,saveMappings,saveRecipes,
-  get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,gatheringEnabled,setGatheringEnabled,ruleSections,saveRuleSections,herbalismEligibility,natureEligibility,importGatherHerbs,updateHerbArtwork,
+  get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,gatheringEnabled,setGatheringEnabled,brewingEnabled,setDrinkBrewingEnabled,ruleSections,saveRuleSections,herbalismEligibility,natureEligibility,importGatherHerbs,updateHerbArtwork,
   directories:()=>game.settings.get(MID,'directoryConfig'),
   directoryReport:()=>game.settings.get(MID,'directoryReport'),
   rules:worldRules,saveRules,previewDirectories,refreshDirectories,pending:pendingDialog,brewingEligibility
@@ -501,9 +507,16 @@ function respond(p,userId,ok,message){
  game.socket.emit(SOCKET,{type:'result',nonce:p.nonce,targetUserId:userId,ok,message});
 }
 async function performAction(p,senderId){
- if(!['brew','extract','refine','finish','gather','find'].includes(p.mode))throw new Error('Invalid crafting mode.');
+ if(!['brew','extract','refine','finish','gather','find','drinkBrew','drinkDose'].includes(p.mode))throw new Error('Invalid crafting mode.');
  if((p.mode==='find'||p.mode==='gather')&&!gatheringEnabled())throw new Error('Gathering is disabled in GM Setup.');
  const actor=validActor(p.actorId,senderId),map=setting();
+ if(p.mode==='drinkBrew')return performDrinkBrew(actor,p,map);
+ if(p.mode==='drinkDose'){
+  if(!brewingEnabled())throw Error('Drink brewing is disabled in GM Setup.');
+  const item=actor.items.get(String(p.itemId||''));
+  if(!item?.getFlag?.(MID,'drink'))throw Error('Drink not found in inventory.');
+  return performDrinkDose(actor,item);
+ }
  if(p.mode==='finish'){
   if(!game.users.get(senderId)?.isGM)throw new Error('Only the GM can complete pending brewing time.');
   const pending=game.settings.get(MID,'pending');const index=pending.findIndex(x=>x.id===p.pendingId&&x.actorId===actor.id);
@@ -685,6 +698,7 @@ function addSheetButton(app,html){
 Hooks.once('init',()=>{
  game.settings.register(MID,'rules',{name:'Alchemy world brewing rules',scope:'world',config:false,type:Object,default:defaultRules()});
  game.settings.register(MID,'gatheringEnabled',{name:'Gathering On',scope:'world',config:false,type:Boolean,default:true});
+  game.settings.register(MID,'drinkBrewingEnabled',{name:'Drink Brewing On',scope:'world',config:false,type:Boolean,default:false});
  game.settings.register(MID,'ruleSections',{name:'Collapsed alchemy rule panels',scope:'client',config:false,type:Object,default:{}});
   game.settings.register(MID,'mappings',{name:'Alchemy item mappings',scope:'world',config:false,type:Object,default:blankMappings()});
  game.settings.register(MID,'directoryConfig',{name:'Alchemy item folders',scope:'world',config:false,type:Object,default:defaultDirectoryConfig()});
@@ -694,7 +708,7 @@ Hooks.once('init',()=>{
  game.settings.register(MID,'recipeLibrary',{name:'World recipe library',scope:'world',config:false,type:Object,default:{initialized:false,recipes:[]}});
  game.settings.register(MID,'directoryReport',{name:'Alchemy directory validation',scope:'world',config:false,type:Object,default:{issues:[],added:[],changed:[],removed:[],herbItems:0,reagentItems:0,potionItems:0,potionSourceItems:0,validHerbs:0,mappedReagents:0,mappedPotions:0,missingPotions:0,ambiguousPotions:0,recipeResults:[]}});
  game.settings.register(MID,'pending',{name:'Pending alchemy brews',scope:'world',config:false,type:Array,default:[]});
- const api={open:hub,setup:()=>hub({tab:'gm'}),legacySetup:setupHub,getRecipes:()=>structuredClone(recipes),getDefaultRecipes:()=>structuredClone(defaultRecipes),saveRecipes,getRules:worldRules,saveRules,getGatheringEnabled:gatheringEnabled,setGatheringEnabled,recipeTest:()=>hub({tab:'gm'}),getHerbs:()=>structuredClone(herbs),getHerbRegistry:()=>structuredClone(herbRegistry),previewDirectories,refreshDirectories};
+ const api={open:hub,setup:()=>hub({tab:'gm'}),legacySetup:setupHub,getRecipes:()=>structuredClone(recipes),getDefaultRecipes:()=>structuredClone(defaultRecipes),saveRecipes,getRules:worldRules,saveRules,getGatheringEnabled:gatheringEnabled,setGatheringEnabled,getDrinkBrewingEnabled:brewingEnabled,setDrinkBrewingEnabled,recipeTest:()=>hub({tab:'gm'}),getHerbs:()=>structuredClone(herbs),getHerbRegistry:()=>structuredClone(herbRegistry),previewDirectories,refreshDirectories};
  game.modules.get(MID).api=api;
  Hooks.on('renderActorSheetV2',addSheetButton);
  Hooks.on('renderActorSheet',addSheetButton);
@@ -706,7 +720,7 @@ Hooks.once('init',()=>{
    const data=game.settings.get(MID,'recipeLibrary');
    if(data?.initialized)recipes.splice(0,recipes.length,...migrateRecipeTools(data.recipes).recipes);
   }
-  if([MID+'.herbCatalog',MID+'.potionCatalog',MID+'.mappings',MID+'.recipeLibrary',MID+'.rules',MID+'.gatherOverrides',MID+'.gatheringEnabled'].includes(setting.key)){
+  if([MID+'.herbCatalog',MID+'.potionCatalog',MID+'.mappings',MID+'.recipeLibrary',MID+'.rules',MID+'.gatherOverrides',MID+'.gatheringEnabled',MID+'.drinkBrewingEnabled'].includes(setting.key)){
    for(const app of openWorkbenches){
     if(!app?.rendered)continue;
     if([MID+'.herbCatalog',MID+'.potionCatalog',MID+'.mappings'].includes(setting.key))
