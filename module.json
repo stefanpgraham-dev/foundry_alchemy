@@ -1,8 +1,8 @@
 {
   "id": "alchemy-workbench",
   "title": "Alchemy Workbench",
-  "description": "Foundry v14 D&D5e alchemy, potion brewing, herb refining and biome-weighted gathering with world/compendium sources.",
-  "version": "0.5.12",
+  "description": "Foundry v14 D&D5e potion alchemy, herb gathering and optional drink brewing with silent effect dice.",
+  "version": "0.6.0",
   "authors": [
     {
       "name": "stefanpgraham-dev"
@@ -23,7 +23,7 @@
       {
         "id": "dice-so-nice",
         "type": "module",
-        "reason": "Show animated dice for all brewing checks and yield rolls."
+        "reason": "Animate player-facing DC checks and saving throws; keep internal drink effect and yield rolls silent."
       }
     ]
   },
