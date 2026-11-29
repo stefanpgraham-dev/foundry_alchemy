@@ -1,5 +1,21 @@
 # Alchemy Workbench — Foundry VTT v14 / D&D 5e
 
+**v0.6.0 — Optional Brew Drinks subsystem and selective silent dice.** The separate drink brewing feature is enabled by default in **GM Setup → Drink Brewing On**; disabling it hides the brewing tab and rules without deleting existing consumable drinks. The original **Brew Potions** workflow is unchanged.
+
+### Brew Drinks — Notion brewing rules
+
+- Select **Moonshine, Spirits, Ale, Mead, or Wine** and up to one reagent tier from each of the **Curative, Poisonous, Reactive** categories. Optionally spend two identical-tier reagents in a category and select advantage on either its positive or negative effect table.
+- Requires a carried, proficient **Brewer's Supplies** tool; the GM resolves a player-facing Intelligence (Brewer's Supplies) check. Brewing quality modifies the drinker's later Constitution saving throw DC based on the Notion B2 thresholds.
+- Separate internal checks identify individual drawbacks; a margin **greater than five** reduces that drawback by one rarity tier. Hidden drawbacks are omitted from the consumable's visible description.
+- For doses, silently roll **1d5 per proficiency bonus point**, doubling dice for expertise and keeping the highest. This supersedes the older 1d6 wording on the source Notion page.
+- Creates a real D&D 5e **Consumable Item** with a stored number of doses and a **Drink Dose** utility activity. The **Brew Drinks** tab also offers a Drink Dose button. Each use consumes one dose and rerolls variable effect amounts; benefits resolve automatically where supported, drawbacks prompt player-facing Constitution saves.
+- **Dice visibility:** only the initial brewer check and the drinker's Constitution saving throws create roll messages/trigger Dice So Nice. Positive/negative effect selection, identification checks, dose count and variable numerical effects are evaluated silently. A text chat result summarises the drink and consumption.
+- **Automation limitations:** simple hit-point, temporary hit-point, movement, AC, and some condition and Midi-QOL bonus effects are applied automatically. Complex triggered effects (for example, damage on speaking or casting, poison breath/bite, haste, regeneration, spell-slot changes or GM-targeted charm) are explicitly marked for GM resolution; this release does **not** claim full Midi-QOL automation for every outcome.
+- Brew duration is displayed but remains GM-tracked. Module rolls and ingredient transactions are handled by the active GM, who rechecks the actor, tool, inventory and requested category selections.
+
+The new pure-rules test is `tests/drink-brewing.mjs`, included in `npm test`. Changes have passed static JavaScript parse checks; **interactive Foundry v14 and Midi-QOL integration testing remains necessary** before relying on the system in a live world. Back up the world before upgrading.
+
+
 **v0.5.12 — Gathering On world toggle, silent d10000 and collapsible potion/gathering rules.** This release has automated tests, but has not been tested interactively in a running Foundry v14 world. Back up the world before installing or updating; alchemy operations modify actor inventories.
 
 ## v0.5.12 — Gathering toggle, silent selection and Rules navigation
