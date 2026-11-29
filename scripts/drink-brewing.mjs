@@ -26,6 +26,8 @@ export function drinkView(app){
  const counts={};for(const row of actorReagents(app.actor,app.services.mappings()))counts[row.key]=(counts[row.key]||0)+row.quantity;
  const elig=brewerEligibility(app.actor),selected=app.drinkSelections||{};
  const kinds=Object.entries(DRINKS).map(([id,d])=>'<option value="'+id+'" '+(app.drinkKind===id?'selected':'')+'>'+d.label+' · '+d.hours+' hours · CON DC '+d.dc+'</option>').join('');
+ const doseItems=[...(app.actor?.items||[])].filter(item=>item.getFlag?.(MID,'drink') && Number(item.system?.uses?.spent||0)<Number(item.system?.uses?.max||0));
+ const doses=doseItems.length?'<h3>Ready to drink</h3><div class="awb-mapping-list">'+doseItems.map(item=>'<div class="awb-mapping-card"><strong>'+esc(item.name)+'</strong><small>'+esc(Number(item.system.uses.max)-Number(item.system.uses.spent||0))+' doses left</small><button type="button" data-action="drink-dose" data-drink-item="'+esc(item.id)+'">Drink Dose</button></div>').join('')+'</div>':'';
  const rows=CATEGORIES.map(category=>{
   const choice=selected[category]||{tier:'',quantity:1,boost:'positive'};
   const opts='<option value="">No '+category+' reagent</option>'+TIERS.map(tier=>{
@@ -41,7 +43,7 @@ export function drinkView(app){
  return '<section class="awb-panel"><div class="awb-panel-heading"><h2>Brew Drinks</h2></div>'+
   '<p class="awb-muted">One reagent category per colour, optionally doubled at the same tier. Every internal effect, identification and dose roll is silent. Only the main Brewer’s Supplies DC check appears in chat.</p>'+
   '<label class="awb-field">Drink type<select data-drink-kind>'+kinds+'</select></label>'+
-  '<div class="awb-mapping-list">'+rows+'</div>'+
+  '<div class="awb-mapping-list">'+rows+'</div>'+doses+
   (!elig.ok?'<p class="awb-alert awb-alert-warn">'+esc(elig.errors.join(' '))+'</p>':'')+
   '<div class="awb-bottom"><small>'+esc(elig.ok?'Intelligence (Brewer’s Supplies), '+(elig.multiplier===2?'expertise':'proficient'):'Brewer’s Supplies required')+'</small>'+
   '<button type="button" class="awb-primary" data-action="drink-brew" '+(elig.ok?'':'disabled')+'>Brew Drink</button></div></section>';
@@ -58,6 +60,12 @@ export function drinkInput(app,event){
  app.drinkSelections[category]=row;
  if(el.dataset.drinkTier||el.dataset.drinkQty)void app.render();
  return true;
+}
+export async function drinkDoseAction(app,itemId){
+ const item=app.actor.items.get(String(itemId||''));
+ if(!item?.getFlag?.(MID,'drink'))throw Error('Select a brewed drink in the actor inventory.');
+ const result=await app.services.submit({mode:'drinkDose',actorId:app.actor.id,itemId:item.id});
+ app.notice={text:result||'Dose consumed.',kind:'good'};
 }
 export async function drinkAction(app){
  const selections=CATEGORIES.flatMap(category=>{
