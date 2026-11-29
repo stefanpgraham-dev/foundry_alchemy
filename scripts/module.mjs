@@ -698,7 +698,7 @@ function addSheetButton(app,html){
 Hooks.once('init',()=>{
  game.settings.register(MID,'rules',{name:'Alchemy world brewing rules',scope:'world',config:false,type:Object,default:defaultRules()});
  game.settings.register(MID,'gatheringEnabled',{name:'Gathering On',scope:'world',config:false,type:Boolean,default:true});
-  game.settings.register(MID,'drinkBrewingEnabled',{name:'Drink Brewing On',scope:'world',config:false,type:Boolean,default:false});
+  game.settings.register(MID,'drinkBrewingEnabled',{name:'Drink Brewing On',scope:'world',config:false,type:Boolean,default:true});
  game.settings.register(MID,'ruleSections',{name:'Collapsed alchemy rule panels',scope:'client',config:false,type:Object,default:{}});
   game.settings.register(MID,'mappings',{name:'Alchemy item mappings',scope:'world',config:false,type:Object,default:blankMappings()});
  game.settings.register(MID,'directoryConfig',{name:'Alchemy item folders',scope:'world',config:false,type:Object,default:defaultDirectoryConfig()});
