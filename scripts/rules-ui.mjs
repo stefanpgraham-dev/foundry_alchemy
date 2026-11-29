@@ -9,15 +9,18 @@ const numbers=(field,value,{min=0,max=100,step=1}={})=>
 const selects=(field,value,options)=>
  '<select data-rule-field="'+field+'">'+options.map(([v,label])=>opt(v,label,value)).join('')+'</select>';
 const field=(name,helper,control)=>'<label class="awb-rule-field"><span><strong>'+name+'</strong><small>'+helper+'</small></span>'+control+'</label>';
-/** Each section is native <details> with independently persisted client state.
- * Collapse never changes rule values or the in-progress GM draft. */
-const sheet=(app,id,heading,intro,content)=>{
+/** Only major rule groups collapse; their subheadings remain ordinary content.
+ * Client-scoped category state is preserved without discarding unsaved edits. */
+const sheet=(app,id,heading,intro,content)=>
+ '<section class="awb-rule-subsection" data-rule-subsection="'+esc(id)+'">'+
+ '<h4>'+esc(heading)+'</h4><p class="awb-muted">'+intro+'</p>'+content+'</section>';
+const category=(app,id,heading,content)=>{
  const state=app.ruleSectionsDraft||app.services.ruleSections?.()||{};
  const open=state[id]===false?'':' open';
- return '<details class="awb-rule-section" data-rule-section="'+id+'"'+open+'>'+
+ return '<details class="awb-rule-category awb-rule-section" data-rule-section="'+id+'"'+open+'>'+
   '<summary data-rule-toggle="'+id+'"><i class="fas fa-chevron-right" aria-hidden="true"></i>'+
   '<strong>'+esc(heading)+'</strong></summary>'+
-  '<div class="awb-rule-content"><p class="awb-muted">'+intro+'</p>'+content+'</div></details>';
+  '<div class="awb-rule-content">'+content+'</div></details>';
 };
 function ensure(app){
  if(!app.rulesDraft)app.rulesDraft=rulesClone(app.services.rules());
@@ -108,13 +111,10 @@ export function rulesView(app){
   '<p class="awb-muted">World-wide rules. Changes affect future attempts; pending brewing batches retain their original reward and time.</p></div>'+
   '<div class="awb-rule-toolbar"><button type="button" class="awb-primary" data-action="gm-rules-save">Save Rules</button>'+
   '<button type="button" data-action="gm-rules-reset">Restore Defaults</button></div></div>'+
-  '<section class="awb-rule-category" aria-label="Alchemy Rules — Potions"><h3>Alchemy Rules — Potions</h3>'+
-  brewing+critical+failure+optional+'</section>'+
-  (showGather?'<section class="awb-rule-category" aria-label="Gathering Rules — Herbs"><h3>Gathering Rules — Herbs</h3>'+
-   discovery+harvest+biomeSetup+'</section>':'')+
-  (showDrinks?'<section class="awb-rule-category" aria-label="Brewing Rules — Drinks"><h3>Brewing Rules — Drinks</h3>'+drinkRules+'</section>':'')+
-  '<section class="awb-rule-category" aria-label="General Settings"><h3>General Settings</h3>'+
-  fundamentals+'</section>'+
+  category(app,'alchemy','Alchemy Rules — Potions',brewing+critical+failure+optional)+
+  (showGather?category(app,'gathering','Gathering Rules — Herbs',discovery+harvest+biomeSetup):'')+
+  (showDrinks?category(app,'drinks','Brewing Rules — Drinks',drinkRules):'')+
+  category(app,'general','General Settings',fundamentals)+
   '<p class="awb-muted">Default potion values: '+tiers.map(t=>t+': DC '+base.dc[t]+', '+base.hours[t]+' h').join(' · ')+
    '. No rule changes are applied until Save Rules.</p></div>';
 }
