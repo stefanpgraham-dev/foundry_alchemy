@@ -109,7 +109,15 @@ function itemSnapshot(drink,kind,doses,effects,quality){
  const description='<p>Crafted '+drink.label+'. Quality '+quality+'. '+doses+' doses.</p><ul>'+identified.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
  '<p>Use the Alchemy Workbench <strong>Drink Dose</strong> control to resolve each serving automatically.</p>';
  return {name:'Brewed '+drink.label,type:'consumable',img:'icons/consumables/drinks/beer-mug-brown.webp',
-  system:{quantity:1,description:{value:description},uses:{spent:0,max:String(doses),recovery:[]}},
+  system:{
+   quantity:1,description:{value:description},uses:{spent:0,max:String(doses),recovery:[]},
+   activities:{drinkDose:{
+     type:'utility',name:'Drink Dose',
+     activation:{type:'action',value:1},
+     consumption:{targets:[]},
+     description:{chatFlavor:'Drink one serving; effect resolution uses the Alchemy Workbench.'}
+   }}
+  },
   flags:{[MID]:{drink:{kind,quality,doses,effects,version:1}}}};
 }
 export async function performDrinkBrew(actor,p,mappings){
