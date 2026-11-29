@@ -512,7 +512,7 @@ async function performAction(p,senderId){
  const actor=validActor(p.actorId,senderId),map=setting();
  if(p.mode==='drinkBrew')return performDrinkBrew(actor,p,map);
  if(p.mode==='drinkDose'){
-  if(!brewingEnabled())throw Error('Drink brewing is disabled in GM Setup.');
+  // Existing drinks remain usable if future drink brewing is disabled.
   const item=actor.items.get(String(p.itemId||''));
   if(!item?.getFlag?.(MID,'drink'))throw Error('Drink not found in inventory.');
   return performDrinkDose(actor,item);
@@ -710,6 +710,20 @@ Hooks.once('init',()=>{
  game.settings.register(MID,'pending',{name:'Pending alchemy brews',scope:'world',config:false,type:Array,default:[]});
  const api={open:hub,setup:()=>hub({tab:'gm'}),legacySetup:setupHub,getRecipes:()=>structuredClone(recipes),getDefaultRecipes:()=>structuredClone(defaultRecipes),saveRecipes,getRules:worldRules,saveRules,getGatheringEnabled:gatheringEnabled,setGatheringEnabled,getDrinkBrewingEnabled:brewingEnabled,setDrinkBrewingEnabled,recipeTest:()=>hub({tab:'gm'}),getHerbs:()=>structuredClone(herbs),getHerbRegistry:()=>structuredClone(herbRegistry),previewDirectories,refreshDirectories};
  game.modules.get(MID).api=api;
+ Hooks.on('dnd5e.preUseActivity',activity=>{
+  const item=activity?.item;
+  if(!item?.getFlag?.(MID,'drink')||activity.name!=='Drink Dose')return;
+  const spent=Number(item.system?.uses?.spent||0),max=Number(item.system?.uses?.max||0);
+  if(spent>=max){ui.notifications.warn('This brewed drink has no remaining doses.');return false;}
+ });
+ Hooks.on('dnd5e.postUseActivity',activity=>{
+  const item=activity?.item,actor=item?.actor;
+  if(!actor||activity.name!=='Drink Dose'||!item.getFlag?.(MID,'drink'))return;
+  if(!actor.testUserPermission(game.user,'OWNER'))return;
+  // Utility activity has no native consumption target; the GM spends the dose.
+  void submitAction({mode:'drinkDose',actorId:actor.id,itemId:item.id})
+   .catch(error=>notifyError(error));
+ });
  Hooks.on('renderActorSheetV2',addSheetButton);
  Hooks.on('renderActorSheet',addSheetButton);
  Hooks.on('updateSetting',setting=>{
