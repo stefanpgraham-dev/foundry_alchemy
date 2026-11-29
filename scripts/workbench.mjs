@@ -6,7 +6,7 @@ import {recipeEditorInput,recipeEditorImport,recipeEditorDrop} from './recipe-ui
 import {brewToolLabel,brewToolSummary} from './recipe-tools.mjs';
 import {rulesEditorInput} from './rules-ui.mjs';
 import {gatherView,gatherInput,gatherAction} from './gathering-ui.mjs';
-import {drinkView,drinkInput,drinkAction} from './drink-brewing.mjs';
+import {drinkView,drinkInput,drinkAction,drinkDoseAction} from './drink-brewing.mjs';
 import {recipeDC,recipeHours} from './recipes.mjs';
 import {templateImage,hydrateTemplateImages,FALLBACK_ITEM_IMAGE} from './item-images.mjs';
 
@@ -345,6 +345,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
       this.busy=true;
       if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
        else if(action==='drink-brew')await drinkAction(this);
+       else if(action==='drink-dose')await drinkDoseAction(this,target.dataset.drinkItem);
       else if(action==='brew')await this._doBrew();
       else if(action==='extract')await this._doExtract();
       else if(action==='refine')await this._doRefine();
