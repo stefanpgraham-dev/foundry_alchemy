@@ -1252,3 +1252,50 @@ body.theme-light .awb-chat.awb-result,
     gap:10px;padding:10px 12px;
   }
 }
+
+
+/* v0.6: only the highest-level rule categories are collapsible. Child
+   sections are ordinary headings, avoiding nested disclosure controls. */
+.alchemy-workbench.awb-app details.awb-rule-category.awb-rule-section{
+  display:block;
+  padding:0;
+  overflow:hidden;
+  border:1px solid var(--awb-ui-border-subtle);
+  border-radius:9px;
+  background:var(--awb-ui-panel-alt);
+}
+.alchemy-workbench.awb-app details.awb-rule-category > summary{
+  padding:15px 17px;
+  border-bottom:1px solid transparent;
+}
+.alchemy-workbench.awb-app details.awb-rule-category[open] > summary{
+  border-bottom-color:var(--awb-ui-border-subtle);
+}
+.alchemy-workbench.awb-app details.awb-rule-category > summary strong{
+  color:var(--awb-ui-heading);
+  font-size:15px;
+}
+.alchemy-workbench.awb-app details.awb-rule-category > .awb-rule-content{
+  padding:15px 17px 17px;
+  gap:17px;
+}
+.alchemy-workbench.awb-app .awb-rule-subsection{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  min-width:0;
+}
+.alchemy-workbench.awb-app .awb-rule-subsection + .awb-rule-subsection{
+  border-top:1px solid var(--awb-ui-border-subtle);
+  padding-top:16px;
+}
+.alchemy-workbench.awb-app .awb-rule-subsection > h4{
+  margin:0;
+  color:var(--awb-ui-heading);
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.alchemy-workbench.awb-app .awb-rule-subsection > p.awb-muted{
+  margin:0 0 5px;
+}
