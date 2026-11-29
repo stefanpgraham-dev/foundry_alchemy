@@ -1,10 +1,10 @@
 {
   "name": "alchemy-workbench",
-  "version": "0.5.12",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/smoke.mjs && node tests/directories.mjs && node tests/recipes.mjs && node tests/theme-layout.mjs && node tests/compendiums.mjs && node tests/rules.mjs && node tests/herb-provenance.mjs && node tests/brewing-tools.mjs && node tests/potion-sources.mjs && node tests/item-images.mjs && node tests/actor-selection.mjs && node tests/gathering.mjs && node tests/herb-artwork.mjs && node tests/herb-discovery.mjs && node tests/gathering-controls.mjs"
+    "test": "node tests/smoke.mjs && node tests/directories.mjs && node tests/recipes.mjs && node tests/theme-layout.mjs && node tests/compendiums.mjs && node tests/rules.mjs && node tests/herb-provenance.mjs && node tests/brewing-tools.mjs && node tests/potion-sources.mjs && node tests/item-images.mjs && node tests/actor-selection.mjs && node tests/gathering.mjs && node tests/herb-artwork.mjs && node tests/herb-discovery.mjs && node tests/gathering-controls.mjs && node tests/drink-brewing.mjs"
   },
   "description": "Foundry VTT v14/D&D5e Alchemy Workbench"
 }
