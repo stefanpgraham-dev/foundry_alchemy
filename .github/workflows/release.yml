@@ -60,7 +60,9 @@ jobs:
           TAG="v${VERSION}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" alchemy-workbench.zip dist/module.json --clobber
+            gh release edit "$TAG" --latest
           else
             gh release create "$TAG" alchemy-workbench.zip dist/module.json \
               --target "$GITHUB_SHA" --title "Alchemy Workbench $TAG" --generate-notes --latest
           fi
+          gh release view "$TAG" --json tagName,isLatest,assets --jq '{tag: .tagName, isLatest: .isLatest, assets: [.assets[].name]}'
