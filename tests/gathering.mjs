@@ -88,7 +88,7 @@ assert(anomalies.every(x=>['Canopy Thistle','Cinderstem','Ironshroud Mold'].incl
 const moduleText=fs.readFileSync(path.join(root,'scripts/module.mjs'),'utf8');
 assert(moduleText.includes("mode:'gather'" )===false || moduleText.includes("p.mode==='gather'"), 'mode wired');
 assert(moduleText.includes("p.mode==='gather'"),'GM-authoritative gathering transaction wired');
-assert(moduleText.includes('applyInventory(actor,[],outputs,map)'),'gathered Items awarded via inventory transaction');
+assert(moduleText.includes("applyInventory(actor,[],[{kind:'herb',id:herb.id,quantity:count}],map)"),'found herbs are awarded from source Items only after harvesting');
 globalThis.foundry={utils:{escapeHTML:x=>String(x)}};
 globalThis.game={user:{isGM:true}};
 const {gatherView,gatherSetupView}=await import('../scripts/gathering-ui.mjs');
