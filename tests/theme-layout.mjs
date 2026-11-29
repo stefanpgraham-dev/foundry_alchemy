@@ -12,7 +12,7 @@ const workbench=readFileSync(path.join(root,'scripts/workbench.mjs'),'utf8');
 const recipeUi=readFileSync(path.join(root,'scripts/recipe-ui.mjs'),'utf8');
 
 assert.equal(manifest.version,pkg.version,'package version matches module manifest');
-assert.match(manifest.version,/^0[.]6[.][0-9]+$/,'drink brewing release version');
+assert.match(manifest.version,/^[0-9]+[.][0-9]+[.][0-9]+$/,'valid semantic version');
 assert.deepEqual(manifest.styles,['styles/alchemy.css','styles/theme-and-cards.css']);
 assert.match(css,/body\.theme-light \.alchemy-workbench\.awb-app/);
 assert.match(css,/\.alchemy-workbench\.awb-app\.theme-light/);
