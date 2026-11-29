@@ -24,7 +24,7 @@ function ensure(app){
  return app.rulesDraft;
 }
 export function rulesView(app){
- const r=ensure(app),base=defaultRules(),showGather=app.services.gatheringEnabled?.()!==false;
+ const r=ensure(app),base=defaultRules(),showGather=app.services.gatheringEnabled?.()!==false,showDrinks=app.services.brewingEnabled?.()!==false;
  const tierTable=tiers.map(tier=>
   '<div class="awb-rule-tier"><strong>'+tier[0].toUpperCase()+tier.slice(1)+'</strong>'+
   numbers('dc.'+tier,r.dc[tier],{min:1,max:40})+
@@ -83,6 +83,18 @@ export function rulesView(app){
  const optional=sheet(app,'potion-optional','Optional Brewing Rules',
   'Reserved for optional potion-brewing mechanics to be defined in a future update.',
   '<p class="awb-muted">No optional brewing mechanics are enabled or changed by this section yet.</p>');
+ const drinkRules=sheet(app,'drink-brewing-rules','Drink Brewing Mechanics',
+   'Independent of potion crafting; fixed rules based on Notion Brewing and agreed November 2026 changes.',
+   '<div class="awb-rule-static">'+
+   '<p><strong>Tool:</strong> Intelligence (Brewer’s Supplies), carried and proficient.</p>'+
+   '<p><strong>Categories:</strong> Curative, Poisonous and Reactive; one rarity tier per category. Same-tier duplicates grant advantage to positive or negative selection.</p>'+
+   '<p><strong>Brews:</strong> Moonshine 8 hours / CON DC 20; Spirits 24 hours / DC 18; Ale and Mead 48 hours / DC 16; Wine 72 hours / DC 14.</p>'+
+   '<p><strong>CON DC modifier by quality:</strong> below 0: +4; 0–10: 0; 11–18: −1; 19–20: −2; 21+: −3.</p>'+
+   '<p><strong>Identification:</strong> individual silent checks against Common 12, Rare 14, Exotic 16. Beating DC by more than five downgrades a drawback one tier.</p>'+
+   '<p><strong>Doses:</strong> 1d5 per Brewer’s Supplies proficiency point (expertise doubled), keep the highest; silent.</p>'+
+   '<p><strong>Dice visibility:</strong> Only primary brew check and drinker CON saves create visible roll messages; table selections, identification and doses are silent.</p>'+
+   '<p><strong>Results:</strong> Consumable Item with stored doses. Variable effect dice reroll when consumed. Effects without safe native automation are labelled GM-resolved.</p>'+
+   '</div>');
  const fundamentals=sheet(app,'general-fundamentals','Fixed Crafting Fundamentals',
   'These are core rules; changing them would require updates to the crafting and inventory pipelines.',
   '<div class="awb-rule-static"><p><strong>Tool check:</strong> Intelligence + a recipe-approved, proficient brewing tool.</p>'+
@@ -100,6 +112,7 @@ export function rulesView(app){
   brewing+critical+failure+optional+'</section>'+
   (showGather?'<section class="awb-rule-category" aria-label="Gathering Rules — Herbs"><h3>Gathering Rules — Herbs</h3>'+
    discovery+harvest+biomeSetup+'</section>':'')+
+  (showDrinks?'<section class="awb-rule-category" aria-label="Brewing Rules — Drinks"><h3>Brewing Rules — Drinks</h3>'+drinkRules+'</section>':'')+
   '<section class="awb-rule-category" aria-label="General Settings"><h3>General Settings</h3>'+
   fundamentals+'</section>'+
   '<p class="awb-muted">Default potion values: '+tiers.map(t=>t+': DC '+base.dc[t]+', '+base.hours[t]+' h').join(' · ')+
