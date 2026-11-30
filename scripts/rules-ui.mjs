@@ -104,7 +104,7 @@ export function rulesView(app){
   '<p><strong>Dice:</strong> Initial and follow-up d20s use native D&D 5e checks. Brewing bonus, partial and percentile rolls appear in Foundry chat / Dice So Nice.</p>'+
   (showGather?'<p><strong>Herb finding:</strong> Intelligence (Nature) locates one source-linked herb; weighted selection uses a silent d10000.</p>'+
     '<p><strong>Herb gathering:</strong> Wisdom (Herbalism Kit) or Intelligence (Nature) with disadvantage; one attempted harvest per find.</p>':'')+
-  '<p><strong>Herb extraction:</strong> 1 herb → 1 chosen reagent; no check.</p>'+
+  '<p><strong>Material preparation:</strong> 1 herb or creature tissue → 1 chosen reagent; no check.</p>'+
   '<p><strong>Reagent value:</strong> Common 1, Rare 3, Exotic 9; downgrades only, with unspent change returned. No check.</p>'+
   '<p><strong>Timing:</strong> GM manages elapsed time; extra-time jobs are completed by GM action. No automatic calendar advancement.</p></div>');
  return '<div class="awb-rules"><div class="awb-rule-heading"><div><h2>Alchemy World Rules</h2>'+
