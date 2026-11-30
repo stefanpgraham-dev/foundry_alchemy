@@ -29,7 +29,7 @@ assert(moduleText.includes('rollNatureHerbs(actor,dc,'),'Nature d20 continues to
 
 assert.match(workbenchText,/if\(!gatherOn&&this\.tab==='gather'\)this\.tab='brew'/);
 assert.match(workbenchText,/if\(gatherOn\)tabs\.push\(\['gather'/);
-assert.match(workbenchText,/data-gathering-enabled/);
+assert.match(fs.readFileSync(path.join(root,'scripts/directory-ui.mjs'),'utf8'),/data-gathering-enabled/);
 assert.match(workbenchText,/if\(target\.dataset\.ruleToggle\)/);
 assert.match(workbenchText,/event\.preventDefault\(\)/);
 assert.match(workbenchText,/this\.ruleSectionsDraft\[target\.dataset\.ruleToggle\]=next/);
