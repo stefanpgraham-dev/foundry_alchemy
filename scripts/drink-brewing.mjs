@@ -41,7 +41,7 @@ export function drinkView(app){
    '</div>';
  }).join('');
  return '<section class="awb-panel"><div class="awb-panel-heading"><h2>Brew Drinks</h2></div>'+
-  '<p class="awb-muted">One reagent category per colour, optionally doubled at the same tier. Every internal effect, identification and dose roll is silent. Only the main Brewer’s Supplies DC check appears in chat.</p>'+
+  '<p class="awb-muted">One reagent category per colour, optionally doubled at the same tier. Drawback severity, effect-table and dose rolls are silent. Only the main Brewer’s Supplies DC check appears in chat.</p>'+
   '<label class="awb-field">Drink type<select data-drink-kind>'+kinds+'</select></label>'+
   '<div class="awb-mapping-list">'+rows+'</div>'+doses+
   (!elig.ok?'<p class="awb-alert awb-alert-warn">'+esc(elig.errors.join(' '))+'</p>':'')+
@@ -141,16 +141,18 @@ export async function performDrinkBrew(actor,p,mappings){
  const drink=DRINKS[p.drinkKind];if(!drink)throw Error('Invalid drink type.');
  const selections=validatedSelections(p.selections);
  const consume=consumePlan(actor,mappings,selections);
- // One visible crafting d20; effect-table and dose dice remain silent.
+ // The quality check is visible; each drawback reduction check and all table/dose dice are silent.
  const quality=await toolCheck(actor,choice.item,identifyDC(selections.reduce((a,b)=>TIERS.indexOf(a.tier)>TIERS.indexOf(b.tier)?a:b).tier),{tag:'Brew '+drink.label});
  const effects=[];
  for(const row of selections){
   const formula=Number(row.quantity)===2?'2d20kh1':'1d20';
   const pos=selectEffect(row.category,await die(row.boost==='positive'?formula:'1d20'));
   const neg=selectEffect(row.category,await die(row.boost==='negative'?formula:'1d20'));
-  // The main brewing check is the only brewing d20; no separate identification roll.
-  // High quality retains the established drawback-tier reduction.
-  const negativeTier=quality>identifyDC(row.tier)+5?reduceTier(row.tier):row.tier;
+  // A separate silent Brewer's Supplies check reduces drawback severity.
+  // This check never conceals an effect and is not a consumer CON save.
+  const severityDC=identifyDC(row.tier);
+  const severityRoll=await toolCheck(actor,choice.item,severityDC,{silent:true,tag:'Reduce '+row.category+' drawback'});
+  const negativeTier=severityRoll>=severityDC+5?reduceTier(row.tier):row.tier;
   effects.push({category:row.category,tier:row.tier,negativeTier,positive:pos,negative:neg,identified:true});
  }
  // One d5 per proficiency point, including expertise as doubled proficiency bonus.
