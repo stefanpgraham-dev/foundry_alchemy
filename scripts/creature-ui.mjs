@@ -66,6 +66,7 @@ export function creatureInput(app,event){
 }
 export function creatureSetupView(app){
  const c=snapshot(app);
+ const expanded=id=>(app.ruleSectionsDraft||app.services.ruleSections?.()||{})[id]===true?' open':'';
  const mapped=app.services.herbs.filter(h=>h.materialType).length;
  const types=CREATURE_TYPES.map(type=>'<div class="awb-mapping-card"><label class="awb-gathering-switch"><strong>'+title(type)+'</strong><input type="checkbox" data-creature-enabled="'+type+'" '+(c.enabledTypes[type]?'checked':'')+'></label>'+
  '<div class="awb-rule-fields">'+CATEGORIES.map(category=>'<label><input type="checkbox" data-creature-props="'+type+':'+category+'" '+(c.properties[type]?.includes(category)?'checked':'')+'> '+title(category)+'</label>').join('')+'</div></div>').join('');
@@ -76,11 +77,11 @@ export function creatureSetupView(app){
  return '<section class="awb-panel"><h3>Creature Harvesting Rules &amp; Materials</h3>'+
  '<p class="awb-muted">Assign reagent properties by broad creature type; all creatures of that type produce one generic tissue Item. Templates are generated in your existing herb source directory, with description links to mapped reagent Items, then discovered through the same directory/compendium scanner. The source folder and all nine reagent templates must already be configured.</p>'+
  '<p><strong>'+mapped+'</strong> creature material templates currently recognised in the shared source catalogue.</p>'+
- '<details class="awb-config-rollup"><summary>Creature-type mapping · '+CREATURE_TYPES.length+' types</summary><div class="awb-config-body"><div class="awb-mapping-list">'+types+'</div></div></details>'+
- '<details class="awb-config-rollup"><summary>Size &amp; Yield · +'+c.marginStep+' per unit</summary><div class="awb-config-body"><div class="awb-rule-fields">'+sizes+'</div>'+
+ '<details class="awb-config-rollup" data-rule-section="creature-types"'+expanded('creature-types')+'><summary data-rule-toggle="creature-types">Creature-type mapping · '+CREATURE_TYPES.length+' types</summary><div class="awb-config-body"><div class="awb-mapping-list">'+types+'</div></div></details>'+
+ '<details class="awb-config-rollup" data-rule-section="creature-yields"'+expanded('creature-yields')+'><summary data-rule-toggle="creature-yields">Size &amp; Yield · +'+c.marginStep+' per unit</summary><div class="awb-config-body"><div class="awb-rule-fields">'+sizes+'</div>'+
  '<label class="awb-rule-field">Roll margin for next unit <input type="number" data-creature-step min="1" max="20" value="'+c.marginStep+'"></label></div></details>'+
- '<details class="awb-config-rollup"><summary>CR &amp; Rarity · '+c.crBands.length+' bands</summary><div class="awb-config-body"><p class="awb-muted">Probabilities must total 100% for each row.</p><div class="awb-mapping-list">'+bands+'</div></div></details>'+
- '<details class="awb-config-rollup"><summary>Material Generation</summary><div class="awb-config-body"><p>Generates generic creature tissue Items in the configured source folder. World Items and compendium sources remain usable for preparation.</p>'+
+ '<details class="awb-config-rollup" data-rule-section="creature-rarity"'+expanded('creature-rarity')+'><summary data-rule-toggle="creature-rarity">CR &amp; Rarity · '+c.crBands.length+' bands</summary><div class="awb-config-body"><p class="awb-muted">Probabilities must total 100% for each row.</p><div class="awb-mapping-list">'+bands+'</div></div></details>'+
+ '<details class="awb-config-rollup" data-rule-section="creature-materials"'+expanded('creature-materials')+'><summary data-rule-toggle="creature-materials">Material Generation</summary><div class="awb-config-body"><p>Generates generic creature tissue Items in the configured source folder. World Items and compendium sources remain usable for preparation.</p>'+
  '<button type="button" data-action="gm-creature-templates">Generate/Update Material Items</button></div></details>'+
  '<div class="awb-bottom">'+
  '<button type="button" class="awb-primary" data-action="gm-creature-save">Save Creature Rules</button></div></section>';
