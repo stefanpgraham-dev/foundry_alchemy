@@ -98,7 +98,7 @@ assert(!gatherView(app).includes('data-action="gather-roll" disabled'),'Nature h
 await gatherAction(app,'gather-roll');
 assert.equal(app.gatherFound,null);
 const gm=gatherSetupView({...app,services:{...app.services,herbs}});
-assert(gm.includes('Nature discovery DC'),'GM interface uses per-biome find DC');
+assert(gm.includes('Biome Discovery DCs'),'GM interface uses per-biome find DC');
 const module=fs.readFileSync(path.join(root,'scripts/module.mjs'),'utf8');
 assert(module.includes("p.mode==='find'"));
 assert(module.includes("foundHerbs.set(actor.id"));
