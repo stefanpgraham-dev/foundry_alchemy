@@ -1,0 +1,122 @@
+/* Creature harvesting panels and GM mappings. Uses the same mapped herb templates
+   and reagent preparation pipeline as botanical materials. */
+import {CREATURE_TYPES,CATEGORIES,SIZES,defaultCreatureConfig,validateCreatureConfig,creatureBand,materialName} from './creature-engine.mjs';
+const esc=x=>foundry.utils.escapeHTML(String(x??''));
+const caps={tiny:'Tiny',sm:'Small',med:'Medium',lg:'Large',huge:'Huge',grg:'Gargantuan'};
+const title=x=>x[0].toUpperCase()+x.slice(1);
+const options=(choices,current)=>choices.map(([k,v])=>'<option value="'+esc(k)+'" '+(String(current)===String(k)?'selected':'')+'>'+esc(v)+'</option>').join('');
+const snapshot=app=>app.creatureConfigDraft||structuredClone(app.services.creatureConfig());
+export function harvestView(app){
+ const cfg=app.services.creatureConfig(),src=app.harvestSource||{};
+ const type=app.harvestType||src.type||'monstrosity',cr=app.harvestCR??src.cr??1,size=app.harvestSize||src.size||'med';
+ const band=creatureBand(cr,cfg),props=cfg.properties[type]||[];
+ const can=cfg.enabledTypes[type]&&props.length>0;
+ const tool=app.services.harvestEligibility?.(app.actor)||{};
+ const source=src.name?'<strong>'+esc(src.name)+'</strong> · '+esc(src.uuid||''):'No linked source (GM manual harvest)';
+ return '<section class="awb-panel"><div class="awb-panel-heading"><h2>Creature Harvesting</h2></div>'+
+ '<p class="awb-muted">GM: drop an NPC Actor or scene Token into the box, or choose creature properties manually. One attempt per linked source; manual harvests are GM-authorised. Results are generic material Items in the shared Prepare Materials catalogue.</p>'+
+ '<div class="awb-recipe-drop" data-creature-drop tabindex="0"><strong>Drop creature Actor or Token here</strong><small>'+source+'</small></div>'+
+ '<div class="awb-rule-fields">'+
+ '<label class="awb-field">Creature type<select data-creature-type>'+options(CREATURE_TYPES.map(t=>[t,title(t)]),type)+'</select></label>'+
+ '<label class="awb-field">Challenge Rating<input type="number" data-creature-cr min="0" max="99" step="0.125" value="'+esc(cr)+'"></label>'+
+ '<label class="awb-field">Size<select data-creature-size>'+options(SIZES.map(s=>[s,caps[s]]),size)+'</select></label>'+
+ '<label class="awb-field">Harvesting method<select data-creature-method>'+options([['tool','Intelligence (Monster Harvesting Tools)'],['med','Medicine (disadvantage)'],['sur','Survival (disadvantage)']],app.harvestMethod||'tool')+'</select></label>'+
+ '<label class="awb-field">Situational bonus<input type="number" data-creature-bonus min="-20" max="20" step="1" value="'+esc(app.harvestBonus||0)+'"></label></div>'+
+ '<div class="awb-summary"><strong>DC '+esc(band.dc)+'</strong> · Max '+esc(cfg.sizeCaps[size])+' materials · Available: '+esc(props.join(' / ')||'none')+
+ '<p class="awb-muted">Rarity: '+band.common+'% Common · '+band.rare+'% Rare · '+band.exotic+'% Exotic. Success: one material; +'+cfg.marginStep+' over DC: another, up to the size cap.</p></div>'+
+ (tool.errors?.length?'<p class="awb-muted">'+esc(tool.errors.join(' '))+'</p>':'')+
+ '<div class="awb-bottom"><button type="button" data-action="creature-clear">Clear creature</button>'+
+ '<button type="button" class="awb-primary" data-action="creature-harvest" '+(!can?'disabled':'')+'>Harvest Creature</button></div></section>';
+}
+export function creatureInput(app,event){
+ const el=event.target;if(!el?.dataset)return false;
+ if(el.hasAttribute('data-creature-type')){app.harvestType=el.value;return true;}
+ if(el.hasAttribute('data-creature-cr')){app.harvestCR=Number(el.value);return true;}
+ if(el.hasAttribute('data-creature-size')){app.harvestSize=el.value;return true;}
+ if(el.hasAttribute('data-creature-method')){app.harvestMethod=el.value;return true;}
+ if(el.hasAttribute('data-creature-bonus')){app.harvestBonus=Number(el.value);return true;}
+ if(el.hasAttribute('data-creature-props')){
+  if(!game.user.isGM)return true;
+  app.creatureConfigDraft??=structuredClone(app.services.creatureConfig());
+  const [type,category]=el.dataset.creatureProps.split(':');
+  const list=new Set(app.creatureConfigDraft.properties[type]||[]);
+  if(el.checked)list.add(category);else list.delete(category);
+  app.creatureConfigDraft.properties[type]=CATEGORIES.filter(c=>list.has(c));
+  return true;
+ }
+ if(el.hasAttribute('data-creature-cap')){
+  app.creatureConfigDraft??=structuredClone(app.services.creatureConfig());
+  app.creatureConfigDraft.sizeCaps[el.dataset.creatureCap]=Number(el.value);return true;
+ }
+ if(el.hasAttribute('data-creature-cr-param')){
+  app.creatureConfigDraft??=structuredClone(app.services.creatureConfig());
+  const [index,key]=el.dataset.creatureCrParam.split(':');
+  app.creatureConfigDraft.crBands[Number(index)][key]=Number(el.value);return true;
+ }
+ if(el.hasAttribute('data-creature-step')){
+  app.creatureConfigDraft??=structuredClone(app.services.creatureConfig());
+  app.creatureConfigDraft.marginStep=Number(el.value);return true;
+ }
+ if(el.hasAttribute('data-creature-enabled')){
+  app.creatureConfigDraft??=structuredClone(app.services.creatureConfig());
+  app.creatureConfigDraft.enabledTypes[el.dataset.creatureEnabled]=Boolean(el.checked);return true;
+ }
+ return false;
+}
+export function creatureSetupView(app){
+ const c=snapshot(app);
+ const mapped=app.services.herbs.filter(h=>h.materialType).length;
+ const types=CREATURE_TYPES.map(type=>'<div class="awb-mapping-card"><label class="awb-gathering-switch"><strong>'+title(type)+'</strong><input type="checkbox" data-creature-enabled="'+type+'" '+(c.enabledTypes[type]?'checked':'')+'></label>'+
+ '<div class="awb-rule-fields">'+CATEGORIES.map(category=>'<label><input type="checkbox" data-creature-props="'+type+':'+category+'" '+(c.properties[type]?.includes(category)?'checked':'')+'> '+title(category)+'</label>').join('')+'</div></div>').join('');
+ const sizes=SIZES.map(size=>'<label class="awb-rule-field">'+caps[size]+' max <input type="number" min="1" max="50" data-creature-cap="'+size+'" value="'+c.sizeCaps[size]+'"></label>').join('');
+ const bands=c.crBands.map((b,i)=>'<div class="awb-rule-tier"><strong>CR '+b.min+'–'+b.max+'</strong>'+
+ '<label>DC <input type="number" min="1" max="40" data-creature-cr-param="'+i+':dc" value="'+b.dc+'"></label>'+
+ ['common','rare','exotic'].map(k=>'<label>'+title(k)+' % <input type="number" min="0" max="100" data-creature-cr-param="'+i+':'+k+'" value="'+b[k]+'"></label>').join('')+'</div>').join('');
+ return '<section class="awb-panel"><h3>Creature Harvesting Rules &amp; Materials</h3>'+
+ '<p class="awb-muted">Assign reagent properties by broad creature type; all creatures of that type produce one generic tissue Item. Templates are generated in your existing herb source directory, with description links to mapped reagent Items, then discovered through the same directory/compendium scanner. The source folder and all nine reagent templates must already be configured.</p>'+
+ '<p><strong>'+mapped+'</strong> creature material templates currently recognised in the shared source catalogue.</p>'+
+ '<h4>Creature-type properties</h4><div class="awb-mapping-list">'+types+'</div>'+
+ '<h4>Size maximums</h4><div class="awb-rule-fields">'+sizes+'</div>'+
+ '<label class="awb-rule-field">Roll margin for next unit <input type="number" data-creature-step min="1" max="20" value="'+c.marginStep+'"></label>'+
+ '<h4>CR-based rarity and DC</h4><p class="awb-muted">Probabilities must total 100% for each row.</p><div class="awb-mapping-list">'+bands+'</div>'+
+ '<div class="awb-bottom"><button type="button" data-action="gm-creature-templates">Generate/Update Material Items</button>'+
+ '<button type="button" class="awb-primary" data-action="gm-creature-save">Save Creature Rules</button></div></section>';
+}
+export async function creatureAction(app,action){
+ if(action==='creature-clear'){app.harvestSource=null;app.harvestType='monstrosity';app.harvestCR=1;app.harvestSize='med';return true;}
+ if(action==='creature-harvest'){
+  const p={mode:'creatureHarvest',actorId:app.actor.id,sourceUuid:app.harvestSource?.uuid||null,
+   type:app.harvestType||app.harvestSource?.type||'monstrosity',cr:app.harvestCR??app.harvestSource?.cr??1,
+   size:app.harvestSize||app.harvestSource?.size||'med',method:app.harvestMethod||'tool',bonus:app.harvestBonus||0};
+  app.notice={text:await app.services.submit(p),kind:'good'};return true;
+ }
+ if(action==='gm-creature-save'){
+  await app.services.saveCreatureConfig(validateCreatureConfig(snapshot(app)));
+  app.creatureConfigDraft=null;app.notice={text:'Creature harvesting rules saved.',kind:'good'};return true;
+ }
+ if(action==='gm-creature-templates'){
+  if(app.creatureConfigDraft)await app.services.saveCreatureConfig(validateCreatureConfig(snapshot(app)));
+  app.creatureConfigDraft=null;
+  app.notice={text:await app.services.createCreatureTemplates(),kind:'good'};return true;
+ }
+ return false;
+}
+export async function creatureDrop(app,event){
+ const zone=event.target.closest?.('[data-creature-drop]');
+ if(!zone||!game.user.isGM)return false;
+ event.preventDefault();
+ const payload=JSON.parse(event.dataTransfer.getData('text/plain')||'{}');
+ const uuid=payload.uuid||(payload.type==='Actor'&&payload.id?'Actor.'+payload.id:null);
+ const doc=uuid?await fromUuid(uuid):null;
+ const actor=doc?.documentName==='Actor'?doc:doc?.actor;
+ if(!actor||actor.documentName!=='Actor'||actor.type!=='npc')throw Error('Drop an NPC Actor or NPC Token.');
+ const source=doc?.documentName==='Token'?doc:actor;
+ const type=String(actor.system?.details?.type?.value||actor.system?.details?.type||'').toLowerCase();
+ const rawCr=actor.system?.details?.cr??actor.system?.details?.challengeRating??0;
+ const cr=Number(rawCr)||0;
+ const size=actor.system?.traits?.size||actor.system?.details?.size||'med';
+ app.harvestSource={uuid:source.uuid,name:actor.name,type,cr,size};
+ app.harvestType=CREATURE_TYPES.includes(type)?type:'monstrosity';
+ app.harvestCR=cr;app.harvestSize=SIZES.includes(size)?size:'med';
+ await app.render();return true;
+}
