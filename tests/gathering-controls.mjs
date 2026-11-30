@@ -66,7 +66,7 @@ assert(!html.includes('data-gm-kind="gathering"'),'gathering setup navigation ab
 assert(!html.includes('data-action="gm-gather-save"'),'gather settings absent while off');
 assert(!html.includes('data-action="gm-gather-import"'));
 assert(html.includes('data-gm-kind="rules"'),'Potion Rules tab remains visible');
-assert(html.includes('Pick herb folder'),'Herb sources remain accessible for extraction');
+assert(html.includes('Pick raw-material folder'),'Shared raw material sources remain accessible for preparation');
 
 app.gmKind='rules';html=directoryView(app);
 assert(html.includes('Alchemy Rules — Potions'));
