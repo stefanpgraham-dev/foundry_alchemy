@@ -258,7 +258,7 @@ export async function performDrinkDose(actor,item){
  for(const effect of data.effects){
   const positive=effect.positive,negative=effect.negative;
   const pv=valueFor(positive,effect.tier);
-  const resolve=async v=>/^\\d+d\\d+$/.test(v)?String(await die(v)):v;
+  const resolve=async v=>/^\d+d\d+$/.test(v)?String(await die(v)):v;
   const posVal=await resolve(pv);
   const benefitAuto=await applyDrinkResult(actor,positive,true,posVal).catch(error=>{console.warn(MID+': drink benefit requires GM resolution',error);return false;});
   reports.push('Benefit: '+positive.positive.replace('X',posVal)+(benefitAuto?' (applied)':' (GM resolution where required)'));
