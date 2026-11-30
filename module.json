@@ -2,7 +2,7 @@
   "id": "alchemy-workbench",
   "title": "Alchemy Workbench",
   "description": "Foundry v14 D&D5e potion alchemy, herb gathering and optional drink brewing with silent effect dice.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "authors": [
     {
       "name": "stefanpgraham-dev"
