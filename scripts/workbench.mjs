@@ -230,7 +230,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     return `<div class="awb-two-col"><section class="awb-panel"><div class="awb-panel-heading"><h2>Recognised reagents</h2>${tag(`${mapped}/9 template mappings`,mapped===9?'awb-available':'awb-warning')}</div>
     <div class="awb-stock-grid">${KEYS.map(k=>{const matched=reagents.filter(x=>x.key===k),amount=matched.reduce((n,x)=>n+x.quantity,0),uuid=map.reagents?.[k];return `<div class="awb-stock ${styleClass(k)}">${icon(this._templateImage(uuid),label(k))}<span><strong>${esc(label(k))}</strong><small>${amount} available</small></span>${!uuid?tag('Unmapped','awb-warning'):''}</div>`;}).join('')}</div></section>
     <section class="awb-panel"><h2>Recognised raw materials</h2><div class="awb-item-list">${herbs.map(x=>`<div class="awb-item-row">${icon(x.item.img,x.item.name)}<span><strong>${esc(x.item.name)}</strong><small>${esc(x.herb.reagents.map(label).join(' / '))}</small></span><b>×${x.quantity}</b></div>`).join('')||'<p class="awb-empty">None recognised.</p>'}</div>
-    <h3>Items requiring a mapping review</h3><p class="awb-muted">These look like herbs or reagents but are not recognised. A source UUID, template name or saved category must match.</p><div class="awb-item-list">${relevant.map(x=>`<div class="awb-item-row">${icon(x.img,x.name)}<span><strong>${esc(x.name)}</strong><small>No matching saved mapping or source metadata</small></span><b>×${getQty(x)}</b></div>`).join('')||'<p class="awb-empty">No likely unmatched herbs or reagents.</p>'}</div></section></div>`;
+    <h3>Items requiring a mapping review</h3><p class="awb-muted">These look like materials or reagents but are not recognised. A source UUID, template name or saved category must match.</p><div class="awb-item-list">${relevant.map(x=>`<div class="awb-item-row">${icon(x.img,x.name)}<span><strong>${esc(x.name)}</strong><small>No matching saved mapping or source metadata</small></span><b>×${getQty(x)}</b></div>`).join('')||'<p class="awb-empty">No likely unmatched materials or reagents.</p>'}</div></section></div>`;
   }
   _gm(){return directoryView(this);}
   _filterInput(node,query){
@@ -244,6 +244,10 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
      if(creatureInput(this,event))return;
      if(gatherInput(this,event))return;
      if(creatureInput(this,event))return;
+     if(creatureInput(this,event)){
+       if(el.matches?.('[data-creature-type],[data-creature-size],[data-creature-cr]'))void this.render();
+       return;
+     }
      if(el.matches?.('[data-rule-field]')){rulesEditorInput(this,event);return;}
     if(el.matches?.('[data-recipe-filter],[data-recipe-sort],[data-recipe-output-select]')){recipeEditorInput(this,event);return;}
     if(el.matches?.('[data-recipe-import]')){
