@@ -67,8 +67,10 @@ assert.match(details,/One Constitution saving throw is made when each dose is co
 const source=(await import('node:fs')).readFileSync(new URL('../scripts/drink-brewing.mjs',import.meta.url),'utf8');
 const brewBlock=source.slice(source.indexOf('export async function performDrinkBrew('),source.indexOf('/* Only effects with well-defined native mechanics'));
 const doseBlock=source.slice(source.indexOf('export async function performDrinkDose('));
-assert.equal((brewBlock.match(/toolCheck\(/g)||[]).length,1,'exactly one brewing tool check');
-assert(!brewBlock.includes("tag:'Identify"),'no separate identification check');
+assert.equal((brewBlock.match(/toolCheck\(/g)||[]).length,2,'one visible quality check and a per-category severity check');
+assert(brewBlock.includes("{silent:true,tag:'Reduce '+row.category+' drawback'}"),'drawback severity check is silent');
+assert(brewBlock.includes('severityRoll>=severityDC+5'),'reduce severity at DC +5 or above');
+assert(!brewBlock.includes("tag:'Identify"),'severity check is not an identification check');
 assert.equal((doseBlock.match(/rollSavingThrow\(/g)||[]).length,1,'exactly one saving throw per consumed dose');
 assert(doseBlock.indexOf('rollSavingThrow(')<doseBlock.indexOf('for(const effect of data.effects)'),'single save happens before applying category drawbacks');
 assert(source.includes(String.raw`/^\\d+d\\d+$/`)===false,'do not double escape variable dice regex');
