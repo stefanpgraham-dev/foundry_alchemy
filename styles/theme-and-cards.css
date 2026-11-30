@@ -1299,3 +1299,56 @@ body.theme-light .awb-chat.awb-result,
 .alchemy-workbench.awb-app .awb-rule-subsection > p.awb-muted{
   margin:0 0 5px;
 }
+
+
+/* v0.7.1: one scrolling region, wrapping tabs, natural-height work areas. */
+.alchemy-workbench.awb-app .awb-tabs,
+.alchemy-workbench.awb-app .awb-subtabs,
+.alchemy-workbench.awb-app .awb-gm .awb-subtabs {
+ display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 6px;
+ overflow-x:visible;overflow-y:visible;white-space:normal;
+}
+.alchemy-workbench.awb-app .awb-tabs button,
+.alchemy-workbench.awb-app .awb-subtabs button {
+ flex:0 1 auto;max-width:100%;white-space:normal;min-width:0;
+ overflow-wrap:anywhere;text-align:center;
+}
+.alchemy-workbench.awb-app .window-content {overflow:hidden;}
+.alchemy-workbench.awb-app .awb-shell {height:100%;min-height:0;overflow:hidden;}
+.alchemy-workbench.awb-app .awb-main {overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;}
+.alchemy-workbench.awb-app .awb-main .awb-rows,
+.alchemy-workbench.awb-app .awb-main .awb-mapping-scroll,
+.alchemy-workbench.awb-app .awb-main .awb-mapping-list,
+.alchemy-workbench.awb-app .awb-main .awb-recipe-list,
+.alchemy-workbench.awb-app .awb-main .awb-item-list,
+.alchemy-workbench.awb-app .awb-main .awb-ingredient-picks,
+.alchemy-workbench.awb-app .awb-main .awb-folder-issues,
+.alchemy-workbench.awb-app .awb-main .awb-directory-preview,
+.alchemy-workbench.awb-app .awb-main .awb-recipe-library-list,
+.alchemy-workbench.awb-app .awb-main .awb-recipe-editor-panel,
+.alchemy-workbench.awb-app .awb-main .awb-gather-weights,
+.alchemy-workbench.awb-app .awb-main .awb-gather-biomes,
+.alchemy-workbench.awb-app .awb-main .awb-gather-list,
+.alchemy-workbench.awb-app .awb-main .awb-rule-content,
+.alchemy-workbench.awb-app .awb-main .awb-gm {
+ max-height:none!important;height:auto;overflow-y:visible!important;overflow-x:visible!important;
+ overscroll-behavior:auto;
+}
+.alchemy-workbench.awb-app .awb-main .awb-recipe-workspace,
+.alchemy-workbench.awb-app .awb-main .awb-brew-layout,
+.alchemy-workbench.awb-app .awb-main .awb-two-col {min-height:0;}
+.alchemy-workbench.awb-app .awb-module-switches{display:flex;flex-direction:column;gap:8px;margin:12px 0 18px}
+.alchemy-workbench.awb-app .awb-module-switches .awb-gathering-switch{margin:0}
+.alchemy-workbench.awb-app details.awb-rule-section,
+.alchemy-workbench.awb-app details.awb-config-rollup {
+ display:block;padding:0;overflow:visible;border:1px solid var(--awb-ui-border-subtle);
+ border-radius:9px;background:var(--awb-ui-panel-alt);margin:10px 0;
+}
+.alchemy-workbench.awb-app details.awb-rule-section>summary,
+.alchemy-workbench.awb-app details.awb-config-rollup>summary {
+ cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;
+ font-weight:700;color:var(--awb-ui-heading);list-style-position:inside;
+}
+.alchemy-workbench.awb-app details.awb-config-rollup>.awb-config-body {padding:12px 14px 16px}
+.alchemy-workbench.awb-app details.awb-rule-section>.awb-rule-content {padding:12px 14px}
+.alchemy-workbench.awb-app .awb-rule-section:not([open])>.awb-rule-content{display:none}
