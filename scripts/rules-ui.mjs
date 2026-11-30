@@ -27,7 +27,7 @@ function ensure(app){
  if(!app.rulesDraft)app.rulesDraft=rulesClone(app.services.rules());
  return app.rulesDraft;
 }
-export function rulesView(app){
+export function rulesView(app,scope='potions'){
  const r=ensure(app),base=defaultRules(),showGather=app.services.gatheringEnabled?.()!==false,showDrinks=app.services.brewingEnabled?.()!==false,showCreature=app.services.creatureEnabled?.()!==false;
  const tierTable=tiers.map(tier=>
   '<div class="awb-rule-tier"><strong>'+tier[0].toUpperCase()+tier.slice(1)+'</strong>'+
@@ -117,17 +117,19 @@ export function rulesView(app){
   '<p><strong>Material preparation:</strong> 1 herb or creature tissue → 1 chosen reagent; no check.</p>'+
   '<p><strong>Reagent value:</strong> Common 1, Rare 3, Exotic 9; downgrades only, with unspent change returned. No check.</p>'+
   '<p><strong>Timing:</strong> GM manages elapsed time; extra-time jobs are completed by GM action. No automatic calendar advancement.</p></div>');
- return '<div class="awb-rules"><div class="awb-rule-heading"><div><h2>Alchemy World Rules</h2>'+
-  '<p class="awb-muted">World-wide rules. Changes affect future attempts; pending brewing batches retain their original reward and time.</p></div>'+
-  '<div class="awb-rule-toolbar"><button type="button" class="awb-primary" data-action="gm-rules-save">Save Rules</button>'+
-  '<button type="button" data-action="gm-rules-reset">Restore Defaults</button></div></div>'+
-  category(app,'alchemy','Alchemy Rules — Potions',brewing+critical+failure+optional)+
-  (showGather?category(app,'gathering','Gathering Rules — Herbs',discovery+harvest+biomeSetup):'')+
-  (showDrinks?category(app,'drinks','Brewing Rules — Drinks',drinkRules):'')+
-  (showCreature?category(app,'creature','Creature Harvesting Rules',creatureRules):'')+
-  category(app,'general','General Settings',fundamentals)+
-  '<p class="awb-muted">Default potion values: '+tiers.map(t=>t+': DC '+base.dc[t]+', '+base.hours[t]+' h').join(' · ')+
-   '. No rule changes are applied until Save Rules.</p></div>';
+ const sections={
+  potions:category(app,'alchemy','Potion Brewing Rules',brewing+critical+failure+optional),
+  gathering:category(app,'gathering','Herb Gathering Rules',discovery+harvest+biomeSetup),
+  drinks:category(app,'drinks','Drink Brewing Rules',drinkRules),
+  creature:category(app,'creature','Creature Harvesting Rules',creatureRules),
+  general:category(app,'general','Shared Crafting Fundamentals',fundamentals)
+ };
+ const names={potions:'Potion Rules',gathering:'Gathering Rules',drinks:'Drink Rules',creature:'Creature Harvesting Rules',general:'General Rules'};
+ const editable=['potions','gathering'].includes(scope);
+ return '<div class="awb-rules"><div class="awb-rule-heading"><div><h2>'+esc(names[scope]||names.potions)+'</h2></div>'+
+  (editable?'<div class="awb-rule-toolbar"><button type="button" class="awb-primary" data-action="gm-rules-save">Save Rules</button>'+
+  '<button type="button" data-action="gm-rules-reset">Restore '+(scope==='gathering'?'Gathering':'Potion')+' Defaults</button></div>':'')+'</div>'+
+  (sections[scope]||sections.potions)+'</div>';
 }
 export function rulesEditorInput(app,event){
  const el=event.target;
@@ -143,7 +145,11 @@ export function rulesEditorInput(app,event){
 export async function rulesEditorAction(app,action){
  if(!game.user?.isGM)throw Error('GM privileges required.');
  if(action==='gm-rules-save'){
-  const valid=validateRules(ensure(app));
+  const draft=ensure(app),current=rulesClone(app.services.rules());
+  const valid=validateRules(app.gmKind==='gathering'?
+   {...current,gathering:structuredClone(draft.gathering)}:
+   {...current,dc:structuredClone(draft.dc),hours:structuredClone(draft.hours),maxBatch:draft.maxBatch,
+    critical:structuredClone(draft.critical),failure:structuredClone(draft.failure)});
   await app.services.saveRules(valid);
   app.rulesDraft=rulesClone(valid);app.rulesDirty=false;
   app.notice={text:'World brewing rules saved and applied to future attempts.',kind:'good'};
@@ -151,14 +157,17 @@ export async function rulesEditorAction(app,action){
  }
  if(action==='gm-rules-reset'){
   const confirm=await foundry.applications.api.DialogV2.confirm({
-   window:{title:'Restore Alchemy Rules'},
-   content:'Restore all global DCs, brewing times, critical and failure mechanics, and batch-size limit to their original defaults? Individual recipe ingredient formulas and overrides are preserved.',
+   window:{title:app.gmKind==='gathering'?'Restore Gathering Rules':'Restore Potion Rules'},
+   content:app.gmKind==='gathering'?'Restore only Gathering defaults? Biome overrides and Potion settings remain unchanged.':'Restore only Potion defaults? Gathering, Drinks and Creature Harvesting settings remain unchanged.',
    yes:{label:'Restore defaults'},no:{label:'Cancel'},rejectClose:false
   });
   if(confirm){
-   const restored=defaultRules();
-   await app.services.saveRules(restored);
-   app.rulesDraft=rulesClone(restored);app.rulesDirty=false;
+   const current=rulesClone(app.services.rules()),defaults=defaultRules();
+    const restored=app.gmKind==='gathering'?{...current,gathering:structuredClone(defaults.gathering)}:
+     {...current,dc:structuredClone(defaults.dc),hours:structuredClone(defaults.hours),maxBatch:defaults.maxBatch,
+      critical:structuredClone(defaults.critical),failure:structuredClone(defaults.failure)};
+    await app.services.saveRules(validateRules(restored));
+    app.rulesDraft=rulesClone(restored);app.rulesDirty=false;
    app.notice={text:'Default global brewing rules restored.',kind:'good'};
   }
   return true;
