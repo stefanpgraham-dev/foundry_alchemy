@@ -1,5 +1,6 @@
 /* GM rules editor — the complete world brewing policy, with validated save/reset. */
 import {defaultRules,validateRules,rulesClone} from './rules.mjs';
+import {defaultCreatureConfig} from './creature-engine.mjs';
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 const tiers=['common','rare','exotic'];
 const opt=(value,text,selected)=>'<option value="'+value+'" '+(String(value)===String(selected)?'selected':'')+'>'+text+'</option>';
@@ -27,7 +28,7 @@ function ensure(app){
  return app.rulesDraft;
 }
 export function rulesView(app){
- const r=ensure(app),base=defaultRules(),showGather=app.services.gatheringEnabled?.()!==false,showDrinks=app.services.brewingEnabled?.()!==false;
+ const r=ensure(app),base=defaultRules(),showGather=app.services.gatheringEnabled?.()!==false,showDrinks=app.services.brewingEnabled?.()!==false,showCreature=app.services.creatureEnabled?.()!==false;
  const tierTable=tiers.map(tier=>
   '<div class="awb-rule-tier"><strong>'+tier[0].toUpperCase()+tier.slice(1)+'</strong>'+
   numbers('dc.'+tier,r.dc[tier],{min:1,max:40})+
@@ -98,6 +99,15 @@ export function rulesView(app){
    '<p><strong>Dice visibility:</strong> Only the primary brew check and one CON save per consumed dose appear in chat; drawback-severity checks, table selections and dose dice are silent.</p>'+
    '<p><strong>Results:</strong> Consumable Item with brewer, reagent list, all positive and negative effects and durations, plus calculated CON DC. Variable effect dice reroll on consumption. Unsupported automation is labelled GM-resolved.</p>'+
    '</div>');
+ const creatureCfg=app.services.creatureConfig?.()||defaultCreatureConfig();
+ const creatureRules=sheet(app,'creature-harvest-rules','Harvesting Mechanics',
+  'Creature types map to raw material properties; CR controls DC and silent rarity, while size caps success-based quantity.',
+  '<div class="awb-rule-static">'+
+  '<p><strong>Checks:</strong> Intelligence (Monster Harvesting Tools) if proficient and carried; proficient Medicine or Survival at disadvantage.</p>'+
+  '<p><strong>Yield:</strong> one generic creature tissue Item on a straight success; +1 per '+creatureCfg.marginStep+' over DC, capped by size. The material can be prepared into one chosen equal-tier reagent per unit.</p>'+
+  '<p><strong>Source:</strong> drag an NPC Actor/Token or choose its type, CR and size manually. Linked creatures permit one attempt, including failures; GM Reset Harvest overrides this.</p>'+
+  '<p><strong>Rarity:</strong> one silent d10000 per successful harvest; CR-based chances and DCs are editable under Creature Harvesting.</p>'+
+  '</div><button type="button" data-gm-kind="creature">Edit creature-type mappings, CR and size tables</button>');
  const fundamentals=sheet(app,'general-fundamentals','Fixed Crafting Fundamentals',
   'These are core rules; changing them would require updates to the crafting and inventory pipelines.',
   '<div class="awb-rule-static"><p><strong>Tool check:</strong> Intelligence + a recipe-approved, proficient brewing tool.</p>'+
@@ -114,6 +124,7 @@ export function rulesView(app){
   category(app,'alchemy','Alchemy Rules — Potions',brewing+critical+failure+optional)+
   (showGather?category(app,'gathering','Gathering Rules — Herbs',discovery+harvest+biomeSetup):'')+
   (showDrinks?category(app,'drinks','Brewing Rules — Drinks',drinkRules):'')+
+  (showCreature?category(app,'creature','Creature Harvesting Rules',creatureRules):'')+
   category(app,'general','General Settings',fundamentals)+
   '<p class="awb-muted">Default potion values: '+tiers.map(t=>t+': DC '+base.dc[t]+', '+base.hours[t]+' h').join(' · ')+
    '. No rule changes are applied until Save Rules.</p></div>';
