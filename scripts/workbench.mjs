@@ -28,16 +28,34 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     id:'alchemy-workbench',
     classes:['alchemy-workbench','awb-app'],
     window:{title:'Alchemy Workbench',resizable:true},
+    actions:{'awb-gm-setup':AlchemyWorkbench._onGMSetupAction},
     position:{width:965,height:740}
   };
 
+  static async _onGMSetupAction(event,button){
+    if(!game.user?.isGM)return;
+    const app=this instanceof AlchemyWorkbench?this:null;
+    if(!app)return;
+    await app._toggleGMSetup();
+  }
+  async _toggleGMSetup(){
+    if(!game.user?.isGM)return;
+    if(this.tab==='gm'){
+      const previous=this._previousTab||'brew';
+      this.tab=previous==='gm'?'brew':previous;
+    }else{
+      this._previousTab=this.tab;
+      this.tab='gm';
+      this.gmKind=this.gmKind||'general';
+    }
+    this.notice=null;
+    await this.render();
+  }
   _getFrameButtons(options){
     const controls=super._getFrameButtons(options)||[];
     if(!game.user?.isGM)return controls;
-    return [...controls,{action:'awb-gm-setup',icon:'fa-solid fa-gear',label:'GM Setup',
-      visible:true,onClick:async()=>{this.tab=this.tab==='gm'?(this._previousTab||'brew'):'gm';
-       if(this.tab==='gm')this.gmKind=this.gmKind||'general';
-       await this.render();}}];
+    return [...controls,{action:'awb-gm-setup',icon:'fa-solid fa-gear',label:'GM Setup',visible:true,
+      onClick:()=>this._toggleGMSetup()}];
   }
   constructor(actor,services,options={}){
     super({...options,id:`alchemy-workbench-${actor.id}`});
