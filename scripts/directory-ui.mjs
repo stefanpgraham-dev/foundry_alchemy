@@ -71,7 +71,12 @@ export function directoryView(app){
   (current.herbFolderId?button('gm-clear-herbs','Clear folder'):'')+'</div>'+
   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.herbPackIds))+'</span>'+
   button('gm-pick-herb-packs','Choose raw-material compendiums')+'</div>'+
-  '<div><strong>Reagent sources</strong><small>World Item folder (optional)</small><span>'+esc(folderName(current.reagentFolderId))+'</span>'+
+  '<div><strong>Creature material sources</strong><small>Separate World Item folder (optional)</small><span>'+esc(folderName(current.creatureFolderId))+'</span>'+ 
+   '<div class="awb-source-buttons">'+button('gm-pick-creatures','Pick creature material folder')+
+   (current.creatureFolderId?button('gm-clear-creatures','Clear folder'):'')+'</div>'+ 
+   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.creaturePackIds))+'</span>'+ 
+   button('gm-pick-creature-packs','Choose creature material compendiums')+'</div>'+ 
+   '<div><strong>Reagent sources</strong><small>World Item folder (optional)</small><span>'+esc(folderName(current.reagentFolderId))+'</span>'+
   '<div class="awb-source-buttons">'+button('gm-pick-reagents','Pick reagent folder')+
   (current.reagentFolderId?button('gm-clear-reagents','Clear folder'):'')+'</div>'+
   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.reagentPackIds))+'</span>'+
@@ -106,7 +111,7 @@ export function directoryView(app){
   body='<p class="awb-muted">Choose World Item folders, Item compendiums, or both. Herbs must link to their reagent Items. Potion sources are optional: matching recipe names are linked automatically; existing explicit output links remain authoritative.</p>'+
    foldersBar+recursive+raritySetup+
    '<div class="awb-folder-summary">'+
-   '<span><strong>'+Number(r.validHerbs||0)+'</strong> herbs imported</span>'+
+   '<span><strong>'+Number(r.validHerbs||0)+'</strong> raw materials imported</span>'+
    '<span><strong>'+Number(r.mappedReagents||0)+'/9</strong> reagents mapped</span>'+
    '<span><strong>'+Number(r.mappedPotions||0)+'/'+app.services.recipes.length+'</strong> recipe outputs linked</span>'+
    '<span><strong>'+Number(r.missingPotions||0)+'</strong> unlinked recipes</span>'+ 
@@ -192,8 +197,8 @@ export async function directoryAction(app,action,target){
   const possible=['name','reverse','tier'];
   app.gmSort=possible[(possible.indexOf(app.gmSort)+1)%possible.length];return true;
  }
- if(['gm-clear-herbs','gm-clear-reagents','gm-clear-potions'].includes(action)){
-  const key=action==='gm-clear-herbs'?'herbFolderId':action==='gm-clear-reagents'?'reagentFolderId':'potionFolderId';
+ if(['gm-clear-herbs','gm-clear-creatures','gm-clear-reagents','gm-clear-potions'].includes(action)){
+  const key=action==='gm-clear-herbs'?'herbFolderId':action==='gm-clear-creatures'?'creatureFolderId':action==='gm-clear-reagents'?'reagentFolderId':'potionFolderId';
   app.directoryDraft={...normalizeDirectoryConfig(config(app)),[key]:''};
   return true;
  }
@@ -204,9 +209,9 @@ export async function directoryAction(app,action,target){
   app.directoryDraft={...cfg,potionPackIds:[...new Set([...cfg.potionPackIds,'dnd5e.items'])]};
   return true; // Staged; GM must review Refresh from sources before applying.
  }
- if(['gm-pick-herb-packs','gm-pick-reagent-packs','gm-pick-potion-packs'].includes(action)){
-  const isHerb=action==='gm-pick-herb-packs',isPotion=action==='gm-pick-potion-packs';
-  const key=isHerb?'herbPackIds':isPotion?'potionPackIds':'reagentPackIds';
+ if(['gm-pick-herb-packs','gm-pick-creature-packs','gm-pick-reagent-packs','gm-pick-potion-packs'].includes(action)){
+  const isHerb=action==='gm-pick-herb-packs',isCreature=action==='gm-pick-creature-packs',isPotion=action==='gm-pick-potion-packs';
+  const key=isHerb?'herbPackIds':isCreature?'creaturePackIds':isPotion?'potionPackIds':'reagentPackIds';
   const packs=itemPacks(game.packs).sort((a,b)=>packLabel(a).localeCompare(packLabel(b)));
   if(!packs.length)throw new Error('No accessible Item compendium packs are available.');
   const selected=new Set(normalizeDirectoryConfig(config(app))[key]);
@@ -214,7 +219,7 @@ export async function directoryAction(app,action,target){
    esc(pack.collection)+'" '+(selected.has(pack.collection)?'checked':'')+'><span>'+
    esc(packLabel(pack))+'</span><small>'+esc(pack.collection)+'</small></label>').join('');
   const chosen=await foundry.applications.api.DialogV2.wait({
-   window:{title:isHerb?'Choose Raw Material Compendiums':isPotion?'Choose Potion Compendiums':'Choose Reagent Compendiums'},
+   window:{title:isHerb?'Choose Herb Compendiums':isCreature?'Choose Creature Material Compendiums':isPotion?'Choose Potion Compendiums':'Choose Reagent Compendiums'},
    content:'<div class="awb awb-pack-picker"><p>Select any number of Item compendiums. Leave unchecked to use World Items only.</p>'+
     choices+'</div>',
    buttons:[{action:'choose',label:'Use selected packs',default:true,
@@ -225,13 +230,13 @@ export async function directoryAction(app,action,target){
   app.directoryDraft={...normalizeDirectoryConfig(config(app)),[key]:chosen};
   return true;
  }
- if(['gm-pick-herbs','gm-pick-reagents','gm-pick-potions'].includes(action)){
+ if(['gm-pick-herbs','gm-pick-creatures','gm-pick-reagents','gm-pick-potions'].includes(action)){
   const folders=itemFolders(game).sort((a,b)=>folderLabel(a,game).localeCompare(folderLabel(b,game)));
   if(!folders.length)throw new Error('Create a World Item folder before selecting a directory.');
-  const key=action==='gm-pick-herbs'?'herbFolderId':action==='gm-pick-reagents'?'reagentFolderId':'potionFolderId';
+  const key=action==='gm-pick-herbs'?'herbFolderId':action==='gm-pick-creatures'?'creatureFolderId':action==='gm-pick-reagents'?'reagentFolderId':'potionFolderId';
   const choices=folders.map(folder=>'<option value="'+esc(folder.id)+'" '+(config(app)[key]===folder.id?'selected':'')+'>'+esc(folderLabel(folder,game))+'</option>').join('');
   const choice=await foundry.applications.api.DialogV2.wait({
-   window:{title:action==='gm-pick-herbs'?'Pick raw-material directory':action==='gm-pick-reagents'?'Pick reagent directory':'Pick potion directory'},
+   window:{title:action==='gm-pick-herbs'?'Pick raw-material directory':action==='gm-pick-creatures'?'Pick creature material directory':action==='gm-pick-reagents'?'Pick reagent directory':'Pick potion directory'},
    content:'<div class="awb"><label class="awb-field"><span>World Item folder</span><select name="folder">'+choices+'</select></label><p>Subfolders can be included recursively from the main setup screen.</p></div>',
    buttons:[{action:'choose',label:'Select folder',default:true,callback:(_event,button)=>button.form.elements.folder.value},{action:'cancel',label:'Cancel'}],
    rejectClose:false
@@ -247,8 +252,8 @@ export async function directoryAction(app,action,target){
 
 async function refreshWithConfirmation(app){
  const proposed=normalizeDirectoryConfig(config(app));
- if(!hasSources(proposed,'herb')||!hasSources(proposed,'reagent'))
-  throw new Error('Choose at least one World Item folder or Item compendium for herbs and for reagents.');
+ if(!(hasSources(proposed,'herb')||hasSources(proposed,'creature'))||!hasSources(proposed,'reagent'))
+  throw new Error('Choose a source for herbs or creature materials, and a source for reagents.');
  const scan=await app.services.previewDirectories(proposed),r=scan.report;
  const shortIssues=r.issues.slice(0,12).map(i=>'<li><strong>'+esc(i.name)+'</strong>: '+esc(i.problem)+'</li>').join('');
  const issueText=r.issues.length?'<h3>Validation notices ('+r.issues.length+')</h3><ul>'+shortIssues+'</ul>'+(r.issues.length>12?'<p>Additional issues will appear in GM validation.</p>':''):'<p>No validation notices.</p>';
