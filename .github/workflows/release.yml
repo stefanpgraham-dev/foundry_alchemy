@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: foundry-module-release
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -65,4 +68,5 @@ jobs:
             gh release create "$TAG" alchemy-workbench.zip dist/module.json \
               --target "$GITHUB_SHA" --title "Alchemy Workbench $TAG" --generate-notes --latest
           fi
-          gh release view "$TAG" --json tagName,isLatest,assets --jq '{tag: .tagName, isLatest: .isLatest, assets: [.assets[].name]}'
+          gh release view "$TAG" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
+          echo "Published $TAG. Foundry manifest: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/module.json"
