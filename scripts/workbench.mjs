@@ -243,56 +243,8 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(drinkInput(this,event))return;
      if(creatureInput(this,event))return;
      if(gatherInput(this,event))return;
-    if(rulesEditorInput(this,event))return;
-    if(recipeEditorInput(this,event))return;
-    if(el.matches?.('[data-search="gm"]')){this.gmSearch=el.value;this._filterInput(el,'gm');}
-    if(el.matches?.('[data-search="herbs"]')){
-      this.herbQuery=el.value;
-      const q=el.value.toLowerCase();
-      this.element.querySelectorAll('[data-herb]').forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(q);});
-    }
-    if(el.matches?.('[data-mapping]')){
-      this.mappingDraft??=structuredClone(this.services.mappings());
-      this.mappingDraft[this.gmKind]??={};
-      this.mappingDraft[this.gmKind][el.dataset.mapping]=el.value.trim();
-    }
-  }
-  _change(event){
-    const el=event.target;
-    if(el.matches?.('[data-creature-harvest-enabled]')){
-       if(!game.user.isGM)return;
-       const enabled=Boolean(el.checked);el.disabled=true;
-       void this.services.setCreatureEnabled(enabled).then(async()=>{
-        if(!enabled&&this.gmKind==='creature')this.gmKind='directories';
-        this.notice={text:enabled?'Creature harvesting enabled.':'Creature harvesting disabled.',kind:'good'};await this.render();
-       }).catch(error=>{this.notice={text:error.message||String(error),kind:'warn'};void this.render();});return;
-     }
-     if(el.matches?.('[data-drink-brewing-enabled]')){
-       if(!game.user.isGM)return;
-       const enabled=Boolean(el.checked);el.disabled=true;
-       void this.services.setDrinkBrewingEnabled(enabled).then(async()=>{
-         this.notice={text:enabled?'Drink brewing enabled.':'Drink brewing disabled.',kind:'good'};
-         await this.render();
-       }).catch(err=>{this.notice={text:err.message,kind:'warn'};void this.render();});
-       return;
-     }
-     if(el.matches?.('[data-gathering-enabled]')){
-      if(!game.user.isGM)return;
-      const enabled=Boolean(el.checked);el.disabled=true;
-      void this.services.setGatheringEnabled(enabled).then(async()=>{
-        this.notice={text:enabled?'Gathering enabled.':'Gathering disabled; herb and potion inventories remain available.',kind:'good'};
-        if(!enabled&&this.gmKind==='gathering')this.gmKind='directories';
-        await this.render();
-      }).catch(error=>{
-        el.checked=!enabled;
-        this.notice={text:error.message||String(error),kind:'warn'};
-        ui.notifications.error('Alchemy: '+(error.message||error));
-        void this.render();
-      }).finally(()=>{el.disabled=false;});
-      return;
-    }
-    if(gatherInput(this,event))return;
-    if(el.matches?.('[data-rule-field]')){rulesEditorInput(this,event);return;}
+     if(creatureInput(this,event))return;
+     if(el.matches?.('[data-rule-field]')){rulesEditorInput(this,event);return;}
     if(el.matches?.('[data-recipe-filter],[data-recipe-sort],[data-recipe-output-select]')){recipeEditorInput(this,event);return;}
     if(el.matches?.('[data-recipe-import]')){
       const file=el.files?.[0];
@@ -411,6 +363,9 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   }
   _dragOver(event){if(event.target.closest?.('[data-drop-map],[data-recipe-drop],[data-creature-drop]'))event.preventDefault();}
   async _drop(event){
+     if(event.target.closest?.('[data-creature-drop]')){
+       try{await creatureDrop(this,event);}catch(error){this.notice={text:error.message||String(error),kind:'warn'};await this.render();}return;
+     }
     if(event.target.closest?.('[data-recipe-drop]')){
       try{await recipeEditorDrop(this,event);await this.render();}
       catch(err){this.notice={text:err.message||String(err),kind:'warn'};ui.notifications.error('Alchemy recipe drop: '+(err.message||err));await this.render();}
