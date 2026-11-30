@@ -7,6 +7,7 @@ import {brewToolLabel,brewToolSummary} from './recipe-tools.mjs';
 import {rulesEditorInput} from './rules-ui.mjs';
 import {gatherView,gatherInput,gatherAction} from './gathering-ui.mjs';
 import {drinkView,drinkInput,drinkAction,drinkDoseAction} from './drink-brewing.mjs';
+import {harvestView,creatureInput,creatureAction,creatureDrop} from './creature-ui.mjs';
 import {recipeDC,recipeHours} from './recipes.mjs';
 import {templateImage,hydrateTemplateImages,FALLBACK_ITEM_IMAGE} from './item-images.mjs';
 
@@ -42,6 +43,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
      this.rulesDraft=null;this.rulesDirty=false;this.ruleSectionsDraft=null;
      this.herbQuery='';this.herbFilter='all';this.herbSort='name';
      this.drinkKind='ale';this.drinkSelections={};
+      this.harvestSource=null;this.harvestType='monstrosity';this.harvestCR=1;this.harvestSize='med';this.harvestMethod='tool';this.harvestBonus=0;this.creatureConfigDraft=null;
       this.gatherBiome='Caves';this.gatherOverridesDraft=null;
      this.gatherFindMode='random';this.gatherSpecificId=null;this.gatherMethod='herbalism';this.gatherTableTier='common';this.gatherFound=null;
     this.busy=false;this.notice=null;
@@ -115,21 +117,24 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   _layout(){
     const mapping=this.services.mappings(),reagentRows=this._inventory(),herbRows=this._herbs();
     const gatherOn=this.services.gatheringEnabled?.()!==false;
+     const harvestOn=this.services.creatureEnabled?.()!==false;
      const drinkOn=this.services.brewingEnabled?.()!==false;
      if(!drinkOn&&this.tab==='drinks')this.tab='brew';
     if(!gatherOn&&this.tab==='gather')this.tab='brew';
-    const tabs=[['brew','fa-flask','Brew Potions'],['extract','fa-leaf','Prepare Herbs'],['refine','fa-arrows-down-to-line','Refine Reagents'],['inventory','fa-boxes-stacked','Inventory']];
+     if(!harvestOn&&this.tab==='creature')this.tab='brew';
+    const tabs=[['brew','fa-flask','Brew Potions'],['extract','fa-leaf','Prepare Materials'],['refine','fa-arrows-down-to-line','Refine Reagents'],['inventory','fa-boxes-stacked','Inventory']];
     if(gatherOn)tabs.push(['gather','fa-seedling','Gather Herbs']);
+     if(harvestOn&&game.user.isGM)tabs.push(['creature','fa-drumstick-bite','Harvest Creatures']);
      if(drinkOn)tabs.push(['drinks','fa-beer-mug-empty','Brew Drinks']);
     if(game.user.isGM)tabs.push(['gm','fa-gear','GM Setup']);
     return `<div class="awb-shell">
       <header class="awb-hero">
         <div><p class="awb-eyebrow">APOTHECARY · ${esc(this.actor.name)}</p><h1>Alchemy Workbench</h1><p>Reagents, tinctures and complex preparations</p></div>
-        <div class="awb-hero-stats"><span><strong>${reagentRows.reduce((n,x)=>n+x.quantity,0)}</strong> reagents</span><span><strong>${herbRows.reduce((n,x)=>n+x.quantity,0)}</strong> herbs</span></div>
+        <div class="awb-hero-stats"><span><strong>${reagentRows.reduce((n,x)=>n+x.quantity,0)}</strong> reagents</span><span><strong>${herbRows.reduce((n,x)=>n+x.quantity,0)}</strong> raw materials</span></div>
       </header>
       <nav class="awb-tabs" aria-label="Alchemy sections">${tabs.map(([id,fa,text])=>`<button type="button" data-tab="${id}" class="${this.tab===id?'active':''}" aria-current="${this.tab===id?'page':'false'}"><i class="fas ${fa}" aria-hidden="true"></i> ${esc(text)}</button>`).join('')}</nav>
       ${this.notice?message(this.notice.text,this.notice.kind):''}
-      <main class="awb-main">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='drinks'?drinkView(this):this._gm()}</main>
+      <main class="awb-main">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='creature'?harvestView(this):this.tab==='drinks'?drinkView(this):this._gm()}</main>
     </div>`;
   }
   _toolOptions(qualification){
@@ -181,7 +186,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
           <div class="awb-ingredient-picks">${this._inventory().map(x=>`<label><input type="checkbox" data-stack="${esc(x.id)}" ${this.selectedIds===null||this.selectedIds.includes(x.id)?'checked':''}> ${esc(x.item.name)} ×${x.quantity}</label>`).join('')}</div>
         </details>
         <div class="awb-bottom"><div>${small('Reagents are consumed after the GM resolves the brew.')}<br>${small('Critical and partial yields use animated dice.')}</div><button class="awb-primary" type="button" data-action="brew" ${this.busy||!plan||!eligibility.ok?'disabled':''}><i class="fas fa-flask"></i> Brew ${this.batch} potion${this.batch===1?'':'s'}</button></div>
-      `:`<div class="awb-empty-state"><i class="fas fa-flask-vial"></i><h2>No potions currently craftable</h2><p>Extract herbs or obtain reagents first. Check Inventory to see what the module recognises.</p><button type="button" data-tab="inventory">Inspect inventory</button></div>`}</section>
+      `:`<div class="awb-empty-state"><i class="fas fa-flask-vial"></i><h2>No potions currently craftable</h2><p>Prepare materials or obtain reagents first. Check Inventory to see what the module recognises.</p><button type="button" data-tab="inventory">Inspect inventory</button></div>`}</section>
     </div>`;
   }
   _extract(){
@@ -193,11 +198,11 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const selected=plants.find(x=>x.item.id===this.selectedHerbId)||plants[0];
     if(selected){this.selectedHerbId=selected.item.id;this.herbKey=selected.herb.reagents.includes(this.herbKey)?this.herbKey:selected.herb.reagents[0];this.herbQty=Math.max(1,Math.min(selected.quantity,this.herbQty));}
     return `<div class="awb-two-col"><section class="awb-panel"><div class="awb-panel-heading"><h2>Herb satchel</h2>${tag(`${plants.length} varieties`)}</div>
-    <div class="awb-library-toolbar"><label class="awb-search-wrap"><i class="fas fa-search"></i><input data-search="herbs" value="${esc(this.herbQuery)}" placeholder="Search carried herbs…"></label><button type="button" data-action="herb-filter">Filter: ${esc(titleCase(this.herbFilter))}</button><button type="button" data-action="herb-sort">Sort: ${esc(titleCase(this.herbSort))}</button></div>
+    <div class="awb-library-toolbar"><label class="awb-search-wrap"><i class="fas fa-search"></i><input data-search="herbs" value="${esc(this.herbQuery)}" placeholder="Search carried materials…"></label><button type="button" data-action="herb-filter">Filter: ${esc(titleCase(this.herbFilter))}</button><button type="button" data-action="herb-sort">Sort: ${esc(titleCase(this.herbSort))}</button></div>
      <div class="awb-item-list">${plants.map(({item,herb,quantity})=>`<button type="button" class="awb-item-row ${selected?.item.id===item.id?'selected':''}" data-herb="${esc(item.id)}">${icon(item.img,item.name)}<span><strong>${esc(item.name)}</strong><small>${esc(titleCase(herb.rarity))} · ${herb.reagents.length} property${herb.reagents.length===1?'':'ies'}</small></span><b>×${quantity}</b></button>`).join('')||'<p class="awb-empty">No mapped herbs are recognised.</p>'}</div></section>
-    <section class="awb-panel awb-detail">${selected?`<div class="awb-detail-head">${icon(selected.item.img,selected.item.name,'awb-featured')}<div><p class="awb-eyebrow">Herbal extraction</p><h2>${esc(selected.item.name)}</h2><p>Choose exactly one reagent property per herb.</p></div></div>
+    <section class="awb-panel awb-detail">${selected?`<div class="awb-detail-head">${icon(selected.item.img,selected.item.name,'awb-featured')}<div><p class="awb-eyebrow">Material preparation</p><h2>${esc(selected.item.name)}</h2><p>Choose exactly one reagent property per herb.</p></div></div>
       <h3>Extract as</h3><div class="awb-choice-grid">${selected.herb.reagents.map(k=>`<button type="button" data-herb-key="${esc(k)}" class="awb-choice ${k===this.herbKey?'selected':''}">${marker(k,1)}</button>`).join('')}</div>
-      <div class="awb-batch-control"><div><strong>Herbs to process</strong><small>1 herb → 1 reagent, without a check</small></div><div class="awb-stepper"><button type="button" data-action="herb-minus" ${this.herbQty<=1?'disabled':''}>−</button><output>${this.herbQty}</output><button type="button" data-action="herb-plus" ${this.herbQty>=selected.quantity?'disabled':''}>+</button></div></div>
+      <div class="awb-batch-control"><div><strong>Materials to process</strong><small>1 material → 1 reagent, without a check</small></div><div class="awb-stepper"><button type="button" data-action="herb-minus" ${this.herbQty<=1?'disabled':''}>−</button><output>${this.herbQty}</output><button type="button" data-action="herb-plus" ${this.herbQty>=selected.quantity?'disabled':''}>+</button></div></div>
       <div class="awb-summary">${marker(this.herbKey,this.herbQty)} will be added to the character's inventory.</div>
       <div class="awb-bottom"><span>${small('Instantaneous, no skill check.')}</span><button type="button" class="awb-primary" data-action="extract" ${this.busy?'disabled':''}>Prepare ${this.herbQty} reagent${this.herbQty===1?'':'s'}</button></div>`:`<div class="awb-empty-state"><i class="fas fa-leaf"></i><h2>No recognised herbs</h2><p>The GM may need to map the herb templates in Setup.</p></div>`}</section></div>`;
   }
@@ -224,7 +229,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const relevant=unmapped.filter(x=>/herb|moss|root|leaf|flower|reagent|bloom|thistle|stem|weed/i.test(x.name));
     return `<div class="awb-two-col"><section class="awb-panel"><div class="awb-panel-heading"><h2>Recognised reagents</h2>${tag(`${mapped}/9 template mappings`,mapped===9?'awb-available':'awb-warning')}</div>
     <div class="awb-stock-grid">${KEYS.map(k=>{const matched=reagents.filter(x=>x.key===k),amount=matched.reduce((n,x)=>n+x.quantity,0),uuid=map.reagents?.[k];return `<div class="awb-stock ${styleClass(k)}">${icon(this._templateImage(uuid),label(k))}<span><strong>${esc(label(k))}</strong><small>${amount} available</small></span>${!uuid?tag('Unmapped','awb-warning'):''}</div>`;}).join('')}</div></section>
-    <section class="awb-panel"><h2>Recognised herbs</h2><div class="awb-item-list">${herbs.map(x=>`<div class="awb-item-row">${icon(x.item.img,x.item.name)}<span><strong>${esc(x.item.name)}</strong><small>${esc(x.herb.reagents.map(label).join(' / '))}</small></span><b>×${x.quantity}</b></div>`).join('')||'<p class="awb-empty">None recognised.</p>'}</div>
+    <section class="awb-panel"><h2>Recognised raw materials</h2><div class="awb-item-list">${herbs.map(x=>`<div class="awb-item-row">${icon(x.item.img,x.item.name)}<span><strong>${esc(x.item.name)}</strong><small>${esc(x.herb.reagents.map(label).join(' / '))}</small></span><b>×${x.quantity}</b></div>`).join('')||'<p class="awb-empty">None recognised.</p>'}</div>
     <h3>Items requiring a mapping review</h3><p class="awb-muted">These look like herbs or reagents but are not recognised. A source UUID, template name or saved category must match.</p><div class="awb-item-list">${relevant.map(x=>`<div class="awb-item-row">${icon(x.img,x.name)}<span><strong>${esc(x.name)}</strong><small>No matching saved mapping or source metadata</small></span><b>×${getQty(x)}</b></div>`).join('')||'<p class="awb-empty">No likely unmatched herbs or reagents.</p>'}</div></section></div>`;
   }
   _gm(){return directoryView(this);}
@@ -236,6 +241,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const el=event.target;
     if(el.matches?.('[data-search="recipes"]')){this.search=el.value;this._filterInput(el,'recipes');}
     if(drinkInput(this,event))return;
+     if(creatureInput(this,event))return;
      if(gatherInput(this,event))return;
     if(rulesEditorInput(this,event))return;
     if(recipeEditorInput(this,event))return;
@@ -253,7 +259,15 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   }
   _change(event){
     const el=event.target;
-    if(el.matches?.('[data-drink-brewing-enabled]')){
+    if(el.matches?.('[data-creature-harvest-enabled]')){
+       if(!game.user.isGM)return;
+       const enabled=Boolean(el.checked);el.disabled=true;
+       void this.services.setCreatureEnabled(enabled).then(async()=>{
+        if(!enabled&&this.gmKind==='creature')this.gmKind='directories';
+        this.notice={text:enabled?'Creature harvesting enabled.':'Creature harvesting disabled.',kind:'good'};await this.render();
+       }).catch(error=>{this.notice={text:error.message||String(error),kind:'warn'};void this.render();});return;
+     }
+     if(el.matches?.('[data-drink-brewing-enabled]')){
        if(!game.user.isGM)return;
        const enabled=Boolean(el.checked);el.disabled=true;
        void this.services.setDrinkBrewingEnabled(enabled).then(async()=>{
@@ -325,6 +339,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     }
     if(target.dataset.tab){
       if(target.dataset.tab==='gather'&&this.services.gatheringEnabled?.()===false)return;
+       if(target.dataset.tab==='creature'&&(!game.user.isGM||this.services.creatureEnabled?.()===false))return;
        if(target.dataset.tab==='drinks'&&this.services.brewingEnabled?.()===false)return;
       this.tab=target.dataset.tab;this.notice=null;await this.render();return;
     }
@@ -333,7 +348,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(target.dataset.herbKey){this.herbKey=target.dataset.herbKey;await this.render();return;}
     if(target.dataset.refine){this.selectedRefineId=target.dataset.refine;this.refineQty=1;this.refineTier=null;await this.render();return;}
     if(target.dataset.refineTier){this.refineTier=target.dataset.refineTier;await this.render();return;}
-    if(target.dataset.gmKind){if(target.dataset.gmKind==='gathering'&&this.services.gatheringEnabled?.()===false)return;this.gmKind=target.dataset.gmKind;this.gmSearch='';this.gmFilter='all';await this.render();return;}
+    if(target.dataset.gmKind){if(target.dataset.gmKind==='creature'&&this.services.creatureEnabled?.()===false)return;if(target.dataset.gmKind==='gathering'&&this.services.gatheringEnabled?.()===false)return;this.gmKind=target.dataset.gmKind;this.gmSearch='';this.gmFilter='all';await this.render();return;}
     if(target.dataset.gatherPick){this.gatherBiome=target.dataset.gatherPick;await this.render();return;}
     const action=target.dataset.action;
     if(action==='herb-filter'){const list=['all','common','rare','exotic'];this.herbFilter=list[(list.indexOf(this.herbFilter)+1)%list.length];this.herbQuery='';await this.render();return;}
@@ -343,7 +358,8 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(['refine-minus','refine-plus'].includes(action)){this.refineQty+=action.endsWith('minus')?-1:1;await this.render();return;}
     try{
       this.busy=true;
-      if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
+      if(action?.startsWith('creature-')||action?.startsWith('gm-creature-'))await creatureAction(this,action);
+       else if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
        else if(action==='drink-brew')await drinkAction(this);
        else if(action==='drink-dose')await drinkDoseAction(this,target.dataset.drinkItem);
       else if(action==='brew')await this._doBrew();
@@ -393,7 +409,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     this.mappingDraft=structuredClone(this.services.mappings());
     this.notice={text:`Saved ${count} ${this.gmKind} mappings. Inventory copies will match by source or template identity.`,kind:'good'};
   }
-  _dragOver(event){if(event.target.closest?.('[data-drop-map],[data-recipe-drop]'))event.preventDefault();}
+  _dragOver(event){if(event.target.closest?.('[data-drop-map],[data-recipe-drop],[data-creature-drop]'))event.preventDefault();}
   async _drop(event){
     if(event.target.closest?.('[data-recipe-drop]')){
       try{await recipeEditorDrop(this,event);await this.render();}
