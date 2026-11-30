@@ -45,62 +45,89 @@ globalThis.game={
 const {directoryView}=await import('../scripts/directory-ui.mjs');
 const {rulesView}=await import('../scripts/rules-ui.mjs');
 
+let persisted=defaultRules();
 const services={
  mappings:()=>({reagents:{},outputs:{}}),
  directories:()=>defaultDirectoryConfig(),
  directoryReport:()=>({issues:[]}),
- recipes:[],herbs:[],
- gatheringEnabled:()=>false,
- rules:()=>defaultRules(),
- ruleSections:()=>({})
+ recipes:[],herbs:[],herbRegistry:{herbs:[]},
+ gatheringEnabled:()=>false,brewingEnabled:()=>true,creatureEnabled:()=>true,
+ creatureConfig:()=>({marginStep:5}),
+ rules:()=>persisted,saveRules:async r=>{persisted=r;},
+ ruleSections:()=>({}),gatherConfig:()=>({biomeDC:{},herbs:{}})
 };
-const app={
- gmKind:'gathering',gmFilter:'all',gmSort:'name',gmSearch:'',
- services
-};
+const app={gmKind:'gathering',gmFilter:'all',gmSort:'name',gmSearch:'',services};
 let html=directoryView(app);
-assert.equal(app.gmKind,'directories','turning off gathering sends GM away from hidden setup');
+assert.equal(app.gmKind,'general','turning off gathering returns to General');
 assert.match(html,/data-gathering-enabled/);
 assert.match(html,/Gathering On/);
-assert(!html.includes('data-gm-kind="gathering"'),'gathering setup navigation absent while off');
-assert(!html.includes('data-action="gm-gather-save"'),'gather settings absent while off');
-assert(!html.includes('data-action="gm-gather-import"'));
-assert(html.includes('data-gm-kind="rules"'),'Potion Rules tab remains visible');
-assert(html.includes('Pick raw-material folder'),'Shared raw material sources remain accessible for preparation');
+assert(!html.includes('data-gm-kind="gathering"'),'gathering setup navigation hidden while disabled');
+assert(html.includes('data-gm-kind="rules"'),'Potion Rules remains accessible');
+assert(html.includes('data-gm-kind="drinks"'),'Drink Rules accessible when on');
+assert(html.includes('data-gm-kind="creature"'),'Creature Harvesting Rules accessible when on');
+assert(html.includes('data-gm-kind="general"'),'General settings accessible');
+assert(!html.includes('Pick raw-material folder'),'directory content does not leak into General');
 
 app.gmKind='rules';html=directoryView(app);
-assert(html.includes('Alchemy Rules — Potions'));
+assert(html.includes('Potion Rules'));
 assert(html.includes('Optional Brewing Rules'));
-assert(!html.includes('Gathering Rules — Herbs'));
-assert(!html.includes('name="gathering.findDC"'));
 assert(!html.includes('data-rule-field="gathering.findDC"'));
-assert(html.includes('data-rule-field="dc.common"'),'potion brewing settings remain active');
-assert(html.includes('data-action="gm-rules-save"'),'save control remains visible');
-assert(html.includes('data-action="gm-rules-reset"'),'reset control remains visible');
+assert(html.includes('data-rule-field="dc.common"'));
+assert(html.includes('data-action="gm-rules-save"'));
+assert(html.includes('data-action="gm-rules-reset"'));
+assert(html.includes('data-rule-subsection="potion-critical"'));
+assert(html.includes('data-rule-toggle="potion-critical"'),'subsections individually collapse');
 
 app.services.gatheringEnabled=()=>true;
-html=directoryView(app);
-assert(html.includes('data-gm-kind="gathering"'),'gathering setup reappears when enabled');
-assert(html.includes('Gathering Rules — Herbs'));
+app.gmKind='general';html=directoryView(app);
+assert(html.includes('data-gm-kind="gathering"'),'Gathering Rules appears when enabled');
+
+app.gmKind='gathering';html=rulesView(app,'gathering');
 assert(html.includes('data-rule-field="gathering.findDC"'));
 assert(html.includes('data-rule-field="gathering.gatherDC.common"'));
+assert(!html.includes('data-rule-field="dc.common"'));
+assert(html.includes('data-rule-toggle="herb-discovery"'));
+assert(html.includes('data-rule-toggle="herb-harvest"'));
 
-for(const id of ['alchemy','gathering','drinks','creature','general']){
- assert(html.includes('data-rule-section="'+id+'" open'),id+' top-level group expanded by default');
- assert(html.includes('data-rule-toggle="'+id+'"'),id+' has summary click target');
-}
-for(const id of ['potion-difficulty','potion-critical','potion-failure','potion-optional',
- 'herb-discovery','herb-harvest','herb-biomes','drink-brewing-rules','creature-harvest-rules','general-fundamentals']){
- assert(html.includes('data-rule-subsection="'+id+'"'),id+' remains a normal subsection');
- assert(!html.includes('data-rule-toggle="'+id+'"'),id+' must not independently collapse');
-}
-app.ruleSectionsDraft={'alchemy':false,'gathering':false};
-html=rulesView(app);
-assert(html.includes('data-rule-section="alchemy"><summary'),'collapsed alchemy group');
-assert(html.includes('data-rule-section="gathering"><summary'),'collapsed gathering group');
-assert(html.includes('data-rule-section="drinks" open'),'drink group remains expanded');
-assert(html.includes('data-rule-subsection="potion-critical"'),'critical remains nested content');
-assert.match(css,/\.awb-rule-section\[open\] > summary i/);
-assert.match(css,/\.awb-gathering-switch/);
-assert.match(css,/--awb-ui-panel/);
-console.log('World gathering switch defaults, UI and GM action guards, silent d10000 and persistent rules rollups passed.');
+app.gmKind='drinks';html=rulesView(app,'drinks');
+assert(html.includes('Drink Brewing Mechanics'));
+assert(!html.includes('data-rule-field="dc.common"'));
+assert(!html.includes('data-action="gm-rules-save"'),'static drink rules do not falsely offer editable controls');
+
+app.gmKind='creature';html=rulesView(app,'creature');
+assert(html.includes('Harvesting Mechanics'));
+assert(!html.includes('data-action="gm-rules-reset"'));
+
+app.ruleSectionsDraft={'potion-critical':true,'potion-failure':false};
+html=rulesView(app,'potions');
+assert(html.includes('data-rule-section="potion-critical" data-rule-subsection="potion-critical" open'));
+assert(html.includes('data-rule-section="potion-failure" data-rule-subsection="potion-failure"><summary'));
+assert.match(css,/\.awb-module-switches/);
+assert.match(css,/\.awb-tabs,/);
+assert.match(css,/flex-wrap:wrap/);
+assert.match(css,/\.awb-main \{overflow-y:auto/);
+
+const {rulesEditorAction}=await import('../scripts/rules-ui.mjs');
+// Scoped saves must preserve every unrelated subsystem property.
+app.gmKind='rules';app.rulesDraft=structuredClone(persisted);
+app.rulesDraft.dc.common=19;
+app.rulesDraft.gathering.findDC=23; // staged edit from another tab
+await rulesEditorAction(app,'gm-rules-save');
+assert.equal(persisted.dc.common,19);
+assert.equal(persisted.gathering.findDC,15,'potion save does not write gathering draft');
+assert.equal(app.rulesDraft.gathering.findDC,23,'gathering draft is retained across potion save');
+
+app.gmKind='gathering';
+await rulesEditorAction(app,'gm-rules-save');
+assert.equal(persisted.gathering.findDC,23);
+assert.equal(persisted.dc.common,19,'gathering save preserves potion value');
+
+globalThis.foundry.applications={api:{DialogV2:{confirm:async()=>true}}};
+app.gmKind='rules';await rulesEditorAction(app,'gm-rules-reset');
+assert.equal(persisted.dc.common,10,'potion reset restores potion defaults');
+assert.equal(persisted.gathering.findDC,23,'potion reset leaves gathering settings intact');
+
+app.gmKind='gathering';await rulesEditorAction(app,'gm-rules-reset');
+assert.equal(persisted.gathering.findDC,15,'gathering reset restores gathering defaults');
+assert.equal(persisted.dc.common,10,'gathering reset leaves potion settings intact');
+console.log('GM subsystem tabs, rule roll-ups, scoped save/reset and configuration preservation passed.');
