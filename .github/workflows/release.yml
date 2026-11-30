@@ -69,4 +69,6 @@ jobs:
               --target "$GITHUB_SHA" --title "Alchemy Workbench $TAG" --generate-notes --latest
           fi
           gh release view "$TAG" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq 'module.json'
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq 'alchemy-workbench.zip'
           echo "Published $TAG. Foundry manifest: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/module.json"
