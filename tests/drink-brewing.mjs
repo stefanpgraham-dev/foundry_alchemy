@@ -43,4 +43,36 @@ assert.throws(()=>validatedSelections([
 assert.deepEqual(validatedSelections([{category:'reactive',tier:'exotic',quantity:2,boost:'negative'}]),[
  {category:'reactive',tier:'exotic',quantity:2,boost:'negative'}
 ]);
+
+const {drinkItemDescription}=await import('../scripts/drink-brewing.mjs');
+globalThis.foundry={utils:{escapeHTML:value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}};
+const chosen=[
+ {category:'curative',tier:'common',quantity:2,boost:'positive'},
+ {category:'reactive',tier:'rare',quantity:1,boost:'negative'}
+];
+const effects=[
+ {category:'curative',tier:'common',negativeTier:'common',positive:TABLES.curative[0],negative:TABLES.curative[0]},
+ {category:'reactive',tier:'rare',negativeTier:'common',positive:TABLES.reactive[1],negative:TABLES.reactive[1]}
+];
+const details=drinkItemDescription(DRINKS.moonshine,'moonshine','Test Brewer',chosen,effects,22,4);
+assert.match(details,/This Moonshine has been brewed by <strong>Test Brewer<\/strong>/);
+assert.match(details,/2 × common curative reagents/);
+assert.match(details,/1 × rare reactive reagent/);
+assert.match(details,/Regain 2d4 hit points/);
+assert.match(details,/Movement speed increases by 10 feet for 1 hour/);
+assert.match(details,/Take 2d4 necrotic damage/);
+assert.match(details,/Movement speed decreases by 10 feet for 1 minute/);
+assert.match(details,/DC 17 Constitution saving throw/);
+assert.match(details,/One Constitution saving throw is made when each dose is consumed/);
+const source=(await import('node:fs')).readFileSync(new URL('../scripts/drink-brewing.mjs',import.meta.url),'utf8');
+const brewBlock=source.slice(source.indexOf('export async function performDrinkBrew('),source.indexOf('/* Only effects with well-defined native mechanics'));
+const doseBlock=source.slice(source.indexOf('export async function performDrinkDose('));
+assert.equal((brewBlock.match(/toolCheck\(/g)||[]).length,1,'exactly one brewing tool check');
+assert(!brewBlock.includes("tag:'Identify"),'no separate identification check');
+assert.equal((doseBlock.match(/rollSavingThrow\(/g)||[]).length,1,'exactly one saving throw per consumed dose');
+assert(doseBlock.indexOf('rollSavingThrow(')<doseBlock.indexOf('for(const effect of data.effects)'),'single save happens before applying category drawbacks');
+assert(source.includes(String.raw`/^\\d+d\\d+$/`)===false,'do not double escape variable dice regex');
+assert(source.includes(String.raw`/^\d+d\d+$/`),'variable effect dice regex matches valid dice');
+assert(source.includes("icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp"),'core drink icons used');
+
 console.log('Drink brewing rules and effect-table tests passed.');
