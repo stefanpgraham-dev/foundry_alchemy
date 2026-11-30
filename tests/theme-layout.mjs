@@ -15,6 +15,10 @@ const ruleUI=readFileSync(path.join(root,'scripts/rules-ui.mjs'),'utf8');
 const creatureUI=readFileSync(path.join(root,'scripts/creature-ui.mjs'),'utf8');
 const gatheringUI=readFileSync(path.join(root,'scripts/gathering-ui.mjs'),'utf8');
 assert.match(workbench,/_getFrameButtons\(options\)/,'GM Setup is in native Foundry frame controls');
+assert.match(workbench,/actions:\{'awb-gm-setup':AlchemyWorkbench\._onGMSetupAction\}/,'GM Setup action is registered with Foundry');
+assert.match(workbench,/async _toggleGMSetup\(\)/,'single shared GM setup toggle handler');
+assert.match(workbench,/onClick:\(\)=>this\._toggleGMSetup\(\)/,'frame button also has direct activation callback');
+
 assert.match(workbench,/action:'awb-gm-setup'/,'frame control opens GM Setup');
 assert(!workbench.includes("tabs.push(['gm'"),'GM Setup no longer consumes a navigation tab');
 assert.match(css,/\.awb-tabs,\s*\n\.alchemy-workbench\.awb-app \.awb-subtabs/,'tabs wrap together');
