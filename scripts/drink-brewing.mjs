@@ -103,12 +103,27 @@ async function toolCheck(actor,item,dc,{silent=false,tag='Brewing'}={}){
  if(!Number.isFinite(Number(roll?.total)))throw Error('Brewer’s Supplies check cancelled.');
  return Number(roll.total);
 }
-function itemSnapshot(drink,kind,doses,effects,quality){
- const identified=effects.flatMap(e=>[e.positive.positive.replace('X',valueFor(e.positive,e.tier)),
-   ...(e.identified?[e.negative.negative.replace('X',valueFor(e.negative,e.negativeTier))]:[])]);
- const description='<p>Crafted '+drink.label+'. Quality '+quality+'. '+doses+' doses.</p><ul>'+identified.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
- '<p>Use the Alchemy Workbench <strong>Drink Dose</strong> control to resolve each serving automatically.</p>';
- return {name:'Brewed '+drink.label,type:'consumable',img:'icons/consumables/drinks/beer-mug-brown.webp',
+const DRINK_ICONS=Object.freeze({
+ moonshine:'icons/consumables/drinks/alcohol-jug-spirits-brown.webp',
+ spirits:'icons/consumables/drinks/alcohol-spirits-bottle-blue.webp',
+ ale:'icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp',
+ mead:'icons/consumables/drinks/alcohol-beer-mug-yellow.webp',
+ wine:'icons/consumables/drinks/wine-amphora-clay-blue.webp'
+});
+const describe=(entry,tier,field)=>entry[field].replace(/X/g,valueFor(entry,tier));
+export function drinkItemDescription(drink,kind,brewer,selections,effects,quality,doses){
+ const saveDC=Math.max(1,drink.dc+saveModifier(Number(quality)));
+ const reagents=selections.map(row=>row.quantity+' × '+row.tier+' '+row.category+' reagent'+(row.quantity===1?'':'s')).join(', ');
+ const benefits=effects.map(e=>'<li>'+esc(describe(e.positive,e.tier,'positive'))+'</li>').join('');
+ const drawbacks=effects.map(e=>'<li>'+esc(describe(e.negative,e.negativeTier,'negative'))+'</li>').join('');
+ return '<p>This '+esc(drink.label)+' has been brewed by <strong>'+esc(brewer)+'</strong> with the following reagents: '+esc(reagents)+'.</p>'+
+ '<p>When you consume a dose of this '+esc(drink.label)+', you gain the following benefits (with durations as stated):</p><ul>'+benefits+'</ul>'+
+ '<p>You must also succeed on a <strong>DC '+saveDC+' Constitution saving throw</strong> or suffer the following side effects (with durations as stated):</p><ul>'+drawbacks+'</ul>'+
+ '<p>'+esc(doses)+' doses brewed. One Constitution saving throw is made when each dose is consumed; a failure applies all listed side effects. Variable effect dice are rolled at consumption.</p>';
+}
+function itemSnapshot(drink,kind,doses,effects,quality,brewer,selections){
+ const description=drinkItemDescription(drink,kind,brewer,selections,effects,quality,doses);
+ return {name:'Brewed '+drink.label,type:'consumable',img:DRINK_ICONS[kind],
   system:{
    quantity:1,description:{value:description},uses:{spent:0,max:String(doses),recovery:[]},
    activities:{awDrinkDose00001:{
@@ -118,7 +133,7 @@ function itemSnapshot(drink,kind,doses,effects,quality){
      description:{chatFlavor:'Drink one serving; effect resolution uses the Alchemy Workbench.'}
    }}
   },
-  flags:{[MID]:{drink:{kind,quality,doses,effects,version:1}}}};
+  flags:{[MID]:{drink:{kind,quality,doses,effects,brewer,reagents:selections,version:2}}}};
 }
 export async function performDrinkBrew(actor,p,mappings){
  if(!brewingEnabled())throw Error('Drink brewing is disabled in GM Setup.');
@@ -126,23 +141,23 @@ export async function performDrinkBrew(actor,p,mappings){
  const drink=DRINKS[p.drinkKind];if(!drink)throw Error('Invalid drink type.');
  const selections=validatedSelections(p.selections);
  const consume=consumePlan(actor,mappings,selections);
- // Only main crafting DC appears in chat. All other rolls are silent.
+ // One visible crafting d20; effect-table and dose dice remain silent.
  const quality=await toolCheck(actor,choice.item,identifyDC(selections.reduce((a,b)=>TIERS.indexOf(a.tier)>TIERS.indexOf(b.tier)?a:b).tier),{tag:'Brew '+drink.label});
  const effects=[];
  for(const row of selections){
   const formula=Number(row.quantity)===2?'2d20kh1':'1d20';
   const pos=selectEffect(row.category,await die(row.boost==='positive'?formula:'1d20'));
   const neg=selectEffect(row.category,await die(row.boost==='negative'?formula:'1d20'));
-  const identifiedRoll=await toolCheck(actor,choice.item,identifyDC(row.tier),{silent:true,tag:'Identify '+row.category});
-  const identified=identifiedRoll>=identifyDC(row.tier);
-  const negativeTier=identifiedRoll>identifyDC(row.tier)+5?reduceTier(row.tier):row.tier;
-  effects.push({category:row.category,tier:row.tier,negativeTier,positive:pos,negative:neg,identified});
+  // The main brewing check is the only brewing d20; no separate identification roll.
+  // High quality retains the established drawback-tier reduction.
+  const negativeTier=quality>identifyDC(row.tier)+5?reduceTier(row.tier):row.tier;
+  effects.push({category:row.category,tier:row.tier,negativeTier,positive:pos,negative:neg,identified:true});
  }
  // One d5 per proficiency point, including expertise as doubled proficiency bonus.
  const points=Math.max(1,Math.floor(Number(actor.system?.attributes?.prof||2)*choice.multiplier));
  const rolls=await Promise.all(Array.from({length:Math.min(24,points)},()=>die('1d5')));
  const doses=doseCount(rolls);
- const data=itemSnapshot(drink,p.drinkKind,doses,effects,quality);
+ const data=itemSnapshot(drink,p.drinkKind,doses,effects,quality,actor.name,selections);
  await applyInventory(actor,consume,[{kind:'potion',id:'drink-'+foundry.utils.randomID(),name:data.name,quantity:1,snapshot:data}],mappings);
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>'+esc(data.name)+'</strong> brewed: '+doses+' doses ('+drink.hours+' hours). Properties have been recorded on the consumable.</p>'});
  return data.name+' · '+doses+' doses';
@@ -161,7 +176,7 @@ function seconds(value,kind){
 }
 async function activeEffect(actor,title,changes,time,statuses=[]){
  await actor.createEmbeddedDocuments('ActiveEffect',[{
-  name:title,img:'icons/consumables/drinks/beer-mug-brown.webp',
+  name:title,img:'icons/consumables/drinks/alcohol-beer-mug-yellow.webp',
   origin:actor.uuid,disabled:false,transfer:false,changes,
   duration:{seconds:time,startTime:game.time.worldTime},
   ...(statuses.length?{statuses}:{}),
@@ -233,23 +248,28 @@ export async function performDrinkDose(actor,item){
  await item.update({'system.uses.spent':current+1});
  const total=Number(data.quality);
  const saveDC=Math.max(1,type.dc+saveModifier(total));
+ // Exactly one visible Constitution saving throw is made per consumed dose.
+ const rolls=await actor.rollSavingThrow({ability:'con',target:saveDC},{configure:false},
+  {create:true,data:{flavor:'Brewed '+type.label+' · resist side effects · DC '+saveDC}});
+ const check=Array.isArray(rolls)?rolls[0]:rolls?.rolls?.[0]||rolls;
+ if(!Number.isFinite(Number(check?.total)))throw Error('Constitution saving throw cancelled.');
+ const failed=Number(check.total)<saveDC;
  const reports=[];
  for(const effect of data.effects){
   const positive=effect.positive,negative=effect.negative;
-  const pv=valueFor(positive,effect.tier),nv=valueFor(negative,effect.negativeTier);
+  const pv=valueFor(positive,effect.tier);
   const resolve=async v=>/^\\d+d\\d+$/.test(v)?String(await die(v)):v;
-  const posVal=await resolve(pv),negVal=await resolve(nv);
+  const posVal=await resolve(pv);
   const benefitAuto=await applyDrinkResult(actor,positive,true,posVal).catch(error=>{console.warn(MID+': drink benefit requires GM resolution',error);return false;});
   reports.push('Benefit: '+positive.positive.replace('X',posVal)+(benefitAuto?' (applied)':' (GM resolution where required)'));
-  // CON saves are player facing, so use native visible rolls.
-  const rolls=await actor.rollSavingThrow({ability:'con',target:saveDC},{configure:false},
-   {create:true,data:{flavor:'Brewed '+type.label+' · resist '+effect.category+' drawback · DC '+saveDC}});
-  const check=Array.isArray(rolls)?rolls[0]:rolls?.rolls?.[0]||rolls;
-  if(Number(check?.total)<saveDC){
+  if(failed){
+   const nv=valueFor(negative,effect.negativeTier);
+   const negVal=await resolve(nv);
    const drawbackAuto=await applyDrinkResult(actor,negative,false,negVal).catch(error=>{console.warn(MID+': drink drawback requires GM resolution',error);return false;});
    reports.push('Drawback: '+negative.negative.replace('X',negVal)+(drawbackAuto?' (applied)':' (GM resolution where required)'));
   }
  }
+ if(!failed)reports.push('Constitution save succeeded; no side effects.');
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),
   content:'<h3>'+esc(type.label)+' · drink consumed</h3><p>'+reports.map(esc).join('</p><p>')+'</p>'});
  return type.label+' dose consumed ('+(max-current-1)+' remaining).';
