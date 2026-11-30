@@ -92,6 +92,10 @@ export async function performCreatureHarvest(actor,p,mappings,herbs){
  if(!Number.isInteger(bonus)||Math.abs(bonus)>20)throw Error('Situational bonus must be from -20 to +20.');
  const method=String(p.method||'tool');if(!['tool','med','sur'].includes(method))throw Error('Choose a valid harvesting method.');
  const dc=Math.max(1,band.dc);
+ // Reject unavailable methods before recording the corpse as spent.
+ const eligible=harvestEligibility(actor);
+ if(method==='tool'&&!eligible.validTool||method==='med'&&!eligible.med||method==='sur'&&!eligible.sur)
+  throw Error('The selected harvesting method requires an appropriate proficiency and carried tool where applicable.');
  // Resolve template before consuming a harvest attempt or rolling any dice.
  const expected=['common','rare','exotic'].map(tier=>({tier,name:materialName(type,tier)}));
  const materials=expected.map(row=>herbs.find(h=>h.name===row.name&&h.rarity===row.tier&&h.materialType===type));
