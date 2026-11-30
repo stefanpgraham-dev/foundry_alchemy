@@ -9,7 +9,7 @@ import {BIOMES,linkBiomeRegistry,biomeTable,weightedPick,gatherYield,validateGat
 import {herbArtworkPlan} from './herb-artwork.mjs';
 import {brewingEnabled,performDrinkBrew,performDrinkDose} from './drink-brewing.mjs';
 import {defaultCreatureConfig} from './creature-engine.mjs';
-import {creatureConfig,saveCreatureConfig,createCreatureTemplates,harvestEligibility,performCreatureHarvest} from './creature-harvest.mjs';
+import {creatureConfig,saveCreatureConfig,createCreatureTemplates,harvestEligibility,performCreatureHarvest,resetCreatureHarvest} from './creature-harvest.mjs';
 import {defaultRules,validateRules,criticalDiceCount,bonusRollFormula,partialRollFormula,extraTimeHours} from './rules.mjs';
 import {macroActors,preferredMacroActor,resolveRequestedActor} from './actor-selection.mjs';
 
@@ -513,10 +513,14 @@ function respond(p,userId,ok,message){
  game.socket.emit(SOCKET,{type:'result',nonce:p.nonce,targetUserId:userId,ok,message});
 }
 async function performAction(p,senderId){
- if(!['brew','extract','refine','finish','gather','find','drinkBrew','drinkDose','creatureHarvest'].includes(p.mode))throw new Error('Invalid crafting mode.');
+ if(!['brew','extract','refine','finish','gather','find','drinkBrew','drinkDose','creatureHarvest','creatureReset'].includes(p.mode))throw new Error('Invalid crafting mode.');
  if((p.mode==='find'||p.mode==='gather')&&!gatheringEnabled())throw new Error('Gathering is disabled in GM Setup.');
  const actor=validActor(p.actorId,senderId),map=setting();
- if(p.mode==='creatureHarvest'){
+ if(p.mode==='creatureReset'){
+   if(!game.users.get(senderId)?.isGM)throw Error('GM only.');
+   return resetCreatureHarvest(p.sourceUuid);
+  }
+  if(p.mode==='creatureHarvest'){
    if(!game.users.get(senderId)?.isGM)throw Error('Creature harvesting is GM-authorised.');
    return performCreatureHarvest(actor,p,map,herbs);
   }
