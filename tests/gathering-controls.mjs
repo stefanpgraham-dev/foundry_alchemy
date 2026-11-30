@@ -85,12 +85,12 @@ assert(html.includes('Gathering Rules — Herbs'));
 assert(html.includes('data-rule-field="gathering.findDC"'));
 assert(html.includes('data-rule-field="gathering.gatherDC.common"'));
 
-for(const id of ['alchemy','gathering','drinks','general']){
+for(const id of ['alchemy','gathering','drinks','creature','general']){
  assert(html.includes('data-rule-section="'+id+'" open'),id+' top-level group expanded by default');
  assert(html.includes('data-rule-toggle="'+id+'"'),id+' has summary click target');
 }
 for(const id of ['potion-difficulty','potion-critical','potion-failure','potion-optional',
- 'herb-discovery','herb-harvest','herb-biomes','drink-brewing-rules','general-fundamentals']){
+ 'herb-discovery','herb-harvest','herb-biomes','drink-brewing-rules','creature-harvest-rules','general-fundamentals']){
  assert(html.includes('data-rule-subsection="'+id+'"'),id+' remains a normal subsection');
  assert(!html.includes('data-rule-toggle="'+id+'"'),id+' must not independently collapse');
 }
