@@ -76,11 +76,13 @@ export function creatureSetupView(app){
  return '<section class="awb-panel"><h3>Creature Harvesting Rules &amp; Materials</h3>'+
  '<p class="awb-muted">Assign reagent properties by broad creature type; all creatures of that type produce one generic tissue Item. Templates are generated in your existing herb source directory, with description links to mapped reagent Items, then discovered through the same directory/compendium scanner. The source folder and all nine reagent templates must already be configured.</p>'+
  '<p><strong>'+mapped+'</strong> creature material templates currently recognised in the shared source catalogue.</p>'+
- '<h4>Creature-type properties</h4><div class="awb-mapping-list">'+types+'</div>'+
- '<h4>Size maximums</h4><div class="awb-rule-fields">'+sizes+'</div>'+
- '<label class="awb-rule-field">Roll margin for next unit <input type="number" data-creature-step min="1" max="20" value="'+c.marginStep+'"></label>'+
- '<h4>CR-based rarity and DC</h4><p class="awb-muted">Probabilities must total 100% for each row.</p><div class="awb-mapping-list">'+bands+'</div>'+
- '<div class="awb-bottom"><button type="button" data-action="gm-creature-templates">Generate/Update Material Items</button>'+
+ '<details class="awb-config-rollup"><summary>Creature-type mapping · '+CREATURE_TYPES.length+' types</summary><div class="awb-config-body"><div class="awb-mapping-list">'+types+'</div></div></details>'+
+ '<details class="awb-config-rollup"><summary>Size &amp; Yield · +'+c.marginStep+' per unit</summary><div class="awb-config-body"><div class="awb-rule-fields">'+sizes+'</div>'+
+ '<label class="awb-rule-field">Roll margin for next unit <input type="number" data-creature-step min="1" max="20" value="'+c.marginStep+'"></label></div></details>'+
+ '<details class="awb-config-rollup"><summary>CR &amp; Rarity · '+c.crBands.length+' bands</summary><div class="awb-config-body"><p class="awb-muted">Probabilities must total 100% for each row.</p><div class="awb-mapping-list">'+bands+'</div></div></details>'+
+ '<details class="awb-config-rollup"><summary>Material Generation</summary><div class="awb-config-body"><p>Generates generic creature tissue Items in the configured source folder. World Items and compendium sources remain usable for preparation.</p>'+
+ '<button type="button" data-action="gm-creature-templates">Generate/Update Material Items</button></div></details>'+
+ '<div class="awb-bottom">'+
  '<button type="button" class="awb-primary" data-action="gm-creature-save">Save Creature Rules</button></div></section>';
 }
 export async function creatureAction(app,action){
