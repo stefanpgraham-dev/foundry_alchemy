@@ -2,6 +2,7 @@
  * Pure scanDirectories handles supplied Item documents; scanConfiguredSources
  * loads selected packs and resolves external Item links when a GM refreshes. */
 import {KEYS} from './engine.mjs';
+import {CREATURE_TYPES} from './creature-engine.mjs';
 
 const CATEGORIES=new Set(KEYS);
 const normalize=value=>String(value??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
@@ -340,7 +341,9 @@ export function scanDirectories(world,config,previous={},sources={}){
   const herb={id,name:item.name,rarity:rarity.rarity,sourceRarity:rarity.sourceRarity,
    reagents:KEYS.filter(key=>found.has(key)),sourceUuid:item.uuid,img:item.img||item?._source?.img||'',
    biomes:Array.isArray(item.flags?.['alchemy-workbench']?.biomes)?item.flags['alchemy-workbench'].biomes:[],
-   materialType:item.flags?.['alchemy-workbench']?.materialKind==='creature'?item.flags['alchemy-workbench'].creatureType:null,
+   materialType:item.flags?.['alchemy-workbench']?.materialKind==='creature'?item.flags['alchemy-workbench'].creatureType:
+    (CREATURE_TYPES.includes((/^(?:(?:Common|Rare|Exotic)\\s+)?([A-Za-z]+)\\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase())?
+     (/^(?:(?:Common|Rare|Exotic)\\s+)?([A-Za-z]+)\\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase():null),
    gatherWeight:item.flags?.['alchemy-workbench']?.gatherWeight??1};
   prepared.push({item,herb,aliases:sourceAliases(item)});
  }
