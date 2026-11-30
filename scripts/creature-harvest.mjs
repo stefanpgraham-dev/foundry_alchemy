@@ -63,9 +63,10 @@ export async function createCreatureTemplates(refreshDirectories){
     system:{quantity:1,rarity:tier==='exotic'?'veryRare':tier,description:{value:description}},
     flags:{[MID]:{alchemyTier:tier,materialKind:'creature',creatureType:type,materialKey:materialKey(type,tier)}}};
    const prior=existing.find(item=>item.folder?.id===folder.id&&item.getFlag?.(MID,'materialKey')===materialKey(type,tier));
+   const custom=existing.find(item=>item.folder?.id===folder.id&&item.name===name&&!item.getFlag?.(MID,'materialKey'));
    if(prior)updates.push({_id:prior.id,'system.description.value':description,'flags.alchemy-workbench.alchemyTier':tier,
     'flags.alchemy-workbench.creatureType':type,'flags.alchemy-workbench.materialKind':'creature'});
-   else create.push(data);
+   else if(!custom)create.push(data); // Respect hand-authored material templates.
   }
  }
  if(updates.length)await Item.updateDocuments(updates);
@@ -99,7 +100,8 @@ export async function performCreatureHarvest(actor,p,mappings,herbs){
   throw Error('The selected harvesting method requires an appropriate proficiency and carried tool where applicable.');
  // Resolve template before consuming a harvest attempt or rolling any dice.
  const expected=['common','rare','exotic'].map(tier=>({tier,name:materialName(type,tier)}));
- const materials=expected.map(row=>herbs.find(h=>h.name===row.name&&h.rarity===row.tier&&h.materialType===type));
+ const materials=expected.map(row=>herbs.find(h=>h.name===row.name&&h.rarity===row.tier&&h.materialType===type)||
+  herbs.find(h=>h.materialType===type&&h.rarity===row.tier));
  if(materials.some(x=>!x))throw Error('Creature material templates are missing. GM: Generate/Update Material Items and refresh sources.');
  if(sourceDoc)await sourceDoc.setFlag(MID,'creatureHarvested',{by:actor.id,at:game.time.worldTime});
  const result=await nativeHarvestRoll(actor,dc,method);
