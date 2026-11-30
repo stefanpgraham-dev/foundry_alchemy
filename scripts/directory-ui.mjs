@@ -57,8 +57,9 @@ export function directoryView(app){
  const enabled=app.services.gatheringEnabled?.()!==false;
  const drinkOn=app.services.brewingEnabled?.()!==false;
   const creatureOn=app.services.creatureEnabled?.()!==false;
- if(!enabled&&app.gmKind==='gathering')app.gmKind='directories';
-  if(!creatureOn&&app.gmKind==='creature')app.gmKind='directories';
+ if(!enabled&&app.gmKind==='gathering')app.gmKind='general';
+ if(!drinkOn&&app.gmKind==='drinks')app.gmKind='general';
+  if(!creatureOn&&app.gmKind==='creature')app.gmKind='general';
  const current=normalizeDirectoryConfig(config(app)),r=report(app),map=mappings(app),kind=app.gmKind;
  const issues=r.issues||[];
  const legacyPotionAvailable=itemPacks(game.packs).some(pack=>pack.collection==='dnd5e.items');
@@ -98,15 +99,18 @@ export function directoryView(app){
   '<p class="awb-muted">Controls how herbs are categorised from system.rarity or system.rarities. Does not change their linked reagent outputs or potion brewing DCs.</p>'+
   '<div class="awb-rarity-grid">'+rarityOptions+'</div></details>';
  const nav='<div class="awb-subtabs">'+[
-  ['directories','Directories'],['herbs','Materials ('+app.services.herbs.length+')'],
-  ['reagents','Reagents ('+Object.keys(map.reagents||{}).length+'/9)'],
-  ['recipes','Recipes ('+app.services.recipes.length+')'],...(enabled?[['gathering','Gathering']]:[]),...(creatureOn?[['creature','Creature Harvesting']]:[]),['rules','Rules']
+  ['general','General'],['directories','Directories'],['herbs','Materials ('+app.services.herbs.length+')'],
+  ['reagents','Reagents ('+Object.keys(map.reagents||{}).length+'/9)'],['recipes','Recipes ('+app.services.recipes.length+')'],
+  ['rules','Potion Rules'],...(enabled?[['gathering','Gathering Rules']]:[]),
+  ...(drinkOn?[['drinks','Drink Rules']]:[]),...(creatureOn?[['creature','Creature Harvesting Rules']]:[])
  ].map(([id,name])=>'<button type="button" data-gm-kind="'+id+'" class="'+(kind===id?'active':'')+'">'+esc(name)+'</button>').join('')+'</div>';
  let body='';
  if(kind==='recipes')body=recipeEditorView(app);
-  else if(kind==='rules')body=rulesView(app);
- else if(kind==='gathering')body=gatherSetupView(app);
-  else if(kind==='creature')body=creatureSetupView(app);
+ else if(kind==='rules')body=rulesView(app,'potions');
+ else if(kind==='gathering')body=rulesView(app,'gathering')+gatherSetupView(app);
+ else if(kind==='drinks')body=rulesView(app,'drinks');
+ else if(kind==='creature')body=rulesView(app,'creature')+creatureSetupView(app);
+ else if(kind==='general')body=rulesView(app,'general');
  else if(kind==='directories'){
   body='<p class="awb-muted">Choose World Item folders, Item compendiums, or both. Herbs must link to their reagent Items. Potion sources are optional: matching recipe names are linked automatically; existing explicit output links remain authoritative.</p>'+
    foldersBar+recursive+raritySetup+
@@ -159,17 +163,13 @@ export function directoryView(app){
      '</small>'+button('gm-save','Save '+kind+' mappings','class="awb-primary"')+'</div>';
   }
  }
- return '<section class="awb-panel awb-gm"><div class="awb-panel-heading"><div><h2>Alchemy world configuration</h2><p>Directory-driven herbs, reagents and potion outputs · GM-only</p></div>'+
-  button('gm-pending','Pending brews')+'</div>'+
-  '<label class="awb-gathering-switch"><span><strong>Gathering On</strong>'+
-  '<small>Show herb finding, gathering checks and gathering settings. Herbs and potions remain available when off.</small></span>'+
-  '<input type="checkbox" data-gathering-enabled aria-label="Gathering On" '+
-  (enabled?'checked':'')+'></label>'+ 
-   '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable the separate drinks tab. On by default; existing drinks are preserved.</small></span>'+ 
-   '<input type="checkbox" data-drink-brewing-enabled aria-label="Drink Brewing On" '+(drinkOn?'checked':'')+'></label>'+ 
-   '<label class="awb-gathering-switch"><span><strong>Creature Harvesting On</strong><small>Enable generic creature materials, harvesting checks and creature mapping settings.</small></span>'+ 
-   '<input type="checkbox" data-creature-harvest-enabled aria-label="Creature Harvesting On" '+(creatureOn?'checked':'')+'></label>'+ 
-  nav+body+'</section>';
+ const switches='<div class="awb-module-switches">'+
+  '<label class="awb-gathering-switch"><span><strong>Gathering On</strong><small>Show herb finding and gathering rules; existing herbs remain available.</small></span><input type="checkbox" data-gathering-enabled '+(enabled?'checked':'')+'></label>'+
+  '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable drink brewing and its rule reference.</small></span><input type="checkbox" data-drink-brewing-enabled '+(drinkOn?'checked':'')+'></label>'+
+  '<label class="awb-gathering-switch"><span><strong>Creature Harvesting On</strong><small>Enable creature harvesting and configuration without deleting materials.</small></span><input type="checkbox" data-creature-harvest-enabled '+(creatureOn?'checked':'')+'></label></div>';
+ return '<section class="awb-panel awb-gm"><div class="awb-panel-heading"><div><h2>Alchemy world configuration</h2><p>World-wide sources and subsystem settings · GM-only</p></div>'+
+  button('gm-pending','Pending brews')+'</div>'+nav+
+  (kind==='general'?switches:'')+body+'</section>';
 }
 
 export async function directoryAction(app,action,target){
