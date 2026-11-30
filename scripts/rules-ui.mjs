@@ -93,10 +93,10 @@ export function rulesView(app){
    '<p><strong>Categories:</strong> Curative, Poisonous and Reactive; one rarity tier per category. Same-tier duplicates grant advantage to positive or negative selection.</p>'+
    '<p><strong>Brews:</strong> Moonshine 8 hours / CON DC 20; Spirits 24 hours / DC 18; Ale and Mead 48 hours / DC 16; Wine 72 hours / DC 14.</p>'+
    '<p><strong>CON DC modifier by quality:</strong> below 0: +4; 0–10: 0; 11–18: −1; 19–20: −2; 21+: −3.</p>'+
-   '<p><strong>Identification:</strong> individual silent checks against Common 12, Rare 14, Exotic 16. Beating DC by more than five downgrades a drawback one tier.</p>'+
+   '<p><strong>Quality:</strong> the single brewer check determines quality. Beating the reagent-tier DC (Common 12, Rare 14, Exotic 16) by more than five downgrades that drawback one tier. No additional identification d20 is rolled.</p>'+
    '<p><strong>Doses:</strong> 1d5 per Brewer’s Supplies proficiency point (expertise doubled), keep the highest; silent.</p>'+
-   '<p><strong>Dice visibility:</strong> Only primary brew check and drinker CON saves create visible roll messages; table selections, identification and doses are silent.</p>'+
-   '<p><strong>Results:</strong> Consumable Item with stored doses. Variable effect dice reroll when consumed. Effects without safe native automation are labelled GM-resolved.</p>'+
+   '<p><strong>Dice visibility:</strong> Only the primary brew check and one CON save per consumed dose appear in chat; table selections and dose dice are silent.</p>'+
+   '<p><strong>Results:</strong> Consumable Item with brewer, reagent list, all positive and negative effects and durations, plus calculated CON DC. Variable effect dice reroll on consumption. Unsupported automation is labelled GM-resolved.</p>'+
    '</div>');
  const fundamentals=sheet(app,'general-fundamentals','Fixed Crafting Fundamentals',
   'These are core rules; changing them would require updates to the crafting and inventory pipelines.',
