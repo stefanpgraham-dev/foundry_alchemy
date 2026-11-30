@@ -31,8 +31,8 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     position:{width:965,height:740}
   };
 
-  _getHeaderControls(){
-    const controls=super._getHeaderControls?.()||[];
+  _getFrameButtons(options){
+    const controls=super._getFrameButtons(options)||[];
     if(!game.user?.isGM)return controls;
     return [...controls,{action:'awb-gm-setup',icon:'fa-solid fa-gear',label:'GM Setup',
       visible:true,onClick:async()=>{this.tab=this.tab==='gm'?(this._previousTab||'brew'):'gm';
