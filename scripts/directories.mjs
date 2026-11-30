@@ -342,8 +342,8 @@ export function scanDirectories(world,config,previous={},sources={}){
    reagents:KEYS.filter(key=>found.has(key)),sourceUuid:item.uuid,img:item.img||item?._source?.img||'',
    biomes:Array.isArray(item.flags?.['alchemy-workbench']?.biomes)?item.flags['alchemy-workbench'].biomes:[],
    materialType:item.flags?.['alchemy-workbench']?.materialKind==='creature'?item.flags['alchemy-workbench'].creatureType:
-    (CREATURE_TYPES.includes((/^(?:(?:Common|Rare|Exotic)\\s+)?([A-Za-z]+)\\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase())?
-     (/^(?:(?:Common|Rare|Exotic)\\s+)?([A-Za-z]+)\\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase():null),
+    (CREATURE_TYPES.includes((/^(?:(?:Common|Rare|Exotic)\s+)?([A-Za-z]+)\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase())?
+     (/^(?:(?:Common|Rare|Exotic)\s+)?([A-Za-z]+)\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase():null),
    gatherWeight:item.flags?.['alchemy-workbench']?.gatherWeight??1};
   prepared.push({item,herb,aliases:sourceAliases(item)});
  }
