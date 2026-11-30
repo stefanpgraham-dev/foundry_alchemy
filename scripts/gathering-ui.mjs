@@ -93,10 +93,10 @@ export function gatherSetupView(app){
   '<span><strong>'+missing.length+'</strong> suggested herbs not imported</span>'+
   '<span><strong>'+caveats.length+'</strong> Notion/source differences</span>'+ 
   '<span><strong>'+originalTierConflicts.length+'</strong> canonical tier inconsistencies</span></div>'+
-  '<div class="awb-two-col"><div><h3>Biome coverage &amp; Nature discovery DC</h3><div class="awb-gather-biomes">'+rows+'</div></div>'+
-  '<div><h3>Relative herb weights · '+esc(chosen)+'</h3>'+
+  '<details class="awb-config-rollup"><summary>Biome Discovery DCs &amp; Coverage</summary><div class="awb-config-body"><div class="awb-gather-biomes">'+rows+'</div></div></details>'+
+  '<details class="awb-config-rollup"><summary>Relative Herb Weights · '+esc(chosen)+'</summary><div class="awb-config-body">'+
   '<p class="awb-muted">0 removes a herb from the table. Discovery checks determine rarity; weights only change odds between herbs of that rarity.</p>'+
-  '<div class="awb-gather-weights">'+(weightRows||'<p class="awb-empty">No linked herbs in this biome yet.</p>')+'</div></div></div>'+
+  '<div class="awb-gather-weights">'+(weightRows||'<p class="awb-empty">No linked herbs in this biome yet.</p>')+'</div></div></details>'+
   '<div class="awb-bottom"><div><strong>New regional plants ('+newHerbs.length+')</strong><p class="awb-muted">'+esc(missing.map(h=>h.name).join(', ')||'All proposed herb names are present in the linked catalogue.')+'</p>'+
   '<p class="awb-muted">Import creates World Items with reagent UUID links, pictures and descriptions. It never replaces existing Items. Refresh herb sources after importing.</p></div>'+
   button('gm-gather-import','Install missing biome herbs','awb-primary')+'</div>'+
