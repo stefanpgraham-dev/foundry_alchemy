@@ -95,7 +95,7 @@ export function gatherSetupView(app){
   '<span><strong>'+caveats.length+'</strong> Notion/source differences</span>'+ 
   '<span><strong>'+originalTierConflicts.length+'</strong> canonical tier inconsistencies</span></div>'+
   '<details class="awb-config-rollup" data-rule-section="gather-biomes"'+expanded('gather-biomes')+'><summary data-rule-toggle="gather-biomes">Biome Discovery DCs &amp; Coverage</summary><div class="awb-config-body"><div class="awb-gather-biomes">'+rows+'</div></div></details>'+
-  '<details class="awb-config-rollup" data-rule-section="gather-weights"'+expanded('gather-weights')+'><summary data-rule-toggle="gather-weights">Relative Herb Weights · +esc(chosen)+'</summary><div class="awb-config-body">'+
+  '<details class="awb-config-rollup" data-rule-section="gather-weights"'+expanded('gather-weights')+'><summary data-rule-toggle="gather-weights">Relative Herb Weights · '+esc(chosen)+'</summary><div class="awb-config-body">'+
   '<p class="awb-muted">0 removes a herb from the table. Discovery checks determine rarity; weights only change odds between herbs of that rarity.</p>'+
   '<div class="awb-gather-weights">'+(weightRows||'<p class="awb-empty">No linked herbs in this biome yet.</p>')+'</div></div></details>'+
   '<div class="awb-bottom"><div><strong>New regional plants ('+newHerbs.length+')</strong><p class="awb-muted">'+esc(missing.map(h=>h.name).join(', ')||'All proposed herb names are present in the linked catalogue.')+'</p>'+
