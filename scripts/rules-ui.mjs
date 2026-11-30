@@ -12,9 +12,13 @@ const selects=(field,value,options)=>
 const field=(name,helper,control)=>'<label class="awb-rule-field"><span><strong>'+name+'</strong><small>'+helper+'</small></span>'+control+'</label>';
 /** Only major rule groups collapse; their subheadings remain ordinary content.
  * Client-scoped category state is preserved without discarding unsaved edits. */
-const sheet=(app,id,heading,intro,content)=>
- '<section class="awb-rule-subsection" data-rule-subsection="'+esc(id)+'">'+
- '<h4>'+esc(heading)+'</h4><p class="awb-muted">'+intro+'</p>'+content+'</section>';
+const sheet=(app,id,heading,intro,content)=>{
+ const state=app.ruleSectionsDraft||app.services.ruleSections?.()||{};
+ const open=state[id]===true?' open':'';
+ return '<details class="awb-config-rollup" data-rule-section="'+esc(id)+'" data-rule-subsection="'+esc(id)+'"'+open+'>'+
+ '<summary data-rule-toggle="'+esc(id)+'"><i class="fas fa-chevron-right" aria-hidden="true"></i> '+esc(heading)+'</summary>'+
+ '<div class="awb-config-body"><p class="awb-muted">'+intro+'</p>'+content+'</div></details>';
+};
 const category=(app,id,heading,content)=>{
  const state=app.ruleSectionsDraft||app.services.ruleSections?.()||{};
  const open=state[id]===false?'':' open';
@@ -118,11 +122,11 @@ export function rulesView(app,scope='potions'){
   '<p><strong>Reagent value:</strong> Common 1, Rare 3, Exotic 9; downgrades only, with unspent change returned. No check.</p>'+
   '<p><strong>Timing:</strong> GM manages elapsed time; extra-time jobs are completed by GM action. No automatic calendar advancement.</p></div>');
  const sections={
-  potions:category(app,'alchemy','Potion Brewing Rules',brewing+critical+failure+optional),
-  gathering:category(app,'gathering','Herb Gathering Rules',discovery+harvest+biomeSetup),
-  drinks:category(app,'drinks','Drink Brewing Rules',drinkRules),
-  creature:category(app,'creature','Creature Harvesting Rules',creatureRules),
-  general:category(app,'general','Shared Crafting Fundamentals',fundamentals)
+  potions:brewing+critical+failure+optional,
+  gathering:discovery+harvest+biomeSetup,
+  drinks:drinkRules,
+  creature:creatureRules,
+  general:fundamentals
  };
  const names={potions:'Potion Rules',gathering:'Gathering Rules',drinks:'Drink Rules',creature:'Creature Harvesting Rules',general:'General Rules'};
  const editable=['potions','gathering'].includes(scope);
@@ -151,7 +155,8 @@ export async function rulesEditorAction(app,action){
    {...current,dc:structuredClone(draft.dc),hours:structuredClone(draft.hours),maxBatch:draft.maxBatch,
     critical:structuredClone(draft.critical),failure:structuredClone(draft.failure)});
   await app.services.saveRules(valid);
-  app.rulesDraft=rulesClone(valid);app.rulesDirty=false;
+  app.rulesDraft=app.gmKind==='gathering'?{...rulesClone(valid),dc:draft.dc,hours:draft.hours,maxBatch:draft.maxBatch,critical:draft.critical,failure:draft.failure}:
+   {...rulesClone(valid),gathering:draft.gathering};app.rulesDirty=false;
   app.notice={text:'World brewing rules saved and applied to future attempts.',kind:'good'};
   return true;
  }
@@ -167,7 +172,9 @@ export async function rulesEditorAction(app,action){
      {...current,dc:structuredClone(defaults.dc),hours:structuredClone(defaults.hours),maxBatch:defaults.maxBatch,
       critical:structuredClone(defaults.critical),failure:structuredClone(defaults.failure)};
     await app.services.saveRules(validateRules(restored));
-    app.rulesDraft=rulesClone(restored);app.rulesDirty=false;
+    const draft=ensure(app);
+    app.rulesDraft=app.gmKind==='gathering'?{...rulesClone(restored),dc:draft.dc,hours:draft.hours,maxBatch:draft.maxBatch,critical:draft.critical,failure:draft.failure}:
+     {...rulesClone(restored),gathering:draft.gathering};app.rulesDirty=false;
    app.notice={text:'Default global brewing rules restored.',kind:'good'};
   }
   return true;
