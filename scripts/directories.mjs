@@ -336,6 +336,7 @@ export function scanDirectories(world,config,previous={},sources={}){
   const herb={id,name:item.name,rarity:rarity.rarity,sourceRarity:rarity.sourceRarity,
    reagents:KEYS.filter(key=>found.has(key)),sourceUuid:item.uuid,img:item.img||item?._source?.img||'',
    biomes:Array.isArray(item.flags?.['alchemy-workbench']?.biomes)?item.flags['alchemy-workbench'].biomes:[],
+   materialType:item.flags?.['alchemy-workbench']?.materialKind==='creature'?item.flags['alchemy-workbench'].creatureType:null,
    gatherWeight:item.flags?.['alchemy-workbench']?.gatherWeight??1};
   prepared.push({item,herb,aliases:sourceAliases(item)});
  }
