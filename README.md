@@ -1,3 +1,13 @@
+## v0.7.1 — GM Setup usability overhaul
+
+- **GM Setup:** Foundry v14 frame/header settings button (GM-only), no longer a main workflow tab. Click the gear again to return to the previous workbench tab.
+- **Responsive navigation:** Primary and GM Setup tabs wrap onto additional rows rather than scrolling horizontally.
+- **Single scrolling region:** The workbench's main panel scrolls; inner recipe lists, mappings, biome tables and editor panels grow naturally, without competing vertical scrollbars.
+- **Subsystem rule tabs:** General, Potion Rules, Gathering Rules, Drink Rules and Creature Harvesting Rules are separate. Gathering Rules now includes the biome/weight editor; Creature Harvesting Rules includes the editable creature tables. Drink Rules documents its fixed mechanics without misleading inactive controls.
+- **Collapsible subsections:** Rule sections and extensive gathering/creature configuration tables can expand and collapse. Expansion preferences are saved per client.
+- **Data safety:** Existing world settings and mapping keys are unchanged. Potion rule save/reset affects potion fields only; Gathering rule save/reset affects gathering fields only. Separate biome overrides, creature rules, recipes and compendium mappings are preserved. Unapplied edits in another rules tab are retained while switching.
+- **Verification:** Run `npm test` and test in a backed-up Foundry v14 world, particularly the title-bar button and scrolling at different window sizes.
+
 ## v0.7.0 — Optional Creature Harvesting and shared raw-material preparation
 
 **Install:** Back up the Foundry v14 world. In **GM Setup**, use **Creature Harvesting On** (enabled by default) and the **Creature Harvesting** configuration sub-tab.
