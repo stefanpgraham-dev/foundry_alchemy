@@ -66,7 +66,7 @@ export function directoryView(app){
  const legacyHint=suggestLegacy?'<small>The 2024 equipment pack includes a generic Potion of Resistance rather than each damage type. To link the separate resistance recipes, add the legacy SRD Item pack as a second potion source.</small>'+
   button('gm-add-legacy-potions','Add SRD 5.1 Items as potion source'):'';
  const foldersBar='<div class="awb-folder-switches">'+
-  '<div><strong>Herb sources</strong><small>World Item folder (optional)</small><span>'+esc(folderName(current.herbFolderId))+'</span>'+
+  '<div><strong>Raw material sources</strong><small>Herbs and creature materials · World Item folder (optional)</small><span>'+esc(folderName(current.herbFolderId))+'</span>'+
   '<div class="awb-source-buttons">'+button('gm-pick-herbs','Pick herb folder')+
   (current.herbFolderId?button('gm-clear-herbs','Clear folder'):'')+'</div>'+
   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.herbPackIds))+'</span>'+
@@ -93,7 +93,7 @@ export function directoryView(app){
   '<p class="awb-muted">Controls how herbs are categorised from system.rarity or system.rarities. Does not change their linked reagent outputs or potion brewing DCs.</p>'+
   '<div class="awb-rarity-grid">'+rarityOptions+'</div></details>';
  const nav='<div class="awb-subtabs">'+[
-  ['directories','Directories'],['herbs','Herbs ('+app.services.herbs.length+')'],
+  ['directories','Directories'],['herbs','Materials ('+app.services.herbs.length+')'],
   ['reagents','Reagents ('+Object.keys(map.reagents||{}).length+'/9)'],
   ['recipes','Recipes ('+app.services.recipes.length+')'],...(enabled?[['gathering','Gathering']]:[]),...(creatureOn?[['creature','Creature Harvesting']]:[]),['rules','Rules']
  ].map(([id,name])=>'<button type="button" data-gm-kind="'+id+'" class="'+(kind===id?'active':'')+'">'+esc(name)+'</button>').join('')+'</div>';
