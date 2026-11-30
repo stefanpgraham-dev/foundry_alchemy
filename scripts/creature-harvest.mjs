@@ -8,7 +8,7 @@ const toolName=item=>item?.type==='tool'&&Number(item.system?.quantity??1)>0&&/m
 const profValue=data=>Number(data?.prof?.multiplier??data?.prof?.value??data?.value??data?.proficiency??0)||(data?.prof?.hasProficiency?1:0);
 function skillProf(actor,key){
  const data=actor?.system?.skills?.[key]||{};
- return profValue(data)>=1||Boolean(data?.proficient||data?.prof?.hasProficiency);
+ return profValue(data)>=1||data?.prof?.hasProficiency===true||data?.proficient===true;
 }
 export function harvestEligibility(actor){
  const items=Array.from(actor?.items||[]),item=items.find(toolName);
