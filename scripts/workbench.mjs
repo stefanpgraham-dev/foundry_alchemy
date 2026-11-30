@@ -31,6 +31,14 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     position:{width:965,height:740}
   };
 
+  _getHeaderControls(){
+    const controls=super._getHeaderControls?.()||[];
+    if(!game.user?.isGM)return controls;
+    return [...controls,{action:'awb-gm-setup',icon:'fa-solid fa-gear',label:'GM Setup',
+      visible:true,onClick:async()=>{this.tab=this.tab==='gm'?(this._previousTab||'brew'):'gm';
+       if(this.tab==='gm')this.gmKind=this.gmKind||'general';
+       await this.render();}}];
+  }
   constructor(actor,services,options={}){
     super({...options,id:`alchemy-workbench-${actor.id}`});
     this.actor=actor;
@@ -39,7 +47,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     this.selectedHerbId=null;this.herbKey=null;this.herbQty=1;
     this.selectedRefineId=null;this.refineTier=null;this.refineQty=1;
     this.change='highest';this.selectedIds=null;
-    this.gmKind='directories';this.gmSearch='';this.gmFilter='all';this.gmSort='name';this.mappingDraft=null;this.directoryDraft=null;
+    this.gmKind='general';this.gmSearch='';this.gmFilter='all';this.gmSort='name';this.mappingDraft=null;this.directoryDraft=null;
      this.rulesDraft=null;this.rulesDirty=false;this.ruleSectionsDraft=null;
      this.herbQuery='';this.herbFilter='all';this.herbSort='name';
      this.drinkKind='ale';this.drinkSelections={};
@@ -126,13 +134,13 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(gatherOn)tabs.push(['gather','fa-seedling','Gather Herbs']);
      if(harvestOn&&game.user.isGM)tabs.push(['creature','fa-drumstick-bite','Harvest Creatures']);
      if(drinkOn)tabs.push(['drinks','fa-beer-mug-empty','Brew Drinks']);
-    if(game.user.isGM)tabs.push(['gm','fa-gear','GM Setup']);
+    // GM Setup is accessed from the ApplicationV2 title-bar controls.
     return `<div class="awb-shell">
       <header class="awb-hero">
         <div><p class="awb-eyebrow">APOTHECARY · ${esc(this.actor.name)}</p><h1>Alchemy Workbench</h1><p>Reagents, tinctures and complex preparations</p></div>
         <div class="awb-hero-stats"><span><strong>${reagentRows.reduce((n,x)=>n+x.quantity,0)}</strong> reagents</span><span><strong>${herbRows.reduce((n,x)=>n+x.quantity,0)}</strong> raw materials</span></div>
       </header>
-      <nav class="awb-tabs" aria-label="Alchemy sections">${tabs.map(([id,fa,text])=>`<button type="button" data-tab="${id}" class="${this.tab===id?'active':''}" aria-current="${this.tab===id?'page':'false'}"><i class="fas ${fa}" aria-hidden="true"></i> ${esc(text)}</button>`).join('')}</nav>
+      <nav class="awb-tabs" aria-label="Alchemy sections">${(this.tab==='gm'?[]:tabs).map(([id,fa,text])=>`<button type="button" data-tab="${id}" class="${this.tab===id?'active':''}" aria-current="${this.tab===id?'page':'false'}"><i class="fas ${fa}" aria-hidden="true"></i> ${esc(text)}</button>`).join('')}</nav>
       ${this.notice?message(this.notice.text,this.notice.kind):''}
       <main class="awb-main">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='creature'?harvestView(this):this.tab==='drinks'?drinkView(this):this._gm()}</main>
     </div>`;
@@ -241,9 +249,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const el=event.target;
     if(el.matches?.('[data-search="recipes"]')){this.search=el.value;this._filterInput(el,'recipes');}
     if(drinkInput(this,event))return;
-     if(creatureInput(this,event))return;
      if(gatherInput(this,event))return;
-     if(creatureInput(this,event))return;
      if(creatureInput(this,event)){
        if(el.matches?.('[data-creature-type],[data-creature-size],[data-creature-cr]'))void this.render();
        return;
@@ -297,7 +303,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
       if(target.dataset.tab==='gather'&&this.services.gatheringEnabled?.()===false)return;
        if(target.dataset.tab==='creature'&&(!game.user.isGM||this.services.creatureEnabled?.()===false))return;
        if(target.dataset.tab==='drinks'&&this.services.brewingEnabled?.()===false)return;
-      this.tab=target.dataset.tab;this.notice=null;await this.render();return;
+      this.tab=target.dataset.tab;this._previousTab=this.tab;this.notice=null;await this.render();return;
     }
     if(target.dataset.recipe){this.recipeId=target.dataset.recipe;this.batch=1;this.selectedIds=null;await this.render();return;}
     if(target.dataset.herb){this.selectedHerbId=target.dataset.herb;this.herbKey=null;this.herbQty=1;await this.render();return;}
