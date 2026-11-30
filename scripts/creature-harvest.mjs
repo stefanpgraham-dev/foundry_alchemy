@@ -82,11 +82,9 @@ export async function performCreatureHarvest(actor,p,mappings,herbs){
   const target=sourceDoc?.documentName==='Actor'?sourceDoc:sourceDoc?.actor;
   if(!target||target.type!=='npc')throw Error('A valid NPC Actor or Token is required.');
   if(sourceDoc.getFlag?.(MID,'creatureHarvested'))throw Error('This creature was already harvested. GM can clear its harvesting flag.');
-  // Authoritative source properties: clients cannot replace CR/size/type for dragged creatures.
-  const sourceType=String(target.system?.details?.type?.value||target.system?.details?.type||'').toLowerCase();
-  const cr=Number(target.system?.details?.cr??target.system?.details?.challengeRating??0);
-  const size=target.system?.traits?.size||'med';
-  if(p.type!==sourceType||Number(p.cr)!==cr||p.size!==size)throw Error('Creature source properties changed. Drop the NPC again before harvesting.');
+  // The GM may correct a custom Wraeclast creature's type, CR or size
+  // after dragging. This action is GM-authorised in the socket dispatcher.
+  if(!sourceDoc.uuid||!target.system)throw Error('Incomplete creature source.');
  }
  const type=String(p.type),cr=Number(p.cr),size=String(p.size);
  const band=checkCreature(type,cr,size,cfg);
@@ -111,4 +109,15 @@ export async function performCreatureHarvest(actor,p,mappings,herbs){
  await applyInventory(actor,[],[{kind:'herb',id:material.id,quantity:qty}],mappings);
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Creature harvesting:</strong> '+esc(qty)+' × '+esc(material.name)+' recovered. Check '+result+(bonus?' ('+(result+bonus)+' modified)':'')+' vs DC '+dc+'.</p>'});
  return 'Harvested '+qty+' × '+material.name+'.';
+}
+
+/** A GM can explicitly release an exhausted token/actor for another attempt. */
+export async function resetCreatureHarvest(sourceUuid){
+ if(!game.user?.isGM)throw Error('GM only.');
+ if(!sourceUuid)throw Error('Drop a creature before clearing its harvested flag.');
+ const doc=await fromUuid(String(sourceUuid));
+ const actor=doc?.documentName==='Actor'?doc:doc?.actor;
+ if(!actor||actor.type!=='npc')throw Error('Invalid NPC source.');
+ await doc.unsetFlag(MID,'creatureHarvested');
+ return actor.name+' is eligible for another harvesting attempt.';
 }
