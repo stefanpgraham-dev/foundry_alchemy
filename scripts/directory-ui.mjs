@@ -4,6 +4,7 @@ import {KEYS} from './engine.mjs';
 import {recipeEditorView,recipeEditorAction} from './recipe-ui.mjs';
 import {rulesView,rulesEditorAction} from './rules-ui.mjs';
 import {gatherSetupView,gatherAction} from './gathering-ui.mjs';
+import {creatureSetupView,creatureAction} from './creature-ui.mjs';
 
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 const label=value=>String(value||'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
@@ -55,7 +56,9 @@ export function directoryView(app){
  if(!game.user.isGM)return '<div class="awb-alert awb-alert-warn">Only a GM can configure the world.</div>';
  const enabled=app.services.gatheringEnabled?.()!==false;
  const drinkOn=app.services.brewingEnabled?.()!==false;
+  const creatureOn=app.services.creatureEnabled?.()!==false;
  if(!enabled&&app.gmKind==='gathering')app.gmKind='directories';
+  if(!creatureOn&&app.gmKind==='creature')app.gmKind='directories';
  const current=normalizeDirectoryConfig(config(app)),r=report(app),map=mappings(app),kind=app.gmKind;
  const issues=r.issues||[];
  const legacyPotionAvailable=itemPacks(game.packs).some(pack=>pack.collection==='dnd5e.items');
@@ -92,12 +95,13 @@ export function directoryView(app){
  const nav='<div class="awb-subtabs">'+[
   ['directories','Directories'],['herbs','Herbs ('+app.services.herbs.length+')'],
   ['reagents','Reagents ('+Object.keys(map.reagents||{}).length+'/9)'],
-  ['recipes','Recipes ('+app.services.recipes.length+')'],...(enabled?[['gathering','Gathering']]:[]),['rules','Rules']
+  ['recipes','Recipes ('+app.services.recipes.length+')'],...(enabled?[['gathering','Gathering']]:[]),...(creatureOn?[['creature','Creature Harvesting']]:[]),['rules','Rules']
  ].map(([id,name])=>'<button type="button" data-gm-kind="'+id+'" class="'+(kind===id?'active':'')+'">'+esc(name)+'</button>').join('')+'</div>';
  let body='';
  if(kind==='recipes')body=recipeEditorView(app);
   else if(kind==='rules')body=rulesView(app);
  else if(kind==='gathering')body=gatherSetupView(app);
+  else if(kind==='creature')body=creatureSetupView(app);
  else if(kind==='directories'){
   body='<p class="awb-muted">Choose World Item folders, Item compendiums, or both. Herbs must link to their reagent Items. Potion sources are optional: matching recipe names are linked automatically; existing explicit output links remain authoritative.</p>'+
    foldersBar+recursive+raritySetup+
@@ -157,13 +161,19 @@ export function directoryView(app){
   '<input type="checkbox" data-gathering-enabled aria-label="Gathering On" '+
   (enabled?'checked':'')+'></label>'+ 
    '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable the separate drinks tab. On by default; existing drinks are preserved.</small></span>'+ 
-   '<input type="checkbox" data-drink-brewing-enabled aria-label="Drink Brewing On" '+(drinkOn?'checked':'')+'></label>'+
+   '<input type="checkbox" data-drink-brewing-enabled aria-label="Drink Brewing On" '+(drinkOn?'checked':'')+'></label>'+ 
+   '<label class="awb-gathering-switch"><span><strong>Creature Harvesting On</strong><small>Enable generic creature materials, harvesting checks and creature mapping settings.</small></span>'+ 
+   '<input type="checkbox" data-creature-harvest-enabled aria-label="Creature Harvesting On" '+(creatureOn?'checked':'')+'></label>'+ 
   nav+body+'</section>';
 }
 
 export async function directoryAction(app,action,target){
  if(!game.user.isGM)throw new Error('GM privileges required.');
- if(action.startsWith('gm-gather-')){
+ if(action.startsWith('gm-creature-')){
+   if(app.services.creatureEnabled?.()===false)throw Error('Creature harvesting disabled.');
+   return creatureAction(app,action);
+  }
+  if(action.startsWith('gm-gather-')){
   if(app.services.gatheringEnabled?.()===false)throw Error('Gathering is disabled in GM Setup.');
   return gatherAction(app,action);
  }
