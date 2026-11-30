@@ -26,6 +26,7 @@ export function harvestView(app){
  '<p class="awb-muted">Rarity: '+band.common+'% Common · '+band.rare+'% Rare · '+band.exotic+'% Exotic. Success: one material; +'+cfg.marginStep+' over DC: another, up to the size cap.</p></div>'+
  (tool.errors?.length?'<p class="awb-muted">'+esc(tool.errors.join(' '))+'</p>':'')+
  '<div class="awb-bottom"><button type="button" data-action="creature-clear">Clear creature</button>'+
+ (src.uuid?'<button type="button" data-action="creature-reset">Reset Harvest</button>':'')+
  '<button type="button" class="awb-primary" data-action="creature-harvest" '+(!can?'disabled':'')+'>Harvest Creature</button></div></section>';
 }
 export function creatureInput(app,event){
@@ -84,6 +85,9 @@ export function creatureSetupView(app){
 }
 export async function creatureAction(app,action){
  if(action==='creature-clear'){app.harvestSource=null;app.harvestType='monstrosity';app.harvestCR=1;app.harvestSize='med';return true;}
+ if(action==='creature-reset'){
+  app.notice={text:await app.services.submit({mode:'creatureReset',actorId:app.actor.id,sourceUuid:app.harvestSource?.uuid}),kind:'good'};return true;
+ }
  if(action==='creature-harvest'){
   const p={mode:'creatureHarvest',actorId:app.actor.id,sourceUuid:app.harvestSource?.uuid||null,
    type:app.harvestType||app.harvestSource?.type||'monstrosity',cr:app.harvestCR??app.harvestSource?.cr??1,
