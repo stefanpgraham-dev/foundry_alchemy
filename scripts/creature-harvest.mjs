@@ -52,6 +52,7 @@ export async function createCreatureTemplates(refreshDirectories){
  }
  const existing=[...(game.items?.contents||[])],updates=[],create=[];
  for(const type of CREATURE_TYPES){
+  if(!cfg.enabledTypes[type]||!cfg.properties[type]?.length)continue;
   for(const tier of ['common','rare','exotic']){
    const name=materialName(type,tier);
    const props=cfg.properties[type]||[];
