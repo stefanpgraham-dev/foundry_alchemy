@@ -67,10 +67,10 @@ export function directoryView(app){
   button('gm-add-legacy-potions','Add SRD 5.1 Items as potion source'):'';
  const foldersBar='<div class="awb-folder-switches">'+
   '<div><strong>Raw material sources</strong><small>Herbs and creature materials · World Item folder (optional)</small><span>'+esc(folderName(current.herbFolderId))+'</span>'+
-  '<div class="awb-source-buttons">'+button('gm-pick-herbs','Pick herb folder')+
+  '<div class="awb-source-buttons">'+button('gm-pick-herbs','Pick raw-material folder')+
   (current.herbFolderId?button('gm-clear-herbs','Clear folder'):'')+'</div>'+
   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.herbPackIds))+'</span>'+
-  button('gm-pick-herb-packs','Choose herb compendiums')+'</div>'+
+  button('gm-pick-herb-packs','Choose raw-material compendiums')+'</div>'+
   '<div><strong>Reagent sources</strong><small>World Item folder (optional)</small><span>'+esc(folderName(current.reagentFolderId))+'</span>'+
   '<div class="awb-source-buttons">'+button('gm-pick-reagents','Pick reagent folder')+
   (current.reagentFolderId?button('gm-clear-reagents','Clear folder'):'')+'</div>'+
@@ -214,7 +214,7 @@ export async function directoryAction(app,action,target){
    esc(pack.collection)+'" '+(selected.has(pack.collection)?'checked':'')+'><span>'+
    esc(packLabel(pack))+'</span><small>'+esc(pack.collection)+'</small></label>').join('');
   const chosen=await foundry.applications.api.DialogV2.wait({
-   window:{title:isHerb?'Choose Herb Compendiums':isPotion?'Choose Potion Compendiums':'Choose Reagent Compendiums'},
+   window:{title:isHerb?'Choose Raw Material Compendiums':isPotion?'Choose Potion Compendiums':'Choose Reagent Compendiums'},
    content:'<div class="awb awb-pack-picker"><p>Select any number of Item compendiums. Leave unchecked to use World Items only.</p>'+
     choices+'</div>',
    buttons:[{action:'choose',label:'Use selected packs',default:true,
@@ -231,7 +231,7 @@ export async function directoryAction(app,action,target){
   const key=action==='gm-pick-herbs'?'herbFolderId':action==='gm-pick-reagents'?'reagentFolderId':'potionFolderId';
   const choices=folders.map(folder=>'<option value="'+esc(folder.id)+'" '+(config(app)[key]===folder.id?'selected':'')+'>'+esc(folderLabel(folder,game))+'</option>').join('');
   const choice=await foundry.applications.api.DialogV2.wait({
-   window:{title:action==='gm-pick-herbs'?'Pick herb directory':action==='gm-pick-reagents'?'Pick reagent directory':'Pick potion directory'},
+   window:{title:action==='gm-pick-herbs'?'Pick raw-material directory':action==='gm-pick-reagents'?'Pick reagent directory':'Pick potion directory'},
    content:'<div class="awb"><label class="awb-field"><span>World Item folder</span><select name="folder">'+choices+'</select></label><p>Subfolders can be included recursively from the main setup screen.</p></div>',
    buttons:[{action:'choose',label:'Select folder',default:true,callback:(_event,button)=>button.form.elements.folder.value},{action:'cancel',label:'Cancel'}],
    rejectClose:false
