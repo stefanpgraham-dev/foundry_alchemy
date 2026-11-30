@@ -201,7 +201,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     <div class="awb-library-toolbar"><label class="awb-search-wrap"><i class="fas fa-search"></i><input data-search="herbs" value="${esc(this.herbQuery)}" placeholder="Search carried materials…"></label><button type="button" data-action="herb-filter">Filter: ${esc(titleCase(this.herbFilter))}</button><button type="button" data-action="herb-sort">Sort: ${esc(titleCase(this.herbSort))}</button></div>
      <div class="awb-item-list">${plants.map(({item,herb,quantity})=>`<button type="button" class="awb-item-row ${selected?.item.id===item.id?'selected':''}" data-herb="${esc(item.id)}">${icon(item.img,item.name)}<span><strong>${esc(item.name)}</strong><small>${esc(titleCase(herb.rarity))} · ${herb.reagents.length} property${herb.reagents.length===1?'':'ies'}</small></span><b>×${quantity}</b></button>`).join('')||'<p class="awb-empty">No mapped herbs are recognised.</p>'}</div></section>
     <section class="awb-panel awb-detail">${selected?`<div class="awb-detail-head">${icon(selected.item.img,selected.item.name,'awb-featured')}<div><p class="awb-eyebrow">Material preparation</p><h2>${esc(selected.item.name)}</h2><p>Choose exactly one reagent property per herb.</p></div></div>
-      <h3>Extract as</h3><div class="awb-choice-grid">${selected.herb.reagents.map(k=>`<button type="button" data-herb-key="${esc(k)}" class="awb-choice ${k===this.herbKey?'selected':''}">${marker(k,1)}</button>`).join('')}</div>
+      <h3>Prepare as</h3><div class="awb-choice-grid">${selected.herb.reagents.map(k=>`<button type="button" data-herb-key="${esc(k)}" class="awb-choice ${k===this.herbKey?'selected':''}">${marker(k,1)}</button>`).join('')}</div>
       <div class="awb-batch-control"><div><strong>Materials to process</strong><small>1 material → 1 reagent, without a check</small></div><div class="awb-stepper"><button type="button" data-action="herb-minus" ${this.herbQty<=1?'disabled':''}>−</button><output>${this.herbQty}</output><button type="button" data-action="herb-plus" ${this.herbQty>=selected.quantity?'disabled':''}>+</button></div></div>
       <div class="awb-summary">${marker(this.herbKey,this.herbQty)} will be added to the character's inventory.</div>
       <div class="awb-bottom"><span>${small('Instantaneous, no skill check.')}</span><button type="button" class="awb-primary" data-action="extract" ${this.busy?'disabled':''}>Prepare ${this.herbQty} reagent${this.herbQty===1?'':'s'}</button></div>`:`<div class="awb-empty-state"><i class="fas fa-leaf"></i><h2>No recognised herbs</h2><p>The GM may need to map the herb templates in Setup.</p></div>`}</section></div>`;
@@ -226,7 +226,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   _inventoryTab(){
     const map=this.services.mappings();const {reagents,herbs,unmapped}=inventoryAudit(this.actor,map,this.services.herbs);
     const mapped=Object.values(map.reagents||{}).filter(Boolean).length;
-    const relevant=unmapped.filter(x=>/herb|moss|root|leaf|flower|reagent|bloom|thistle|stem|weed/i.test(x.name));
+    const relevant=unmapped.filter(x=>/herb|moss|root|leaf|flower|reagent|bloom|thistle|stem|weed|tissue|gland|organ|material/i.test(x.name));
     return `<div class="awb-two-col"><section class="awb-panel"><div class="awb-panel-heading"><h2>Recognised reagents</h2>${tag(`${mapped}/9 template mappings`,mapped===9?'awb-available':'awb-warning')}</div>
     <div class="awb-stock-grid">${KEYS.map(k=>{const matched=reagents.filter(x=>x.key===k),amount=matched.reduce((n,x)=>n+x.quantity,0),uuid=map.reagents?.[k];return `<div class="awb-stock ${styleClass(k)}">${icon(this._templateImage(uuid),label(k))}<span><strong>${esc(label(k))}</strong><small>${amount} available</small></span>${!uuid?tag('Unmapped','awb-warning'):''}</div>`;}).join('')}</div></section>
     <section class="awb-panel"><h2>Recognised raw materials</h2><div class="awb-item-list">${herbs.map(x=>`<div class="awb-item-row">${icon(x.item.img,x.item.name)}<span><strong>${esc(x.item.name)}</strong><small>${esc(x.herb.reagents.map(label).join(' / '))}</small></span><b>×${x.quantity}</b></div>`).join('')||'<p class="awb-empty">None recognised.</p>'}</div>
@@ -346,7 +346,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
   }
   async _doExtract(){
     const selected=this._herbs().find(x=>x.item.id===this.selectedHerbId);
-    if(!selected||!selected.herb.reagents.includes(this.herbKey))throw new Error('Select a recognised herb and reagent property.');
+    if(!selected||!selected.herb.reagents.includes(this.herbKey))throw new Error('Select a recognised raw material and reagent property.');
     const answer=await this.services.submit({mode:'extract',actorId:this.actor.id,herbId:selected.herb.id,itemId:selected.item.id,reagentKey:this.herbKey,quantity:this.herbQty});
     this.notice={text:answer||'Reagents prepared.',kind:'good'};
   }
