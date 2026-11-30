@@ -12,12 +12,12 @@ export const defaultRarityMap=()=>({
  veryrare:'exotic',legendary:'exotic',artifact:'exotic'
 });
 export const defaultDirectoryConfig=()=>({
- herbFolderId:'',reagentFolderId:'',potionFolderId:'',herbPackIds:[],reagentPackIds:[],potionPackIds:[],
+ herbFolderId:'',creatureFolderId:'',reagentFolderId:'',potionFolderId:'',herbPackIds:[],creaturePackIds:[],reagentPackIds:[],potionPackIds:[],
  includeSubfolders:true,rarityMap:defaultRarityMap()
 });
 export const normalizeDirectoryConfig=config=>({
  ...defaultDirectoryConfig(),...(config||{}),
- herbPackIds:list(config?.herbPackIds),reagentPackIds:list(config?.reagentPackIds),potionPackIds:list(config?.potionPackIds),
+ herbPackIds:list(config?.herbPackIds),creaturePackIds:list(config?.creaturePackIds),reagentPackIds:list(config?.reagentPackIds),potionPackIds:list(config?.potionPackIds),
  rarityMap:Object.fromEntries(Object.entries({
   ...defaultRarityMap(),...(config?.rarityMap||{})
  }).map(([key,value])=>[key,['common','rare','exotic','unknown'].includes(value)?value:defaultRarityMap()[key]||'unknown']))
@@ -232,13 +232,17 @@ export function scanDirectories(world,config,previous={},sources={}){
  const folders=new Map(itemFolders(world).map(folder=>[folder.id,folder]));
  for(const [id,type,packs] of [
   [selected.herbFolderId,'herb',selected.herbPackIds],
+   [selected.creatureFolderId,'creature',selected.creaturePackIds],
   [selected.reagentFolderId,'reagent',selected.reagentPackIds],
   [selected.potionFolderId,'potion',selected.potionPackIds]
  ]){
   if(id&&!folders.has(id))throw new Error('Selected '+type+' World Item folder no longer exists.');
-  if(type!=='potion'&&!id&&!packs.length)throw new Error('Choose a World Item folder and/or an Item compendium for '+type+'s.');
+  if(type==='reagent'&&!id&&!packs.length)throw new Error('Choose a World Item folder and/or an Item compendium for reagents.');
+   if(type==='herb'&&!id&&!packs.length&&!selected.creatureFolderId&&!selected.creaturePackIds.length)
+    throw new Error('Choose a World Item folder or compendium for herbs or creature materials.');
  }
- const plants=[...folderItems(world,selected.herbFolderId,selected.includeSubfolders),...(sources.herbs||[])];
+ const plants=[...new Map([...folderItems(world,selected.herbFolderId,selected.includeSubfolders),
+    ...folderItems(world,selected.creatureFolderId,selected.includeSubfolders),...(sources.herbs||[]),...(sources.creatures||[])].filter(x=>x?.uuid).map(x=>[x.uuid,x])).values()];
  const materials=[...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...(sources.reagents||[])];
  const potions=[...folderItems(world,selected.potionFolderId,selected.includeSubfolders),...(sources.potions||[])];
  const potionSourceSelected=Boolean(selected.potionFolderId||selected.potionPackIds.length);
@@ -445,14 +449,16 @@ export async function scanConfiguredSources(world,config,previous={}, {packs,res
   return docs;
  }
  const herbs=await load(selected.herbPackIds,'Herb');
+  const creatures=await load(selected.creaturePackIds,'Creature Material');
  const reagents=await load(selected.reagentPackIds,'Reagent');
  const potions=await load(selected.potionPackIds,'Potion');
  const worldHerbs=folderItems(world,selected.herbFolderId,selected.includeSubfolders);
- const pool=[...herbs,...reagents,...potions,...worldHerbs,...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...folderItems(world,selected.potionFolderId,selected.includeSubfolders)];
+  const worldCreatures=folderItems(world,selected.creatureFolderId,selected.includeSubfolders);
+ const pool=[...herbs,...creatures,...reagents,...potions,...worldHerbs,...worldCreatures,...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...folderItems(world,selected.potionFolderId,selected.includeSubfolders)];
  const have=new Map(pool.filter(x=>x?.uuid).map(x=>[x.uuid,x]));
  const uuids=new Set([
   ...pool.flatMap(x=>sourceAliases(x)),
-  ...[...worldHerbs,...herbs].flatMap(item=>descriptionLinks(item.system?.description?.value).map(x=>x.uuid)),
+  ...[...worldHerbs,...worldCreatures,...herbs,...creatures].flatMap(item=>descriptionLinks(item.system?.description?.value).map(x=>x.uuid)),
   ...Object.values(previous.mappings?.reagents||{}),
   ...Object.values(previous.mappings?.reagentOverrides||{}),
   ...Object.values(previous.mappings?.outputs||{}),
@@ -468,5 +474,5 @@ export async function scanConfiguredSources(world,config,previous={}, {packs,res
    if(doc?.documentName==='Item'||doc?.system){references.push(doc);have.set(uuid,doc);}
   }catch{/* Broken references are exposed by the pure scan validation. */}
  }
- return scanDirectories(world,selected,previous,{herbs,reagents,potions,references});
+ return scanDirectories(world,selected,previous,{herbs,creatures,reagents,potions,references});
 }
