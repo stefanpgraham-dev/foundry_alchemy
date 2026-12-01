@@ -23,6 +23,7 @@ for(const r of data.recipes){
 }
 assert.deepEqual(tiers,{common:27,rare:18,exotic:9});
 assert.equal(cookingReagentValue({rare_curative:1,common_reactive:2}),155);
+globalThis.game={items:{get:()=>null}};
 const item=(id,name,quantity,price,sourceId)=>({
  id,uuid:'Actor.a.Item.'+id,name,type:'loot',
  system:{quantity,price:{value:price}},flags:{core:{sourceId}},
