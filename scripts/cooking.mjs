@@ -1,7 +1,7 @@
 // Cooking subsystem — initial Foundry v14 pass. Recipes are imported from data/cooking-recipes.json.
 // Everything that moves inventory, teaches knowledge or applies meal effects runs on the GM.
 import {findMatchedInventory,findHerbs,getQty,identity,normal} from './inventory.mjs';
-import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,validateBuffCatalog} from './cooking-generator.mjs';
+import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,MEAL_TIERS,validateBuffCatalog} from './cooking-generator.mjs';
 import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid} from './cooking-sources.mjs';
 const MID='alchemy-workbench';
 const PRICE={common:15,rare:125,exotic:400};
@@ -223,28 +223,31 @@ async function spend(actor,consumed){
  await actor.updateEmbeddedDocuments('Item',consumed.map(x=>({_id:x.id,'system.quantity':getQty(actor.items.get(x.id))-x.quantity})));
  return async()=>actor.updateEmbeddedDocuments('Item',before.map(x=>({_id:x.id,'system.quantity':x.qty})));
 }
-function mealItem(recipe,qty,value,quality){
+
+function mealItem(recipe,qty,value,quality,source=null){
  const each=Math.round(value/Math.max(1,qty)*100)/100;
- const foodOnly=!Object.keys(recipe.cost).length;
- return {name:recipe.name+(quality==='mundane'?' (Ordinary)':''),type:'consumable',img:'icons/consumables/food/bowl-stew-brown.webp',
-  system:{quantity:qty,price:{value:each,denomination:'gp'},description:{value:'<p>'+escape(recipe.culture)+' · '+recipe.tier+'</p><p>'+escape(quality==='mundane'?'Edible ordinary food, no magical effects.':recipe.effects)+'</p><p>Eating time: '+TIER_EAT[recipe.tier]/60+' minutes.</p>'}},
-  flags:{[MID]:{cookingMeal:{recipeId:recipe.id,tier:recipe.tier,effects:recipe.effects,
-   duration:TIER_DURATION[recipe.tier],eatTime:TIER_EAT[recipe.tier],mundane:quality==='mundane',foodOnly}}}};
+ const data=source?.toObject?.()||{name:recipe.name,type:'consumable',img:'icons/consumables/food/bowl-stew-brown.webp',system:{description:{value:''}},effects:[]};
+ delete data._id;delete data.folder;delete data.ownership;delete data.sort;
+ data.name=recipe.name+(quality==='mundane'?' (Ordinary)':'');
+ data.system??={};data.system.quantity=qty;
+ data.system.price={value:each,denomination:'gp'};
+ if(quality==='mundane')data.effects=[]; // No magical automation on a failed check.
+ data.flags??={};data.flags[MID]??={};
+ delete data.flags[MID].cookingRecipe;
+ data.flags[MID].cookingMeal={recipeId:recipe.id,tier:recipe.tier,effects:recipe.effects,
+  duration:TIER_DURATION[recipe.tier],eatTime:TIER_EAT[recipe.tier],mundane:quality==='mundane'};
+ const old=data.system.description?.value||'';
+ data.system.description={value:old+'<p><b>Cooking result:</b> '+escape(quality==='mundane'?'Ordinary edible food without magical effects.':recipe.effects)+'</p>'+
+ '<p>Eating time: '+TIER_EAT[recipe.tier]/60+' minutes.</p>'};
+ return data;
 }
 const toolEligible=actor=>{
  const carried=[...actor.items].some(item=>item.type==='tool'&&/cook.?s?.?utensils/i.test(item.name)&&getQty(item)>0);
  const raw=actor.system?.tools?.cook??{},p=raw.prof?.multiplier??raw.prof?.value??raw.value??raw.proficiency??0;
  return {carried,proficient:Number(p)>=1||raw.prof?.hasProficiency===true};
 };
+
 export async function performCookingAction(actor,p,mappings,herbs,senderId){
- if(p.mode==='cookingLearnItem'){
-  const book=actor.items.get(String(p.itemId||''));
-  const recipeId=book?.getFlag?.(MID,'cookingRecipeId');
-  if(!book||getQty(book)<1||!recipeId||!cookingCatalog().some(r=>r.id===recipeId))throw Error('A valid carried Recipe Item is required.');
-  const known=cookingKnown(actor);known.add(recipeId);
-  await actor.setFlag(MID,'cookingKnown',[...known]);
-  return 'Learned '+cookingCatalog().find(r=>r.id===recipeId).name+'. The book is retained.';
- }
  if(p.mode==='cookingEat'){
   const item=actor.items.get(String(p.itemId||'')),meal=item?.getFlag?.(MID,'cookingMeal');
   if(!meal||getQty(item)<1)throw Error('No edible Cooking portion found.');
@@ -252,50 +255,72 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
   if(!meal.mundane){
    const old=actor.effects.filter(e=>e.getFlag?.(MID,'cookingActive'));
    if(old.length)await actor.deleteEmbeddedDocuments('ActiveEffect',old.map(e=>e.id));
-   const text=meal.effects||'',hp=actor.system?.attributes?.hp||{},heal=Number(text.match(/Regain (\d+)d(\d+) HP/i)?.[1]||0);
-   if(heal){const sides=Number(text.match(/Regain (\d+)d(\d+) HP/i)[2]),r=await new Roll(heal+'d'+sides).evaluate();await r.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:'Cooking · healing'});await actor.update({'system.attributes.hp.value':Math.min(Number(hp.max)||0,Number(hp.value)+r.total)});}
-   const thp=Number(text.match(/\+(\d+) temporary HP/i)?.[1]||0);
+   const effectText=meal.effects||'',hp=actor.system?.attributes?.hp||{},match=effectText.match(/Regain (\d+)d(\d+) HP/i);
+   if(match){const r=await new Roll(match[1]+'d'+match[2]).evaluate();await r.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:'Cooking · healing'});await actor.update({'system.attributes.hp.value':Math.min(Number(hp.max)||0,Number(hp.value)+r.total)});}
+   const thp=Number(effectText.match(/\+(\d+) temporary HP/i)?.[1]||0);
    if(thp)await actor.update({'system.attributes.hp.temp':Math.max(Number(hp.temp)||0,thp)});
-   await actor.createEmbeddedDocuments('ActiveEffect',[{name:'Meal: '+item.name,img:item.img,origin:item.uuid,disabled:false,
-     duration:{seconds:meal.duration,startTime:game.time.worldTime},flags:{[MID]:{cookingActive:true,description:text}},
-     changes:[]}]);
+   // Preserves configured DAE/MIDI Active Effect changes from the original mapped Item.
+   const configured=[...(item.effects||[])].map(e=>{
+    const data=e.toObject?e.toObject():structuredClone(e);
+    delete data._id;data.origin=item.uuid;data.disabled=false;
+    data.duration={seconds:meal.duration,startTime:game.time.worldTime};
+    data.flags??={};data.flags[MID]={...(data.flags[MID]||{}),cookingActive:true};
+    return data;
+   });
+   if(!configured.length)configured.push({name:'Meal: '+item.name,img:item.img,origin:item.uuid,
+    duration:{seconds:meal.duration,startTime:game.time.worldTime},changes:[],
+    flags:{[MID]:{cookingActive:true,description:effectText}}});
+   await actor.createEmbeddedDocuments('ActiveEffect',configured);
   }
-  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking meal:</strong> '+escape(item.name)+'. Eating takes '+meal.eatTime/60+' minutes; GM tracks the passage of time. '+(meal.mundane?'Ordinary food.':'Benefits: '+escape(meal.effects))+'</p>'});
-  return 'Meal consumed. The ongoing effect record is applied; benefits other than direct healing and temporary HP require GM adjudication in this first pass.';
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking meal:</strong> '+escape(item.name)+'. Eating requires '+meal.eatTime/60+' minutes; GM advances time. '+(meal.mundane?'Ordinary food.':'Benefits: '+escape(meal.effects))+'</p>'});
+  return 'Meal consumed. Configured Item effects applied; text-only effects require GM adjudication.';
  }
  if(!cookingEnabled())throw Error('Cooking is disabled in GM Setup.');
- const recipe=cookingCatalog().find(r=>r.id===p.recipeId),batch=Number(p.batch);
- if(!recipe||recipe.enabled===false||!(recipe.public||cookingKnown(actor).has(recipe.id)))throw Error('Recipe unavailable or not learned.');
+ const custom=p.mode==='cookingCustom',tier=custom?String(p.tier):null,batch=custom?1:Number(p.batch);
+ const recipe=custom?null:cookingCatalog().find(r=>r.id===p.recipeId);
+ if(!custom&&(!recipe||recipe.enabled===false))throw Error('Recipe is disabled or missing.');
+ if(!custom){
+  const source=await documentFromUuid(recipe.outputUuid);
+  const sender=game.users.get(senderId);
+  if(!source||!(sender?.isGM||source.testUserPermission(sender,'OBSERVER')))throw Error('You do not have permission to view this recipe Item.');
+ }
  const q=toolEligible(actor);if(!q.carried||!q.proficient)throw Error('Carried Cook’s Utensils and proficiency required.');
- const plan=planCooking(actor,recipe,batch,mappings,herbs);
+ const plan=custom?planCustomCooking(actor,tier,p.selected,mappings,herbs):planCooking(actor,recipe,batch,mappings,herbs);
+ if(custom&&!Object.keys(plan.cost).length)throw Error('Experimental cooking needs selected reagents.');
+ const actual=custom?{tier,portions:plan.portions,foodUnits:plan.portions,cost:plan.cost,name:'Experimental Meal',effects:''}:recipe;
  if(typeof actor.rollToolCheck!=='function')throw Error('Native dnd5e tool check unavailable.');
- const result=await actor.rollToolCheck({tool:'cook',ability:'wis',target:plan.dc},{configure:false},{create:true,data:{flavor:'Cooking · Wisdom (Cook’s Utensils) · DC '+plan.dc}});
+ const result=await actor.rollToolCheck({tool:'cook',ability:'wis',target:plan.dc},{configure:false},
+  {create:true,data:{flavor:'Cooking · Wisdom (Cook’s Utensils) · DC '+plan.dc}});
  const roll=Array.isArray(result)?result[0]:result?.rolls?.[0]||result;
  if(!Number.isFinite(Number(roll?.total)))throw Error('Cooking check cancelled.');
- const margin=Number(roll.total)-plan.dc;
- const quality=margin<=-5?'ruined':margin<0?'mundane':'success';
- const qty=quality==='ruined'?0:plan.portions+(margin>=10?Math.floor(plan.portions*.5):0);
+ const margin=Number(roll.total)-plan.dc,quality=margin<=-5?'ruined':margin<0?'mundane':'success';
+ const qty=quality==='ruined'?0:plan.portions+(margin>=10?Math.floor(plan.portions/2):0);
+ let output=actual,source=null,created=null;
+ if(!custom)source=await documentFromUuid(recipe.outputUuid);
+ if(custom&&quality==='success'){
+  const pool=cookingBuffItems();
+  if(!pool.length)throw Error('Populate Cooking Buff Items in GM Setup first.');
+  const result=rollBuffs(pool,tier,plan.cost);
+  output={...actual,id:'cook-custom-'+foundry.utils.randomID(14),name:String(p.name||'').trim().slice(0,100)||'Experimental '+tier+' Meal',
+   description:String(p.description||'').trim().slice(0,1000),effects:result.effects,generated:true};
+ }
  const undo=await spend(actor,plan.consume);
- try{if(qty)await actor.createEmbeddedDocuments('Item',[mealItem(recipe,qty,plan.totalValue,quality)]);}
- catch(e){await undo();throw e;}
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking:</strong> '+escape(recipe.name)+' · DC '+plan.dc+' · result '+roll.total+' · '+quality+' · '+qty+' portions. Preparation '+plan.preparationHours+' hours.</p>'});
- return recipe.name+': '+qty+' portions ('+quality+').';
+ try{
+  if(custom&&quality==='success'){
+   // GM creates a durable World Item; its visibility is then controlled via standard Item permissions.
+   created=await saveWorldMealRecipe(output);
+   source=created;
+  }
+  if(qty)await actor.createEmbeddedDocuments('Item',[mealItem(output,qty,plan.totalValue,quality,source)]);
+ }catch(e){
+  if(created)try{await created.delete();await game.settings.set(MID,'cookingRecipes',cookingCatalog().filter(r=>r.id!==output.id));}catch(error){console.error('Cooking recipe rollback failed',error);}
+  await undo();throw e;
+ }
+ await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking:</strong> '+escape(output.name)+' · DC '+plan.dc+' · result '+roll.total+' · '+quality+' · '+qty+' portions. Preparation '+plan.preparationHours+' hours.'+
+  (custom&&quality==='success'?'<br>Rolled effects: '+escape(output.effects):'')+'</p>'});
+ return output.name+': '+qty+' portions ('+quality+').'+(created?' Permanent recipe saved to Cooking Meals folder.':'');
 }
-export async function cookingLearn(actor,recipeId,grant){
- if(!game.user.isGM)throw Error('Only GM may teach recipes.');
- if(!cookingCatalog().some(r=>r.id===recipeId))throw Error('Unknown recipe.');
- const known=cookingKnown(actor);if(grant)known.add(recipeId);else known.delete(recipeId);
- await actor.setFlag(MID,'cookingKnown',[...known]);return [...known];
-}
-export async function cookingSeed(){
- if(!game.user.isGM||cookingCatalog().length)return;
- const source=await fetch('modules/'+MID+'/data/cooking-recipes.json');
- if(!source.ok)throw Error('Cooking seed recipes could not load: '+source.status);
- const data=await source.json();
- if(!Array.isArray(data.recipes)||data.recipes.length!==54)throw Error('Expected 54 Cooking seed recipes.');
- await game.settings.set(MID,'cookingRecipes',data.recipes);
-}
-
+export async function cookingSeed(){return 0;} // Defaults now require explicit GM population.
 export function cookingSetupView(app){
  if(!game.user?.isGM)return '<p>GM only.</p>';
  const config=cookingSettings(),known=cookingCatalog(),actors=game.actors.contents.filter(a=>a.type==='character');
