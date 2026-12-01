@@ -1,0 +1,792 @@
+{
+  "schema": 1,
+  "source": "Notion draft recipe tables; provisional effects, 2026-12-01",
+  "recipes": [
+    {
+      "id": "cook-imperial-azmeri-barley-pottage",
+      "name": "Barley Pottage",
+      "culture": "Imperial Azmeri",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP for 1 hour",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-imperial-azmeri-olive-and-lentil-bread",
+      "name": "Olive and Lentil Bread",
+      "culture": "Imperial Azmeri",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1,
+        "common_reactive": 1
+      },
+      "effects": "+3 temporary HP; +1 on Constitution ability checks for 1 hour",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-imperial-azmeri-fish-broth",
+      "name": "Fish Broth",
+      "culture": "Imperial Azmeri",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1
+      },
+      "effects": "+3 temporary HP; +1 on Strength ability checks for 1 hour",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-imperial-azmeri-herb-roasted-game",
+      "name": "Herb-Roasted Game",
+      "culture": "Imperial Azmeri",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 3,
+        "common_reactive": 2
+      },
+      "effects": "+8 temporary HP; +1 on Strength ability checks; +5 ft Speed for 8 hours",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-imperial-azmeri-fig-and-honey-supper",
+      "name": "Fig and Honey Supper",
+      "culture": "Imperial Azmeri",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_curative": 1,
+        "common_reactive": 2,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 2d8 HP; +2 on Charisma ability checks; Advantage on saving throws made to avoid or end the Frightened condition for 8 hours",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-imperial-azmeri-imperial-banquet",
+      "name": "Imperial Banquet",
+      "culture": "Imperial Azmeri",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_curative": 2,
+        "common_reactive": 6,
+        "common_poisonous": 4
+      },
+      "effects": "Maximum and current HP +10; Advantage on Strength saving throws; +2 on Constitution ability checks; immunity to Frightened for 24 hours (rebalanced draft; narrower than Heroes' Feast)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-azmeri-remnant-root-broth",
+      "name": "Root Broth",
+      "culture": "Azmeri Remnant",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP for 1 hour",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-azmeri-remnant-mushroom-cakes",
+      "name": "Mushroom Cakes",
+      "culture": "Azmeri Remnant",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1
+      },
+      "effects": "+3 temporary HP; +1 on Wisdom ability checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-azmeri-remnant-berry-porridge",
+      "name": "Berry Porridge",
+      "culture": "Azmeri Remnant",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1,
+        "common_poisonous": 1
+      },
+      "effects": "+3 temporary HP; +1 on Dexterity (Stealth) checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-azmeri-remnant-venison-stew",
+      "name": "Venison Stew",
+      "culture": "Azmeri Remnant",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 2,
+        "common_reactive": 1
+      },
+      "effects": "+8 temporary HP; +1 on Wisdom ability checks; ignore nonmagical plant-based difficult terrain",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-azmeri-remnant-smoked-boar-and-roots",
+      "name": "Smoked Boar and Roots",
+      "culture": "Azmeri Remnant",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_reactive": 1,
+        "common_curative": 2,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 2d8 HP; +5 ft Speed; Advantage on saving throws made to avoid or end the Poisoned condition",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-azmeri-remnant-woodland-feast",
+      "name": "Woodland Feast",
+      "culture": "Azmeri Remnant",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_reactive": 2,
+        "common_curative": 8
+      },
+      "effects": "Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom (Survival) and Dexterity (Stealth) checks; ignore nonmagical plant-based difficult terrain",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-ezomyte-oat-bannocks",
+      "name": "Oat Bannocks",
+      "culture": "Ezomyte",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-ezomyte-barley-broth",
+      "name": "Barley Broth",
+      "culture": "Ezomyte",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1,
+        "common_curative": 1
+      },
+      "effects": "+4 temporary HP; +1 on Strength ability checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-ezomyte-heather-and-root-pottage",
+      "name": "Heather and Root Pottage",
+      "culture": "Ezomyte",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1
+      },
+      "effects": "Regain 1d4 HP; Advantage on next save against becoming Frightened",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-ezomyte-hunter-s-stew",
+      "name": "Hunter's Stew",
+      "culture": "Ezomyte",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 3,
+        "common_poisonous": 2,
+        "common_reactive": 1
+      },
+      "effects": "+10 temporary HP; +1 on Strength ability checks",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-ezomyte-smoked-venison",
+      "name": "Smoked Venison",
+      "culture": "Ezomyte",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_curative": 1,
+        "common_poisonous": 2
+      },
+      "effects": "Regain 2d8 HP; resistance to Cold damage; +1 on Strength ability checks",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-ezomyte-clan-feast",
+      "name": "Clan Feast",
+      "culture": "Ezomyte",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_curative": 2,
+        "common_poisonous": 6,
+        "common_reactive": 3
+      },
+      "effects": "Maximum/current HP +12; resistance to Cold damage; immunity to Frightened; +2 on Strength ability checks",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-kalguur-olive-and-barley",
+      "name": "Olive and Barley",
+      "culture": "Kalguur",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-kalguur-fig-cakes",
+      "name": "Fig Cakes",
+      "culture": "Kalguur",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1
+      },
+      "effects": "+3 temporary HP; +1 on Wisdom (Insight) checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-kalguur-herb-broth",
+      "name": "Herb Broth",
+      "culture": "Kalguur",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 1d4 HP; +1 on Wisdom (Perception) checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-kalguur-honey-glazed-fish",
+      "name": "Honey-Glazed Fish",
+      "culture": "Kalguur",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 2,
+        "common_reactive": 3
+      },
+      "effects": "+6 temporary HP; +1 on Intelligence ability checks; +1 on Wisdom (Perception) checks for 8 hours (rebalanced draft)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-kalguur-herb-baked-lamb",
+      "name": "Herb-Baked Lamb",
+      "culture": "Kalguur",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_curative": 1,
+        "common_reactive": 2,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 2d8 HP; Advantage on Intelligence saves against spells; +2 on Wisdom ability checks for 8 hours (rebalanced draft)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-kalguur-fish-and-olive-banquet",
+      "name": "Fish and Olive Banquet",
+      "culture": "Kalguur",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_curative": 3,
+        "common_reactive": 5
+      },
+      "effects": "Maximum/current HP +8; Advantage on Intelligence saves; +2 on Intelligence ability checks; once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school; blocked by total cover (manual GM adjudication, rebalanced draft)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-karui-seaweed-broth",
+      "name": "Seaweed Broth",
+      "culture": "Karui",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1,
+        "common_reactive": 1
+      },
+      "effects": "Regain 1d4 HP; Swimming Speed equal to half walking Speed",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-karui-root-cakes",
+      "name": "Root Cakes",
+      "culture": "Karui",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-karui-smoked-fish",
+      "name": "Smoked Fish",
+      "culture": "Karui",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1
+      },
+      "effects": "+3 temporary HP; hold breath for 30 minutes",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-karui-hot-stone-game",
+      "name": "Hot-Stone Game",
+      "culture": "Karui",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 2,
+        "common_reactive": 1,
+        "common_poisonous": 1
+      },
+      "effects": "+8 temporary HP; Swimming Speed equal to walking Speed; +1 on Strength (Athletics) checks while swimming",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-karui-shellfish-and-greens",
+      "name": "Shellfish and Greens",
+      "culture": "Karui",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_reactive": 1,
+        "common_curative": 2,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 2d8 HP; breathe underwater; resistance to Cold damage while submerged",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-karui-earth-oven-feast",
+      "name": "Earth-Oven Feast",
+      "culture": "Karui",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_reactive": 2,
+        "common_curative": 8,
+        "common_poisonous": 4
+      },
+      "effects": "Maximum/current HP +10; breathe underwater; Swimming Speed equal to walking Speed; resistance to Cold damage; immunity to Frightened",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-maraketh-flatbread-and-dates",
+      "name": "Flatbread and Dates",
+      "culture": "Maraketh",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-maraketh-lentil-pottage",
+      "name": "Lentil Pottage",
+      "culture": "Maraketh",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1
+      },
+      "effects": "+3 temporary HP; +5 ft Speed",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-maraketh-spiced-rhoa-skewers",
+      "name": "Spiced Rhoa Skewers",
+      "culture": "Maraketh",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_poisonous": 1,
+        "common_reactive": 1
+      },
+      "effects": "+3 temporary HP; +1 Fire damage on the next successful weapon hit",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-maraketh-spiced-rhoa",
+      "name": "Spiced Rhoa",
+      "culture": "Maraketh",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_poisonous": 3,
+        "common_reactive": 2
+      },
+      "effects": "+8 temporary HP; +1 on Dexterity ability checks; +5 ft Speed",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-maraketh-saffron-rice",
+      "name": "Saffron Rice",
+      "culture": "Maraketh",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_curative": 1,
+        "common_reactive": 2,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 2d8 HP; resistance to Cold damage; Advantage on Initiative rolls",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-maraketh-spiced-rhoa-feast",
+      "name": "Spiced Rhoa Feast",
+      "culture": "Maraketh",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "exotic_poisonous": 1,
+        "common_curative": 6
+      },
+      "effects": "Maximum/current HP +10; resistance to Cold damage; +10 ft Speed; Advantage on Initiative; once during the 24-hour meal effect, activate a 1-minute surge as a Bonus Action: deal +1d4 damage on the first weapon hit on each of your turns during the surge",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-oriathen-barley-pottage",
+      "name": "Barley Pottage",
+      "culture": "Oriathen",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-oriathen-barley-and-greens",
+      "name": "Barley and Greens",
+      "culture": "Oriathen",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1
+      },
+      "effects": "+3 temporary HP; +1 on Constitution ability checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-oriathen-whitefish-broth",
+      "name": "Whitefish Broth",
+      "culture": "Oriathen",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1,
+        "common_curative": 1
+      },
+      "effects": "Regain 1d4 HP; Advantage on next save against becoming Frightened",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-oriathen-vegetable-and-fish-supper",
+      "name": "Vegetable and Fish Supper",
+      "culture": "Oriathen",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 3,
+        "common_reactive": 3
+      },
+      "effects": "+8 temporary HP; +1 on Wisdom ability checks; Advantage on saving throws made to avoid or end the Poisoned condition",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-oriathen-herb-baked-sea-bass",
+      "name": "Herb-Baked Sea Bass",
+      "culture": "Oriathen",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_curative": 1,
+        "common_curative": 2
+      },
+      "effects": "Regain 2d8 HP; resistance to Poison damage; Advantage on saving throws made to avoid or end the Charmed condition",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-oriathen-plain-feast",
+      "name": "Plain Feast",
+      "culture": "Oriathen",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "common_curative": 18,
+        "common_reactive": 10
+      },
+      "effects": "Maximum/current HP +10; resistance to Poison damage; immunity to Poisoned; +2 on Wisdom ability checks; Advantage on saving throws against becoming Frightened (rebalanced draft; no blanket Frightened immunity)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-stygian-mushroom-broth",
+      "name": "Mushroom Broth",
+      "culture": "Stygian",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1,
+        "common_reactive": 1
+      },
+      "effects": "Regain 1d4 HP; gain Darkvision 30 ft or extend existing Darkvision by 10 ft",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-stygian-roasted-root-cakes",
+      "name": "Roasted Root Cakes",
+      "culture": "Stygian",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-stygian-cave-fish-pottage",
+      "name": "Cave Fish Pottage",
+      "culture": "Stygian",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_poisonous": 1
+      },
+      "effects": "+3 temporary HP; +1 on Wisdom (Perception) checks in darkness",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-stygian-cave-fish-stew",
+      "name": "Cave Fish Stew",
+      "culture": "Stygian",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 2,
+        "common_reactive": 1
+      },
+      "effects": "+8 temporary HP; Darkvision 60 ft or +30 ft to existing Darkvision (maximum 120 ft); +1 on Wisdom (Perception) checks in darkness",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-stygian-fermented-mushroom-hotpot",
+      "name": "Fermented Mushroom Hotpot",
+      "culture": "Stygian",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_reactive": 1,
+        "common_reactive": 2,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 2d8 HP on finishing; Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface (draft; GM adjudicates)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-stygian-underground-feast",
+      "name": "Underground Feast",
+      "culture": "Stygian",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_reactive": 3,
+        "common_curative": 6
+      },
+      "effects": "Maximum/current HP +10; Darkvision 120 ft (or extend existing to 150 ft maximum); Tremorsense 30 ft only for creatures touching the same continuous solid surface; resistance to Poison damage (draft; GM adjudicates unusual terrain)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-wraeclast-campfire-stew",
+      "name": "Campfire Stew",
+      "culture": "Wraeclast",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {},
+      "effects": "+1 temporary HP",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-wraeclast-root-cakes",
+      "name": "Root Cakes",
+      "culture": "Wraeclast",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_curative": 1
+      },
+      "effects": "+3 temporary HP; +1 on Constitution ability checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-wraeclast-fish-broth",
+      "name": "Fish Broth",
+      "culture": "Wraeclast",
+      "tier": "common",
+      "portions": 1,
+      "foodUnits": 1,
+      "cost": {
+        "common_reactive": 1,
+        "common_poisonous": 1
+      },
+      "effects": "Regain 1d4 HP; +1 on Strength (Athletics) checks",
+      "public": true,
+      "enabled": true
+    },
+    {
+      "id": "cook-wraeclast-mixed-stew",
+      "name": "Mixed Stew",
+      "culture": "Wraeclast",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "common_curative": 3,
+        "common_reactive": 1
+      },
+      "effects": "+8 temporary HP; +1 on Constitution ability checks; Advantage on Constitution saving throws made to resist extreme heat, cold, dehydration or forced marching (when a save is called for)",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-wraeclast-roast-game",
+      "name": "Roast Game",
+      "culture": "Wraeclast",
+      "tier": "rare",
+      "portions": 2,
+      "foodUnits": 2,
+      "cost": {
+        "rare_poisonous": 1,
+        "common_curative": 1,
+        "common_reactive": 2
+      },
+      "effects": "Regain 2d8 HP; +2 on Wisdom (Survival) and Wisdom (Perception) checks",
+      "public": false,
+      "enabled": true
+    },
+    {
+      "id": "cook-wraeclast-survivor-s-feast",
+      "name": "Survivor's Feast",
+      "culture": "Wraeclast",
+      "tier": "exotic",
+      "portions": 5,
+      "foodUnits": 5,
+      "cost": {
+        "rare_poisonous": 2,
+        "common_curative": 8
+      },
+      "effects": "Maximum/current HP +10; resistance to Poison damage; Advantage on Constitution saves; ignore nonmagical difficult terrain; once during duration reroll a failed saving throw",
+      "public": false,
+      "enabled": true
+    }
+  ]
+}
