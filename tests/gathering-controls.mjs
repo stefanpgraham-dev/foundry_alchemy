@@ -19,7 +19,7 @@ assert.match(moduleText,/actor\.unsetFlag\(MID,'herbDiscovery'\)/);
 assert.match(moduleText,/gatheringEnabled,setGatheringEnabled,brewingEnabled,setDrinkBrewingEnabled/);
 assert.match(moduleText,/creatureConfig,saveCreatureConfig,harvestEligibility/);
 assert.match(moduleText,/ruleSections,saveRuleSections,herbalismEligibility/);
-assert.match(moduleText,/MID\+'\.gatheringEnabled',MID\+'\.drinkBrewingEnabled',MID\+'\.creatureHarvestEnabled',MID\+'\.creatureHarvestConfig'\]\.includes\(setting.key\)/);
+assert.match(moduleText,/MID\+'\.gatheringEnabled',MID\+'\.drinkBrewingEnabled',MID\+'\.cookingEnabled',MID\+'\.cookingConfig',MID\+'\.cookingRecipes',MID\+'\.creatureHarvestEnabled',MID\+'\.creatureHarvestConfig'\]\.includes\(setting.key\)/);
 assert.match(moduleText,/const selection=await new Roll\('1d10000'\)\.evaluate\(\)/);
 assert(!moduleText.includes("const first=await roll('1d100'"),'old d100 herb-selection animation removed');
 assert(!moduleText.includes("const second=await roll('1d100'"),'only one random outcome');
