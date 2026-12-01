@@ -188,30 +188,40 @@ const STANDARD_CULINARY_MATERIALS=[
 export async function importCookingIngredients(mode,refreshDirectories){
  if(!game.user?.isGM)throw Error('Only GMs can import Cooking ingredients.');
  const raws=mode==='wraeclast'?(await readData('cooking-ingredients.json')).ingredients:STANDARD_CULINARY_MATERIALS;
- const map=game.settings.get(MID,'mappings'),missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
+ const map=game.settings.get(MID,'mappings');
+ const missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
  if(missing.length)throw Error('Map these shared Alchemy reagents before import: '+missing.join(', '));
  const directory=game.settings.get(MID,'directoryConfig')||{};
- let folder=game.folders.get(directory.herbFolderId);
+ let folder=game.folders.get(directory.cookingFolderId);
  if(!folder){
   folder=game.folders.contents.find(f=>f.type==='Item'&&f.name==='Alchemy Cooking Raw Materials');
   folder??=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});
  }
+ // Migrate ONLY previous module-imported culinary Items; never move actual herbs
+ // based on their name, and preserve original Item IDs and ownership.
  const all=game.items.contents;
+ const legacy=all.filter(i=>i.getFlag?.(MID,'culinaryIngredientId')&&i.folder?.id!==folder.id);
+ for(const doc of legacy)await doc.update({folder:folder.id});
+ const migrated=legacy.length;
  const existing=new Set(all.map(i=>i.getFlag?.(MID,'culinaryIngredientId')).filter(Boolean));
- const docs=raws.filter(r=>!existing.has(r.id)&&!all.some(i=>i.folder?.id===folder.id&&i.name===r.name))
- .map(r=>{
+ const queued=new Set();
+ const docs=raws.filter(r=>{
+  if(existing.has(r.id)||all.some(i=>i.folder?.id===folder.id&&i.name===r.name)||queued.has(r.name))return false;
+  queued.add(r.name);return true;
+ }).map(r=>{
   const links=r.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('');
   return {name:r.name,type:'loot',folder:folder.id,img:'icons/consumables/food/herbs-bundle-brown.webp',
    system:{quantity:1,rarity:r.rarity==='exotic'?'veryRare':r.rarity,
     price:{value:r.value,denomination:'gp'},
     description:{value:'<p>'+esc(r.description)+'</p><p><strong>Native origin:</strong> '+esc(r.cultures.join(', '))+'</p>'+
-    '<p><strong>Prepare into one of:</strong></p><ul>'+links+'</ul><p>Use the Prepare Reagents workflow before cooking.</p>'}},
+    '<p><strong>Prepare into one of:</strong></p><ul>'+links+'</ul><p>Use Prepare Reagents before cooking.</p>'}},
    flags:{[MID]:{culinaryIngredientId:r.id,culinaryCultures:r.cultures,alchemyTier:r.rarity}}
   };
  });
  if(docs.length)await Item.createDocuments(docs);
- // Ensure the same existing raw-material scan recognises these Items. Do not
- // create a parallel Cooking-only reagent catalog.
- await refreshDirectories({...directory,herbFolderId:folder.id});
- return {created:docs.length,skipped:raws.length-docs.length,total:raws.length,folder:folder.name};
+ // The Cooking folder is independent from the Herb folder but joins the same
+ // reagent preparation scan. Refresh is persisted as part of source discovery.
+ await refreshDirectories({...directory,cookingFolderId:folder.id});
+ return {created:docs.length,migrated,skipped:raws.length-docs.length,total:raws.length,folder:folder.name};
 }
+
