@@ -69,11 +69,11 @@ export function directoryView(app){
  const legacyHint=suggestLegacy?'<small>The 2024 equipment pack includes a generic Potion of Resistance rather than each damage type. To link the separate resistance recipes, add the legacy SRD Item pack as a second potion source.</small>'+
   button('gm-add-legacy-potions','Add SRD 5.1 Items as potion source'):'';
  const foldersBar='<div class="awb-folder-switches">'+
-  '<div><strong>Raw material sources</strong><small>Herbs and creature materials · World Item folder (optional)</small><span>'+esc(folderName(current.herbFolderId))+'</span>'+
-  '<div class="awb-source-buttons">'+button('gm-pick-herbs','Pick raw-material folder')+
+  '<div><strong>Gatherable herb sources</strong><small>Only herbs in gathering tables · World Item folder (optional)</small><span>'+esc(folderName(current.herbFolderId))+'</span>'+
+  '<div class="awb-source-buttons">'+button('gm-pick-herbs','Pick Gatherable Herbs folder')+
   (current.herbFolderId?button('gm-clear-herbs','Clear folder'):'')+'</div>'+
   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.herbPackIds))+'</span>'+
-  button('gm-pick-herb-packs','Choose raw-material compendiums')+'</div>'+
+  button('gm-pick-herb-packs','Choose herb compendiums')+'</div>'+
   '<div><strong>Cooking raw ingredient sources</strong><small>Separate folder; prepare into shared reagents</small><span>'+esc(folderName(current.cookingFolderId))+'</span>'+
    '<div class="awb-source-buttons">'+button('gm-pick-cooking','Pick Cooking Ingredients folder')+
    (current.cookingFolderId?button('gm-clear-cooking','Clear folder'):'')+'</div>'+
