@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents} from '../scripts/cooking.mjs';
+import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents,cookingBatchGroups} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
 import {mealRarity,mealDescription} from '../scripts/cooking-sources.mjs';
 import {biomeTable,discoveryTable,linkBiomeRegistry} from '../scripts/gathering.mjs';
@@ -59,10 +59,22 @@ assert.equal(unitsFor(item('other','Generic Food',2,1,'Item.other'),cfg),0,'Unma
 const custom=planCustomCooking(actor([ration,herb]),'common',[{id:'h',key:'common_curative',quantity:1}],mappings,[],cfg);
 assert.equal(custom.cost.common_curative,1);
 assert.equal(custom.consume.find(x=>x.id==='h').quantity,1);
+const otherFood=item('other-food','Other Food',10,1,'Item.other-food');
+const batchCfg={...cfg,capacity:10,foodSources:[...cfg.foodSources,{uuid:'Item.other-food',name:'Other Food',units:1}]};
+const expBatch=planCustomCooking(actor([ration,otherFood,herb]),'rare',[{id:'h',key:'common_curative',quantity:2}],mappings,[],batchCfg,2,'other-food');
+assert.equal(expBatch.portions,4);
+assert.deepEqual(expBatch.cost,{common_curative:1},'Discovered recipe stores per-recipe cost');
+assert.deepEqual(expBatch.consume,[{id:'other-food',quantity:4},{id:'h',quantity:2}]);
+assert.equal(expBatch.reagentValue,30);
+assert.throws(()=>planCustomCooking(actor([ration,otherFood,herb]),'rare',[{id:'h',key:'common_curative',quantity:2}],mappings,[],batchCfg,3,'ration'),/Food Supply/,'Cannot silently substitute another base food');
+assert.throws(()=>planCustomCooking(actor([ration,herb]),'common',[{id:'h',key:'common_curative',quantity:1}],mappings,[],cfg,2,'ration'),/divide evenly/);
+assert.throws(()=>planCustomCooking(actor([ration,herb]),'common',[],mappings,[],cfg,1,'invalid'),/Food Supply/);
+assert.throws(()=>planCustomCooking(actor([ration,herb]),'exotic',[],mappings,[],cfg,2,'ration'),/capacity|supports/);
 const pooled=groupCookingReagents([{item:herb,key:'common_curative',quantity:2},{item:{...herb,id:'h2'},key:'common_curative',quantity:3},{item:rare,key:'rare_curative',quantity:1}]);
 assert.equal(pooled.length,2,'Cooking groups reagent stacks by one of nine categories');
 assert.equal(pooled[0].available,5,'Combined slider has correct inventory maximum');
 assert.deepEqual(pooled[0].stacks.map(r=>r.quantity),[2,3]);
+assert.equal(cookingBatchGroups([{item:herb,key:'common_curative',quantity:2},{item:{...herb,id:'h2'},key:'common_curative',quantity:3}],2)[0].maxPerBatch,2);
 
 const result=rollBuffs(buffData.buffs,'rare',{common_curative:3,common_reactive:3},()=>0.2);
 assert.ok(result.buffs.length>0);

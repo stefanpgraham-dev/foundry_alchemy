@@ -343,7 +343,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
        if(target.dataset.tab==='cooking'&&this.services.cookingEnabled?.()!==true)return;
       this.tab=target.dataset.tab;this._previousTab=this.tab;this.notice=null;await this.render();return;
     }
-    if(target.dataset.cookingChoice){this.cookingChoice=target.dataset.cookingChoice;this.cookingBatch=1;await this.render();return;}
+    if(target.dataset.cookingChoice){this.cookingChoice=target.dataset.cookingChoice;this.cookingBatch=1;this.cookingReagentQuantities={};this.cookingSelectedIds=null;await this.render();return;}
     if(target.dataset.recipe){this.recipeId=target.dataset.recipe;this.batch=1;this.selectedIds=null;await this.render();return;}
     if(target.dataset.herb){this.selectedHerbId=target.dataset.herb;this.herbKey=null;this.herbQty=1;await this.render();return;}
     if(target.dataset.herbKey){this.herbKey=target.dataset.herbKey;await this.render();return;}
