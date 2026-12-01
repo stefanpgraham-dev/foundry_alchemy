@@ -108,7 +108,10 @@ export async function saveWorldMealRecipe(recipe,sourceUuid=''){
  if(!game.user?.isGM)throw Error('Only a GM may save custom recipes.');
  const folder=await ensureFolder('mealFolderId','Cooking Meals');
  const doc=sourceUuid?await documentFromUuid(sourceUuid):null;
- const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img||'icons/consumables/food/bowl-stew-brown.webp',
+ const chosen=new Set(recipe.buffIds||[]);
+ const sourceBuffs=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
+ const effects=sourceBuffs.flatMap(b=>[...(b.effects||[])].map(effect=>{const data=effect.toObject?effect.toObject():structuredClone(effect);delete data._id;return data;}));
+ const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img||'icons/consumables/food/bowl-stew-brown.webp',effects,
   system:{quantity:1,description:{value:'<p>'+esc(recipe.description||recipe.effects)+'</p>'}},
   flags:{[MID]:{cookingRecipe:recipe}}});
  await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);
