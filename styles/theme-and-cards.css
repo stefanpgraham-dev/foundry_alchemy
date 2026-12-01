@@ -1352,3 +1352,19 @@ body.theme-light .awb-chat.awb-result,
 .alchemy-workbench.awb-app details.awb-config-rollup>.awb-config-body {padding:12px 14px 16px}
 .alchemy-workbench.awb-app details.awb-rule-section>.awb-rule-content {padding:12px 14px}
 .alchemy-workbench.awb-app .awb-rule-section:not([open])>.awb-rule-content{display:none}
+
+/* Shared Workbench Item-description hover cards. */
+.awb-item-tooltip {
+ position:fixed;z-index:100000;width:min(340px,calc(100vw - 24px));
+ max-height:220px;overflow-y:auto;pointer-events:none;
+ padding:12px 14px;border:1px solid var(--color-border-light-primary,#666);
+ border-radius:9px;background:var(--color-bg-option,#252a31);
+ color:var(--color-text-light-primary,#f4f4f4);
+ box-shadow:0 8px 28px #0008;font-size:13px;line-height:1.45;
+}
+.awb-item-tooltip strong {display:block;font-weight:700;margin-bottom:7px;}
+.awb-item-tooltip p {margin:0;white-space:normal;}
+.awb-detail [data-cooking-qty],.awb-gm [data-cooking-food-units] {width:75px;min-width:68px;}
+.awb-recipe-drop[data-cooking-drop]{min-height:65px;border:1px dashed var(--color-border-light-primary,#888);padding:15px;text-align:center;border-radius:8px;}
+.awb-recipe-drop[data-cooking-drop]:hover{outline:2px solid var(--color-border-highlight,#c8963e);}
+.awb-gm .awb-recipe-toolbar{display:flex;gap:8px;flex-wrap:wrap;}
