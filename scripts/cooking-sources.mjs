@@ -9,9 +9,17 @@ export async function documentFromUuid(uuid){
  try{const item=await fromUuid(uuid);return item?.documentName==='Item'?item:null;}catch{return null;}
 }
 export function worldItemFromUuid(uuid){return /^Item\.[^.]+$/.test(uuid||'')?game.items?.get(uuid.slice(5)):null;}
+const visibilityCache=new Map();
+export async function prepareCookingVisibility(user=game.user){
+ const remote=cookingRecipes().filter(x=>x.outputUuid&&!x.outputUuid.startsWith('Item.'));
+ await Promise.all(remote.map(async r=>{
+  const doc=await documentFromUuid(r.outputUuid);
+  visibilityCache.set(user.id+':'+r.outputUuid,Boolean(doc&&(user.isGM||doc.testUserPermission?.(user,'OBSERVER'))));
+ }));
+}
 export function visibleRecipe(recipe,user=game.user){
  const item=worldItemFromUuid(recipe.outputUuid);
- return Boolean(item&&(user?.isGM||item.testUserPermission?.(user,'OBSERVER')));
+ return item?Boolean(user?.isGM||item.testUserPermission?.(user,'OBSERVER')):Boolean(visibilityCache.get(user?.id+':'+recipe.outputUuid));
 }
 export function foodSourceOptions(){
  const cfg=cookingConfig();
