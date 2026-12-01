@@ -1,3 +1,4 @@
+import {prepareCookingVisibility} from './cooking-sources.mjs';
 import {KEYS,TIERS,COLOURS,DC,HOURS,recipeTier,maximumCraftableBatch,availableRefinementTargets,planRefine} from './engine.mjs';
 import {getQty,findMatchedInventory,findHerbs,inventoryAudit,planBrew,setting,normal} from './inventory.mjs';
 import {captureWorkbenchViewport,restoreWorkbenchViewport} from './viewport.mjs';
@@ -78,6 +79,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     this._checkedArtwork=new Set();
   }
   async _renderHTML(){
+    if(this.tab==='cooking')await prepareCookingVisibility();
     await this._loadMappedArtwork();
     return this._layout();
   }
