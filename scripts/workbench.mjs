@@ -7,7 +7,7 @@ import {brewToolLabel,brewToolSummary} from './recipe-tools.mjs';
 import {rulesEditorInput} from './rules-ui.mjs';
 import {gatherView,gatherInput,gatherAction} from './gathering-ui.mjs';
 import {drinkView,drinkInput,drinkAction,drinkDoseAction} from './drink-brewing.mjs';
-import {cookingView,cookingInput,cookingAction} from './cooking.mjs';
+import {cookingView,cookingInput,cookingAction,cookingSetupInput} from './cooking.mjs';
 import {harvestView,creatureInput,creatureAction,creatureDrop} from './creature-ui.mjs';
 import {recipeDC,recipeHours} from './recipes.mjs';
 import {templateImage,hydrateTemplateImages,FALLBACK_ITEM_IMAGE} from './item-images.mjs';
@@ -272,6 +272,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(el.matches?.('[data-search="recipes"]')){this.search=el.value;this._filterInput(el,'recipes');}
     if(drinkInput(this,event))return;
      if(cookingInput(this,event))return;
+     if(cookingSetupInput(this,event))return;
      if(gatherInput(this,event))return;
      if(creatureInput(this,event)){
        if(el.matches?.('[data-creature-type],[data-creature-size],[data-creature-cr]'))void this.render();
@@ -357,7 +358,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
        else if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
        else if(action==='drink-brew')await drinkAction(this);
        else if(action==='drink-dose')await drinkDoseAction(this,target.dataset.drinkItem);
-       else if(action==='cooking-cook'||action==='cooking-eat')await cookingAction(this,action,target);
+       else if(action==='cooking-cook'||action==='cooking-eat'||action==='cooking-learn-item')await cookingAction(this,action,target);
       else if(action==='brew')await this._doBrew();
       else if(action==='extract')await this._doExtract();
       else if(action==='refine')await this._doRefine();
