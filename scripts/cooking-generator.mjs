@@ -77,7 +77,7 @@ export function rollBuffs(buffItems,tier,cost,random=Math.random){
  const selected=[],max=MAX_EFFECTS[tier],desired=Object.keys(cost).length===0?1:max;
  for(let attempt=0;attempt<desired;attempt++){
   const choices=pool.filter(b=>b.power<=budget+1e-8&&!selected.some(s=>s.id===b.id)
-    &&!selected.some(s=>s.incompatible.includes(b.id)||b.incompatible.includes(s.id))
+    &&selected.every(s=>compatibleBuffs(s,b))
     );
   if(!choices.length)break;
   const total=choices.reduce((s,x)=>s+x.weight,0);
