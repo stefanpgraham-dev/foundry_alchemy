@@ -31,6 +31,7 @@ export function normalizeBuff(source){
   rarities:Array.isArray(flags.rarities)?flags.rarities:MEAL_TIERS,
   affinities:Array.isArray(flags.affinities)?flags.affinities:[],
   weight:Math.max(0,Number(flags.weight??1)),
+  minReagentTier:flags.minReagentTier||'common',
   power:Math.max(0,Number(flags.power??1)),
   type:flags.type||buffType(flags.name||source.name),
   incompatible:Array.isArray(flags.incompatible)?flags.incompatible:[],
@@ -41,6 +42,8 @@ function fits(buff,tier,cost){
  if(tier!=='exotic'&&(/immun(?:ity|e) to (?:frightened|poisoned|charmed)/i.test(buff.name)))return false;
  const properties=new Set(Object.keys(cost).map(k=>k.split('_')[1]));
  if(properties.size===0)return buff.power===0&&/temporary hp/i.test(buff.name);
+ const highest=Math.max(...Object.keys(cost).map(k=>RARITY_SCORE[k.split('_')[0]]??0));
+ if(highest<(RARITY_SCORE[buff.minReagentTier]??0))return false;
  return !buff.affinities.length||buff.affinities.some(a=>properties.has(a));
 }
 export function eligibleBuffs(buffItems,tier,cost){
@@ -74,7 +77,7 @@ export function sampleLegal(recipe,buffs){
 export function rollBuffs(buffItems,tier,cost,random=Math.random){
  const pool=eligibleBuffs(buffItems,tier,cost);
  let budget=reagentPrice(cost)/15;
- const selected=[],max=MAX_EFFECTS[tier],desired=Object.keys(cost).length===0?1:max;
+ const selected=[],max=MAX_EFFECTS[tier],desired=Object.keys(cost).length===0?1:1+Math.floor(random()*max);
  for(let attempt=0;attempt<desired;attempt++){
   const choices=pool.filter(b=>b.power<=budget+1e-8&&!selected.some(s=>s.id===b.id)
     &&selected.every(s=>compatibleBuffs(s,b))
