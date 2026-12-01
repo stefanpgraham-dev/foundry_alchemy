@@ -1,8 +1,8 @@
 {
   "id": "alchemy-workbench",
   "title": "Alchemy Workbench",
-  "description": "Foundry v14 D&D5e alchemy, herb gathering, optional brewing, creature harvesting and first-pass cooking.",
-  "version": "0.8.0",
+  "description": "Foundry v14 D&D5e alchemy, gathering, brewing, harvesting and configurable Cooking with procedural meal generation.",
+  "version": "0.9.0",
   "authors": [
     {
       "name": "stefanpgraham-dev"
