@@ -109,15 +109,30 @@ function selectionRows(app){
  return regRows(app.actor,app.services.mappings(),app.services.herbs)
  .filter(r=>getQty(r.item)>0);
 }
-const selectedInputs=app=>{
- const selected=new Map();
- for(const row of selectionRows(app)){
-  const state=app.cookingCustomSelections?.[row.item.id];if(!state?.quantity)continue;
-  const key=state.key||row.key;
-  if(!selectionRows(app).some(r=>r.item.id===row.item.id&&r.key===key))continue;
-  selected.set(row.item.id,{id:row.item.id,key,quantity:Number(state.quantity)});
+// One slider per reagent category, allocating pooled quantities across actor stacks.
+export function groupCookingReagents(rows){
+ const groups=new Map();
+ for(const row of rows){
+  if(!groups.has(row.key))groups.set(row.key,{key:row.key,available:0,stacks:[],img:row.item.img});
+  const group=groups.get(row.key);
+  group.available+=Number(row.quantity);
+  group.stacks.push({id:row.item.id,quantity:Number(row.quantity)});
  }
- return [...selected.values()];
+ const tiers={common:0,rare:1,exotic:2};
+ return [...groups.values()].sort((a,b)=>(tiers[a.key.split('_')[0]]-tiers[b.key.split('_')[0]])||a.key.localeCompare(b.key));
+}
+const selectedInputs=app=>{
+ const values=app.cookingReagentQuantities||{};
+ return groupCookingReagents(selectionRows(app)).flatMap(group=>{
+  let remaining=Math.min(group.available,Math.max(0,Math.floor(Number(values[group.key])||0)));
+  const selections=[];
+  for(const stack of group.stacks){
+   const quantity=Math.min(remaining,stack.quantity);
+   if(quantity>0)selections.push({id:stack.id,key:group.key,quantity});
+   remaining-=quantity;
+  }
+  return selections;
+ });
 };
 export function cookingView(app){
  const actor=app.actor,config=cookingSettings(),list=cookingRecipesFor(actor);
@@ -150,17 +165,15 @@ export function cookingView(app){
  const amount=custom?RECIPE_PORTIONS[tier]:recipe?.portions||0;
  const tool=toolEligible(actor),qual=tool.carried&&tool.proficient;
  const ready=[...actor.items].filter(it=>it.getFlag?.(MID,'cookingMeal')&&getQty(it)>0);
- const stackOptions=selectionRows(app).sort((a,b)=>{
-  const tier={common:0,rare:1,exotic:2};
-  return (tier[a.key.split('_')[0]]-tier[b.key.split('_')[0]])||a.key.localeCompare(b.key)||a.item.name.localeCompare(b.item.name);
- }).map(r=>{
-  const choice=app.cookingCustomSelections?.[r.item.id]||{},qty=Math.min(getQty(r.item),Number(choice.quantity)||0);
-  const title=r.key.replace('_',' '),available=getQty(r.item);
-  return '<div class="awb-cooking-reagent" data-item-uuid="'+escape(r.item.uuid)+'">'+
-   '<img src="'+escape(r.item.img||'icons/consumables/potions/potion-bottle-corked-red.webp')+'" alt="" class="awb-art">'+
-   '<div class="awb-cooking-reagent-body"><div class="awb-cooking-reagent-head"><strong>'+escape(r.item.name)+
-   '</strong><small>'+escape(title)+' · '+available+' available</small><output data-cooking-qty-output="'+escape(r.item.id)+'">'+qty+' / '+available+'</output></div>'+
-   '<input aria-label="Use '+escape(r.item.name)+'" type="range" min="0" max="'+available+'" step="1" data-cooking-qty="'+escape(r.item.id)+'" value="'+qty+'"></div></div>';
+ const stackOptions=groupCookingReagents(selectionRows(app)).map(group=>{
+  const qty=Math.min(group.available,Number(app.cookingReagentQuantities?.[group.key])||0);
+  const title=group.key.replace('_',' '),available=group.available;
+  const representative=group.stacks[0],sourceItem=actor.items.get(representative?.id);
+  return '<div class="awb-cooking-reagent" data-item-uuid="'+escape(sourceItem?.uuid||'')+'">'+
+   '<img src="'+escape(sourceItem?.img||'icons/consumables/potions/potion-bottle-corked-red.webp')+'" alt="" class="awb-art">'+
+   '<div class="awb-cooking-reagent-body"><div class="awb-cooking-reagent-head"><strong>'+escape(title)+'</strong>'+
+   '<small>'+available+' available</small><output data-cooking-qty-output="'+escape(group.key)+'">'+qty+' / '+available+'</output></div>'+
+   '<input aria-label="Use '+escape(title)+'" type="range" min="0" max="'+available+'" step="1" data-cooking-qty="'+escape(group.key)+'" value="'+qty+'"></div></div>';
  }).join('');
  const foodOwned=inventoryRows(actor,config).reduce((n,r)=>n+r.units*r.quantity,0);
  const ingredientSummary=plan?'<div class="awb-summary">'+
@@ -212,18 +225,12 @@ export function cookingInput(app,event){
  if(el.matches?.('[data-cooking-name]')){app.cookingName=el.value;return true;}
  if(el.matches?.('[data-cooking-description]')){app.cookingDescription=el.value;return true;}
  if(el.matches?.('[data-cooking-qty]')){
-  const id=el.dataset.cookingQty;app.cookingCustomSelections??={};
-  app.cookingCustomSelections[id]??={};
-  app.cookingCustomSelections[id].quantity=Math.max(0,Math.floor(Number(el.value)||0));
-  const out=app.element?.querySelector('[data-cooking-qty-output="'+id+'"]');
-  if(out)out.textContent=app.cookingCustomSelections[id].quantity+' / '+el.max;
+  const key=el.dataset.cookingQty;app.cookingReagentQuantities??={};
+  app.cookingReagentQuantities[key]=Math.max(0,Math.min(Number(el.max)||0,Math.floor(Number(el.value)||0)));
+  const out=app.element?.querySelector('[data-cooking-qty-output="'+key+'"]');
+  if(out)out.textContent=app.cookingReagentQuantities[key]+' / '+el.max;
   if(event.type==='change')void app.render();
   return true;
- }
- if(el.matches?.('[data-cooking-key]')){
-  const id=el.dataset.cookingKey;app.cookingCustomSelections??={};
-  app.cookingCustomSelections[id]??={};
-  app.cookingCustomSelections[id].key=el.value;void app.render();return true;
  }
  return false;
 }
@@ -244,7 +251,7 @@ export async function cookingAction(app,action,target){
       name:app.cookingName||'',description:app.cookingDescription||''}:
       {mode:'cookingCook',recipeId:recipe.id,batch,selectedIds:app.cookingSelectedIds??null};
   app.notice={text:await app.services.submit({...data,actorId:app.actor.id}),kind:'good'};
-  if(custom){app.cookingCustomSelections={};app.cookingName='';app.cookingDescription='';}
+  if(custom){app.cookingReagentQuantities={};app.cookingName='';app.cookingDescription='';}
  }
  if(action==='cooking-eat')app.notice={text:await app.services.submit({mode:'cookingEat',actorId:app.actor.id,itemId:target.dataset.cookingItem}),kind:'good'};
 }
