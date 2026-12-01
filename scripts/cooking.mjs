@@ -120,10 +120,7 @@ const selectedInputs=app=>{
  return [...selected.values()];
 };
 export function cookingView(app){
- const actor=app.actor,config=cookingSettings(),list=cookingRecipesFor(actor),chosenId=app.cookingChoice||list[0]?.id||'custom:common';
- app.cookingChoice=chosenId;
- const custom=chosenId.startsWith('custom:'),tier=custom?chosenId.slice(7):list.find(x=>x.id===chosenId)?.tier||'common';
- const recipe=custom?null:list.find(x=>x.id===chosenId);
+ const actor=app.actor,config=cookingSettings(),list=cookingRecipesFor(actor);
  const batch=Number(app.cookingBatch)||1,images=x=>worldItemFromUuid(x?.outputUuid)?.img||'icons/consumables/food/bowl-stew-brown.webp';
  const searchable=String(app.cookingSearch||'').toLowerCase();
  const customCards=MEAL_TIERS.map(t=>({id:'custom:'+t,name:'Experimental '+t[0].toUpperCase()+t.slice(1)+' Meal',tier:t,custom:true}));
@@ -131,6 +128,11 @@ export function cookingView(app){
   if(app.cookingShowUnavailable===true)return true;
   try{planCooking(actor,r,1,app.services.mappings(),app.services.herbs,config);return toolEligible(actor).carried&&toolEligible(actor).proficient;}catch{return false;}
  });
+ let chosenId=app.cookingChoice||visibleRecipes[0]?.id||'custom:common';
+ if(!chosenId.startsWith('custom:')&&!visibleRecipes.some(r=>r.id===chosenId))chosenId=visibleRecipes[0]?.id||'custom:common';
+ app.cookingChoice=chosenId;
+ const custom=chosenId.startsWith('custom:'),tier=custom?chosenId.slice(7):list.find(x=>x.id===chosenId)?.tier||'common';
+ const recipe=custom?null:list.find(x=>x.id===chosenId);
  const cards=[...customCards,...visibleRecipes]
  .filter(r=>(r.name+' '+(r.culture||'')).toLowerCase().includes(searchable)).map(r=>{
   const isCustom=Boolean(r.custom),chosen=r.id===chosenId;
@@ -166,14 +168,16 @@ export function cookingView(app){
    '<div class="awb-summary-row"><span>Ingredient value</span><strong>'+plan.totalValue.toFixed(2)+' gp</strong></div></div>':
    '<p class="awb-alert awb-alert-warn">'+escape(problem||'Insufficient ingredients')+'</p>';
  const selectedImage=custom?'icons/skills/trades/cooking-pot-meal-orange.webp':images(recipe);
- const detail=custom?'<div class="awb-detail-head"><img class="awb-art awb-featured" src="'+escape(selectedImage)+'"><div><p class="awb-eyebrow">Experimental '+escape(tier)+'</p><h2>Custom Meal</h2>'+
-  '<div class="awb-pills"><span class="awb-tag">DC '+TIER_DC[tier]+'</span><span class="awb-tag">'+TIER_HOURS[tier]+' hours</span><span class="awb-tag">'+amount+' portions</span></div></div></div>'+
-  '<p class="awb-muted">Ingredients control the eligible buffs; results are rolled and final. No callbacks, rerolls or effect selection.</p>'+
-  '<label class="awb-field"><span>Optional meal name</span><input data-cooking-name maxlength="100" value="'+escape(app.cookingName||'')+'" placeholder="Generated name if blank"></label>'+
-  '<label class="awb-field"><span>Optional flavour description</span><textarea data-cooking-description rows="2">'+escape(app.cookingDescription||'')+'</textarea></label>'+
-  '<h3>Choose exact reagents</h3><div class="awb-ingredient-picks awb-mapping-list">'+(stackOptions||'<p>No mapped reagents carried.</p>')+'</div>'+
-  '<div class="awb-material-list">'+Object.entries(plan?.cost||{}).map(([k,q])=>'<span class="awb-material">'+escape(k)+' ×'+q+'</span>').join('')+'</div>'+
-  '<p class="awb-muted">Food Supplies: '+amount+' units. The module rolls from the configured Buff Items after the cooking check.</p>':
+ const detail=custom?'<div class="awb-detail-head"><img class="awb-art awb-featured" src="'+escape(selectedImage)+'"><div><p class="awb-eyebrow">Experimental '+escape(tier)+'</p><h2>Experimental Meal</h2>'+
+   '<div class="awb-pills"><span class="awb-tag">DC '+TIER_DC[tier]+'</span><span class="awb-tag">'+TIER_HOURS[tier]+' hours</span><span class="awb-tag">'+amount+' portions</span></div></div></div>'+
+   '<p class="awb-muted">Choose prepared reagents to influence the possible benefits of your meal.</p>'+
+   '<label class="awb-field"><span>Optional meal name</span><input data-cooking-name maxlength="100" value="'+escape(app.cookingName||'')+'" placeholder="Generated name if blank"></label>'+
+   '<label class="awb-field"><span>Optional flavour description</span><textarea data-cooking-description rows="2">'+escape(app.cookingDescription||'')+'</textarea></label>'+
+   '<h3>Prepared reagents</h3><div class="awb-cooking-reagent-list">'+(stackOptions||'<p>No prepared reagents available. Prepare raw ingredients into reagents first.</p>')+'</div>'+
+   '<h3>Requirements</h3><div class="awb-summary">'+
+   '<div class="awb-summary-row"><span>Base Food</span><strong>'+amount+' units required · '+foodOwned+' available</strong></div>'+
+   '<div class="awb-summary-row"><span>Prepared reagents</span><strong>'+(tier==='common'?'Optional':'At least one required')+'</strong></div>'+
+   '</div>':
   '<div class="awb-detail-head"><img class="awb-art awb-featured" data-item-uuid="'+escape(recipe?.outputUuid||'')+'" src="'+escape(selectedImage)+'"><div><p class="awb-eyebrow">'+escape(tier)+' formula</p><h2>'+escape(recipe?.name||'')+'</h2>'+
    '<div class="awb-pills"><span class="awb-tag">DC '+(recipe?.dcOverride??TIER_DC[tier])+'</span><span class="awb-tag">'+(recipe?.hoursOverride??TIER_HOURS[tier])+' hours</span><span class="awb-tag">'+amount+' portions per batch</span></div></div></div>'+
   '<p>'+escape(recipe?.effects||'')+'</p><h3>Ingredients per recipe</h3><div class="awb-material-list">'+
