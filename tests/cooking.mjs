@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cookingReagentValue,planCooking,planCustomCooking,unitsFor} from '../scripts/cooking.mjs';
+import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
 import {mealRarity,mealDescription} from '../scripts/cooking-sources.mjs';
 
@@ -58,6 +58,11 @@ assert.equal(unitsFor(item('other','Generic Food',2,1,'Item.other'),cfg),0,'Unma
 const custom=planCustomCooking(actor([ration,herb]),'common',[{id:'h',key:'common_curative',quantity:1}],mappings,[],cfg);
 assert.equal(custom.cost.common_curative,1);
 assert.equal(custom.consume.find(x=>x.id==='h').quantity,1);
+const pooled=groupCookingReagents([{item:herb,key:'common_curative',quantity:2},{item:{...herb,id:'h2'},key:'common_curative',quantity:3},{item:rare,key:'rare_curative',quantity:1}]);
+assert.equal(pooled.length,2,'Cooking groups reagent stacks by one of nine categories');
+assert.equal(pooled[0].available,5,'Combined slider has correct inventory maximum');
+assert.deepEqual(pooled[0].stacks.map(r=>r.quantity),[2,3]);
+
 const result=rollBuffs(buffData.buffs,'rare',{common_curative:3,common_reactive:3},()=>0.2);
 assert.ok(result.buffs.length>0);
 assert.throws(()=>rollBuffs([], 'rare',{common_curative:1}),/No legal/);
