@@ -383,7 +383,7 @@ export function cookingSetupView(app){
  '<div class="awb-mapping-list">'+(base||'<p>No food sources mapped yet. Drag an Item below.</p>')+'</div>'+
  '<div class="awb-recipe-drop" data-cooking-drop="food"><i class="fas fa-bread-slice"></i> Drop base Food Item here — World or compendium</div>'+
  '<button type="button" data-action="gm-cooking-save-food">Save Food Supply values</button>'+
- '<h3>Cooking raw ingredients</h3><p class="awb-muted">These Items are prepared into the same nine reagents as Potions. The shared Raw Material folder is selected under Directories.</p>'+
+ '<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium under GM Setup → Directories. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
  '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-import-general-ingredients">Import General Cooking Ingredients</button>'+
  '<button type="button" data-action="gm-cooking-import-wraeclast-ingredients">Import Wraeclast Cooking Ingredients</button></div>'+
  '<h3>Import sample Item libraries</h3>'+
@@ -463,7 +463,7 @@ export async function cookingSetupAction(app,action,target){
  if(action==='gm-cooking-remove-food')return removeFoodSource(target.dataset.cookingUuid);
  if(action==='gm-cooking-import-general-ingredients'||action==='gm-cooking-import-wraeclast-ingredients'){
   const result=await importCookingIngredients(action.includes('wraeclast')?'wraeclast':'default',app.services.refreshDirectories);
-  return 'Imported '+result.created+' raw Cooking Items into '+result.folder+'; '+result.skipped+' already present. Prepare them into reagents before cooking.';
+  return 'Imported '+result.created+' Cooking Ingredients into '+result.folder+'; moved '+result.migrated+' previously imported Items from other folders, '+result.skipped+' already present. Prepare them into reagents before cooking.';
  }
  if(action==='gm-cooking-defaults'){
   const r=await populateMeals('default');return 'Imported '+r.created+' of '+r.total+' default meals into '+r.folder+'; '+r.relinked+' links repaired, '+r.skipped+' already present.';
