@@ -109,8 +109,16 @@ function selectionRows(app){
  return regRows(app.actor,app.services.mappings(),app.services.herbs)
  .filter(r=>getQty(r.item)>0);
 }
-const selectedInputs=app=>selectionRows(app).filter(r=>(app.cookingCustomSelections?.[r.item.id]?.quantity||0)>0)
- .map(r=>({id:r.item.id,key:app.cookingCustomSelections[r.item.id].key||r.key,quantity:Number(app.cookingCustomSelections[r.item.id].quantity)}));
+const selectedInputs=app=>{
+ const selected=new Map();
+ for(const row of selectionRows(app)){
+  const state=app.cookingCustomSelections?.[row.item.id];if(!state?.quantity)continue;
+  const key=state.key||row.key;
+  if(!selectionRows(app).some(r=>r.item.id===row.item.id&&r.key===key))continue;
+  selected.set(row.item.id,{id:row.item.id,key,quantity:Number(state.quantity)});
+ }
+ return [...selected.values()];
+};
 export function cookingView(app){
  const actor=app.actor,config=cookingSettings(),list=cookingRecipesFor(actor),chosenId=app.cookingChoice||list[0]?.id||'custom:common';
  app.cookingChoice=chosenId;
@@ -187,7 +195,7 @@ export function cookingInput(app,event){
  if(el.matches?.('[data-cooking-qty]')){
   const id=el.dataset.cookingQty;app.cookingCustomSelections??={};
   app.cookingCustomSelections[id]??={};
-  app.cookingCustomSelections[id].quantity=Math.max(0,Math.floor(Number(el.value)||0));return true;
+  app.cookingCustomSelections[id].quantity=Math.max(0,Math.floor(Number(el.value)||0));if(event.type==='change')void app.render();return true;
  }
  if(el.matches?.('[data-cooking-key]')){
   const id=el.dataset.cookingKey;app.cookingCustomSelections??={};
