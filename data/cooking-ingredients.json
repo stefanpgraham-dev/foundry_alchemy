@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "Notion 05 Cultural Ingredients & Sources, provisional catalog 2026-12-01",
-  "note": "Raw materials; prepare to the standard nine Alchemy reagents before cooking.",
+  "note": "Original 37 Notion proposals plus 27 supplementary culturally themed ingredient concepts added 2026-12-01; all raw materials must be prepared into the nine shared Alchemy reagents.",
   "ingredients": [
     {
       "id": "cook-raw-fermented-olive-brine",
@@ -486,6 +486,384 @@
       "rarity": "rare",
       "value": 125,
       "description": "A regional culinary ingredient associated with Wraeclast — Survival. Rations, scavenged roots, local fish, wild game, makeshift camp food; regional not ethnic."
+    },
+    {
+      "id": "cook-raw-laurel-resin",
+      "name": "Laurel Resin",
+      "cultures": [
+        "Azmeri — Imperial"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "Concentrated bay-laurel sap aged for ceremonial sauces. Its preparation reflects the traditions of Azmeri — Imperial.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-imperial-red-garum",
+      "name": "Imperial Red Garum",
+      "cultures": [
+        "Azmeri — Imperial"
+      ],
+      "reagents": [
+        "rare_poisonous"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A pungent fermented fish condiment reserved for banquet kitchens. Its preparation reflects the traditions of Azmeri — Imperial.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-emperor-s-orchard-nectar",
+      "name": "Emperor's Orchard Nectar",
+      "cultures": [
+        "Azmeri — Imperial"
+      ],
+      "reagents": [
+        "exotic_curative"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A painstaking reduction of rare orchard fruit and restorative blossoms. Its preparation reflects the traditions of Azmeri — Imperial.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-elderberry-reduction",
+      "name": "Elderberry Reduction",
+      "cultures": [
+        "Azmeri Remnant — Woodland"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A slow-cooked woodland berry syrup prized by forest healers. Its preparation reflects the traditions of Azmeri Remnant — Woodland.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-moss-fermented-wort",
+      "name": "Moss-Fermented Wort",
+      "cultures": [
+        "Azmeri Remnant — Woodland"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A living fermentation starter matured under damp forest bark. Its preparation reflects the traditions of Azmeri Remnant — Woodland.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-witchwood-truffle",
+      "name": "Witchwood Truffle",
+      "cultures": [
+        "Azmeri Remnant — Woodland"
+      ],
+      "reagents": [
+        "exotic_reactive"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A rare mycelial truffle with potent transforming properties. Its preparation reflects the traditions of Azmeri Remnant — Woodland.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-peat-smoked-brine",
+      "name": "Peat-Smoked Brine",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A strong brine cured with peat smoke in highland crofts. Its preparation reflects the traditions of Ezomyte — Celtic / Scottish.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-rowanberry-bitters",
+      "name": "Rowanberry Bitters",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "rare_poisonous"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "Sharp preserved rowan concentrate used in winter stews. Its preparation reflects the traditions of Ezomyte — Celtic / Scottish.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-storm-heather-nectar",
+      "name": "Storm Heather Nectar",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "exotic_curative"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "Precious mountain nectar gathered after violent highland storms. Its preparation reflects the traditions of Ezomyte — Celtic / Scottish.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-coastal-saltwort-essence",
+      "name": "Coastal Saltwort Essence",
+      "cultures": [
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "Salt-loving coastal greens reduced into a savoury binding essence. Its preparation reflects the traditions of Kalguur — Greek.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-thessalian-fig-resin",
+      "name": "Thessalian Fig Resin",
+      "cultures": [
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "Dark fig sap cultured over many days in glazed jars. Its preparation reflects the traditions of Kalguur — Greek.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-oracle-s-laurel-honey",
+      "name": "Oracle's Laurel Honey",
+      "cultures": [
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "exotic_curative"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A scarce, intensely floral honey used in formal Kalguur feasts. Its preparation reflects the traditions of Kalguur — Greek.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-kelp-ash",
+      "name": "Kelp Ash",
+      "cultures": [
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "Roasted kelp ash adds a fierce, mineral bite to earth-oven dishes. Its preparation reflects the traditions of Karui — Oceanic.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-reef-pepper-oil",
+      "name": "Reef Pepper Oil",
+      "cultures": [
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "rare_poisonous"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A concentrated oil pressed from exceptionally hot island peppers. Its preparation reflects the traditions of Karui — Oceanic.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-ancestor-s-fermented-taro",
+      "name": "Ancestor's Fermented Taro",
+      "cultures": [
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "exotic_reactive"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A rare ceremonial fermentation of root crops prepared over many moons. Its preparation reflects the traditions of Karui — Oceanic.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-black-lime",
+      "name": "Black Lime",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "Sun-dried citrus prized for its sharp savoury acidity. Its preparation reflects the traditions of Maraketh — Desert.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-night-caravan-date",
+      "name": "Night Caravan Date",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "Slow-ripened dates kept by desert caravans for restorative provisions. Its preparation reflects the traditions of Maraketh — Desert.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-dune-rose-distillate",
+      "name": "Dune Rose Distillate",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "exotic_curative"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A scarce aromatic distillate from flowers found in remote desert oases. Its preparation reflects the traditions of Maraketh — Desert.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-whitevine-vinegar",
+      "name": "Whitevine Vinegar",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "Austere, cutting vinegar used sparingly in plain Oriathen fare. Its preparation reflects the traditions of Oriathen — Temperance.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-sanctified-grain-malt",
+      "name": "Sanctified Grain Malt",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "Carefully prepared malt traditionally reserved for temple kitchens. Its preparation reflects the traditions of Oriathen — Temperance.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-censer-honey",
+      "name": "Censer Honey",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "exotic_curative"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A rare honey infused with fragrant blossoms from sheltered cloisters. Its preparation reflects the traditions of Oriathen — Temperance.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-stonecap-spores",
+      "name": "Stonecap Spores",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "Dry cave fungus spores used to start subterranean ferments. Its preparation reflects the traditions of Stygian — Subterranean.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-ironroot-extract",
+      "name": "Ironroot Extract",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A concentrated extract of roots cultivated in mineral-rich chambers. Its preparation reflects the traditions of Stygian — Subterranean.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-deepglow-mycelium",
+      "name": "Deepglow Mycelium",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "exotic_reactive"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "Luminous mycelial threads found in the deepest cultivated caverns. Its preparation reflects the traditions of Stygian — Subterranean.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-saltweed-extract",
+      "name": "Saltweed Extract",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A rough coastal plant extract used to preserve scarce provisions. Its preparation reflects the traditions of Wraeclast — Survival.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-carrionberry-distillate",
+      "name": "Carrionberry Distillate",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "rare_poisonous"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "Harsh berries distilled with careful heat to produce a fiery seasoning. Its preparation reflects the traditions of Wraeclast — Survival.",
+      "origin": "additional proposed ingredients, 2026-12-01"
+    },
+    {
+      "id": "cook-raw-shatterglass-lichen",
+      "name": "Shatterglass Lichen",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "exotic_reactive"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A scarce crystalline lichen gathered from fractured wasteland stone. Its preparation reflects the traditions of Wraeclast — Survival.",
+      "origin": "additional proposed ingredients, 2026-12-01"
     }
   ]
 }
