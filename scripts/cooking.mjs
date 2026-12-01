@@ -2,7 +2,7 @@
 // Everything that moves inventory, teaches knowledge or applies meal effects runs on the GM.
 import {findMatchedInventory,getQty,identity} from './inventory.mjs';
 import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,MEAL_TIERS,validateBuffCatalog} from './cooking-generator.mjs';
-import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid} from './cooking-sources.mjs';
+import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid,importCookingIngredients} from './cooking-sources.mjs';
 const MID='alchemy-workbench';
 const PRICE={common:15,rare:125,exotic:400};
 const TIER_DC={common:10,rare:15,exotic:20};
@@ -371,10 +371,13 @@ export function cookingSetupView(app){
  '<div class="awb-mapping-list">'+(base||'<p>No food sources mapped yet. Drag an Item below.</p>')+'</div>'+
  '<div class="awb-recipe-drop" data-cooking-drop="food"><i class="fas fa-bread-slice"></i> Drop base Food Item here — World or compendium</div>'+
  '<button type="button" data-action="gm-cooking-save-food">Save Food Supply values</button>'+
- '<h3>Populate sample Item libraries</h3>'+
- '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-defaults">Populate Default Food (universal)</button>'+
+ '<h3>Cooking raw ingredients</h3><p class="awb-muted">These Items are prepared into the same nine reagents as Potions. The shared Raw Material folder is selected under Directories.</p>'+
+ '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-import-general-ingredients">Import General Cooking Ingredients</button>'+
+ '<button type="button" data-action="gm-cooking-import-wraeclast-ingredients">Import Wraeclast Cooking Ingredients</button></div>'+
+ '<h3>Import sample Item libraries</h3>'+
+ '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-defaults">Import Default Meals</button>'+
  '<button type="button" data-action="gm-cooking-wraeclast">Import 54 Wraeclast Meals (optional)</button>'+
- '<button type="button" data-action="gm-cooking-buffs">Populate Cooking Buffs</button></div>'+
+ '<button type="button" data-action="gm-cooking-buffs">Import Default Cooking Buffs</button></div>'+
  '<p class="awb-muted">Universal defaults and Wraeclast samples are separate. Population only adds missing Items; it never resets your edited recipes. Editing a buff Item affects future experimental generation.</p>'+
  '<div class="awb-recipe-drop" data-cooking-drop="buff"><i class="fas fa-wand-magic-sparkles"></i> Drop a custom Buff Item to copy into the Cooking Buff folder</div>'+
  '<h3>Recipe output mapping and editor</h3>'+
@@ -446,9 +449,13 @@ export async function cookingSetupAction(app,action,target){
   await game.settings.set(MID,'cookingConfig',{...cookingSettings(),foodSources:list});return;
  }
  if(action==='gm-cooking-remove-food')return removeFoodSource(target.dataset.cookingUuid);
- if(action==='gm-cooking-defaults')return 'Added '+await populateMeals('default')+' universal recipes.';
+ if(action==='gm-cooking-import-general-ingredients'||action==='gm-cooking-import-wraeclast-ingredients'){
+  const result=await importCookingIngredients(action.includes('wraeclast')?'wraeclast':'default',app.services.refreshDirectories);
+  return 'Imported '+result.created+' raw Cooking Items into '+result.folder+'; '+result.skipped+' already present. Prepare them into reagents before cooking.';
+ }
+ if(action==='gm-cooking-defaults')return 'Imported '+await populateMeals('default')+' universal recipes.';
  if(action==='gm-cooking-wraeclast')return 'Added '+await populateMeals('wraeclast')+' cultural recipes.';
- if(action==='gm-cooking-buffs')return 'Added '+await populateBuffs()+' Buff Items.';
+ if(action==='gm-cooking-buffs')return 'Imported '+await populateBuffs()+' Buff Items.';
  if(action==='gm-cooking-validate'){
   const buffs=cookingBuffItems(),recipes=cookingCatalog().filter(r=>r.id?.startsWith('cook-')&&!r.generated);
   const problems=validateBuffCatalog(recipes,buffs);
