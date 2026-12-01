@@ -1,3 +1,20 @@
+## v0.9.0 — Cooking Item sources and experimental meals
+
+Cooking now mirrors the **Brew Potions** two-column Workbench view (visual recipes on the left; details, Food Supplies, reagents, batch size, tool eligibility, source selection and cooking on the right). In GM Setup > General, toggle **Cooking On**. In GM Setup > **Cooking Rules & Sources**:
+
+1. Select an Item folder for **Cooking Meals** and one for **Cooking Buffs**; save. These are world-scoped destinations. World Items carry visibility permissions and individual Foundry activities/effects.
+2. Drag a **World Item or compendium Item** (e.g. Rations) into **Base Food Sources**. Assign Food Supply units per Item and save. Cooking matches actor copies by source identity. A single inventory unit cannot fulfill both the food and reagent requirement.
+3. Press **Populate Default Food** for the general-purpose six-recipe collection; optionally **Import 54 Wraeclast Meals** for the campaign-specific recipes. Both options are additive. Press **Populate Cooking Buffs** to create the 78 sample-derived buff templates in the selected World Item folder.
+4. Grant view/Observer permission on each meal's World Item to characters' player users to make that recipe available. **There are no actor learning flags, recipe books, or Teach/Revoke controls.** To change a recipe's output, drag a World or compendium Item onto its Output Item slot.
+5. For experimental cooking, choose the Common / Rare / Exotic card and select **exact owned reagent Item stacks, quantities and raw-material properties**. The GM-authoritative action consumes the mapped Food Supplies plus selected reagents, rolls Wisdom (Cook's Utensils), and, on a successful meal, rolls weighted buffs gated by reagent properties and rarity and limited by the tier's power budget. There is no player callback, effect choice or reroll. An optional name and description can be entered before committing.
+6. A successful experimental recipe saves a **new World Meal Item** to the configured Meals folder, with its permanent reagent bill and rolled effect IDs. It can subsequently be crafted as a known recipe once its Item permissions are granted. Failed cooking does not discover a recipe.
+
+The **Validate sample recipe effects** GM button and automated tests require every imported cultural example to be a permissible output of the same procedural buff pool. An exceptional six-component Exotic recipe is permitted to preserve the Oriathen reference feast. Buff Items may be customised by editing their module flags and Foundry Active Effects.
+
+**Current limitations:** The stored buff descriptions are textual by default. Automatic healing, temporary HP and configured Active Effect changes are implemented, but complex sensory, conditional, immunity and limited-use effects may still require authored effects or GM adjudication. Cooking/eating time is not advanced automatically. In-world Foundry v14 testing is required before treating MIDI/DAE integration as complete.
+
+---
+
 ## v0.7.1 — GM Setup usability overhaul
 
 - **GM Setup:** Foundry v14 frame/header settings button (GM-only), no longer a main workflow tab. Click the gear again to return to the previous workbench tab.
