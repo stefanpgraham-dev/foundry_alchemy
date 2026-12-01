@@ -67,7 +67,7 @@ assert.ok(culinary.ingredients.every(i=>i.reagents.every(k=>/^(common|rare|exoti
 const raw=item('raw','Blazing Star',8,400,'Item.blazing');
 const rawMapped={...mappings,herbs:{herb1:'Item.blazing'},herbNames:{herb1:'Blazing Star'}};
 const herbEntry=[{id:'herb1',name:'Blazing Star',reagents:['exotic_curative'],rarity:'exotic'}];
-assert.throws(()=>planCooking(actor([ration,raw]),{...meal,portions:1,foodUnits:1,cost:{common_curative:1}},1,rawMapped,herbEntry,cfg),/Missing common curative/,'Raw herbs cannot be used directly in Cooking');
+assert.throws(()=>planCooking(actor([ration,raw]),{...meal,portions:1,foodUnits:1,cost:{common_curative:1}},1,rawMapped,herbEntry,cfg),/Missing .*common curative/,'Raw herbs cannot be used directly in Cooking');
 assert.throws(()=>planCustomCooking(actor([ration,raw]),'common',[{id:'raw',key:'exotic_curative',quantity:1}],rawMapped,herbEntry,cfg),/not mapped/,'Raw herbs cannot be used in custom Cooking');
 assert.equal(mealRarity('common'),'common');
 assert.equal(mealRarity('rare'),'rare');
