@@ -321,72 +321,122 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
  return output.name+': '+qty+' portions ('+quality+').'+(created?' Permanent recipe saved to Cooking Meals folder.':'');
 }
 export async function cookingSeed(){return 0;} // Defaults now require explicit GM population.
+
 export function cookingSetupView(app){
  if(!game.user?.isGM)return '<p>GM only.</p>';
- const config=cookingSettings(),known=cookingCatalog(),actors=game.actors.contents.filter(a=>a.type==='character');
- const selected=known.find(r=>r.id===app.cookingEditId)||known[0];
+ const cfg=cookingSettings(),catalog=cookingCatalog(),selected=catalog.find(r=>r.id===app.cookingEditId)||catalog[0];
  app.cookingEditId=selected?.id||'';
- const field=(name,value)=>'<label class="awb-field"><span>'+escape(name)+'</span><input type="text" data-cooking-edit="'+escape(name)+'" value="'+escape(value)+'"></label>';
- const actorOpts=actors.map(a=>'<option value="'+escape(a.id)+'">'+escape(a.name)+'</option>').join('');
- const recipeOpts=known.map(r=>'<option value="'+escape(r.id)+'" '+(selected?.id===r.id?'selected':'')+'>'+escape(r.culture+' — '+r.name)+'</option>').join('');
- return '<section class="awb-panel"><h2>Cooking Rules & Recipes</h2>'+
- '<p class="awb-muted">World-wide Cooking On switch is in General. Disabling Cooking hides its tab, retaining all recipes and knowledge.</p>'+
- '<p>Common DC 10 · Rare DC 15 · Exotic DC 20. Preparation 30min / 2h / 8h, eating 1min / 10min / 1h.</p>'+
- '<label class="awb-field"><span>Facility capacity (planned portions)</span><input type="number" data-cooking-capacity min="1" max="1000" value="'+escape(config.capacity??10)+'"></label>'+
- '<label class="awb-field"><span>Food Supply mapping (JSON: Item UUID or name → Food units per Item)</span><textarea data-cooking-food rows="5">'+escape(JSON.stringify(config.foodSources||{},null,2))+'</textarea></label>'+
- '<button type="button" data-action="gm-cooking-save-config" class="awb-primary">Save Cooking Rules & Food Sources</button>'+
- '<h3>Cooking Recipe Builder · first pass</h3><p class="awb-muted">Select a recipe and edit its reagent JSON and benefits. Reagent keys: common/rare/exotic_curative/poisonous/reactive. The GM determines automation suitability.</p>'+
- '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+recipeOpts+'</select></label>'+
- (selected?field('name',selected.name)+field('culture',selected.culture)+
- '<div class="awb-choice-grid"><label>Tier <select data-cooking-field="tier">'+['common','rare','exotic'].map(t=>'<option value="'+t+'" '+(selected.tier===t?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
- '<label>Portions <input type="number" data-cooking-field="portions" min="1" max="100" value="'+selected.portions+'"></label>'+
- '<label>Food units <input type="number" data-cooking-field="foodUnits" min="0" max="100" value="'+selected.foodUnits+'"></label></div>'+
- '<label class="awb-field"><span>Reagents (JSON)</span><textarea data-cooking-field="cost" rows="4">'+escape(JSON.stringify(selected.cost,null,2))+'</textarea></label>'+
- '<label class="awb-field"><span>Effect wording</span><textarea data-cooking-field="effects" rows="3">'+escape(selected.effects)+'</textarea></label>'+
- '<label><input type="checkbox" data-cooking-field="enabled" '+(selected.enabled?'checked':'')+'> Enabled</label> '+
- '<label><input type="checkbox" data-cooking-field="public" '+(selected.public?'checked':'')+'> Public starting recipe</label>'+
- '<div class="awb-bottom"><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">Save Recipe</button></div>':'No recipes loaded.')+
- '<h3>Actor Recipe Knowledge</h3>'+
- '<label class="awb-field"><span>Actor</span><select data-cooking-actor>'+actorOpts+'</select></label>'+
- '<label class="awb-field"><span>Recipe</span><select data-cooking-learn-id>'+known.filter(r=>!r.public).map(r=>'<option value="'+escape(r.id)+'">'+escape(r.name)+' · '+escape(r.culture)+'</option>').join('')+'</select></label>'+
- '<button type="button" data-action="gm-cooking-grant">Teach Recipe</button> <button type="button" data-action="gm-cooking-revoke">Revoke Recipe</button> <button type="button" data-action="gm-cooking-make-book">Create Recipe Item</button>'+
+ const folders=game.folders?.contents?.filter(f=>f.type==='Item')||[];
+ const folderSelect=(key,label)=>'<label class="awb-field"><span>'+label+'</span><select data-cooking-folder="'+key+'">'+
+  '<option value="">Choose an Item folder</option>'+folders.map(folder=>'<option value="'+escape(folder.id)+'" '+(cfg[key]===folder.id?'selected':'')+'>'+escape(folder.name)+'</option>').join('')+'</select></label>';
+ const base=foodSourceOptions().map(row=>'<div class="awb-mapping-card" data-item-uuid="'+escape(row.uuid)+'">'+
+  '<img class="awb-art" src="'+escape(row.img||'icons/consumables/food/bread-loaf-brown.webp')+'"><strong>'+escape(row.name)+'</strong>'+
+  '<label>Units / Item <input data-cooking-food-units="'+escape(row.uuid)+'" type="number" min=".01" step=".25" max="100" value="'+row.units+'"></label>'+
+  '<button type="button" data-action="gm-cooking-remove-food" data-cooking-uuid="'+escape(row.uuid)+'" title="Remove source"><i class="fas fa-trash"></i></button></div>').join('');
+ const options=catalog.map(r=>'<option value="'+escape(r.id)+'" '+(selected?.id===r.id?'selected':'')+'>'+escape(r.name)+' · '+escape(r.culture||'General')+'</option>').join('');
+ const buffCount=cookingBuffItems().length;
+ return '<section class="awb-panel awb-gm"><div class="awb-panel-heading"><h2>Cooking Rules & Sources</h2><span class="awb-tag">'+catalog.length+' recipes · '+buffCount+' buffs</span></div>'+
+ '<p class="awb-muted">Permission to view a mapped meal Item grants permission to cook it. Use standard World Item permissions; there are no actor learning flags.</p>'+
+ '<div class="awb-choice-grid">'+folderSelect('mealFolderId','Finished Meals World Item folder')+folderSelect('buffFolderId','Cooking Buffs World Item folder')+'</div>'+
+ '<label class="awb-field"><span>Cooking facility capacity (planned portions)</span><input data-cooking-capacity type="number" min="1" max="1000" value="'+(cfg.capacity??10)+'"></label>'+
+ '<button type="button" class="awb-primary" data-action="gm-cooking-save-config">Save folders and capacity</button>'+
+ '<h3>Base Food Sources</h3><p class="awb-muted">Drop a World Item or Item compendium entry (for example Rations). Copy provenance identifies it in actor inventories, independent of the actor Item ID. One unit cannot pay for both food and reagents.</p>'+
+ '<div class="awb-mapping-list">'+(base||'<p>No food sources mapped yet. Drag an Item below.</p>')+'</div>'+
+ '<div class="awb-recipe-drop" data-cooking-drop="food"><i class="fas fa-bread-slice"></i> Drop base Food Item here — World or compendium</div>'+
+ '<button type="button" data-action="gm-cooking-save-food">Save Food Supply values</button>'+
+ '<h3>Populate sample Item libraries</h3>'+
+ '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-defaults">Populate Default Food (universal)</button>'+
+ '<button type="button" data-action="gm-cooking-wraeclast">Import 54 Wraeclast Meals (optional)</button>'+
+ '<button type="button" data-action="gm-cooking-buffs">Populate Cooking Buffs</button></div>'+
+ '<p class="awb-muted">Universal defaults and Wraeclast samples are separate. Population only adds missing Items; it never resets your edited recipes. Editing a buff Item affects future experimental generation.</p>'+
+ '<div class="awb-recipe-drop" data-cooking-drop="buff"><i class="fas fa-wand-magic-sparkles"></i> Drop a custom Buff Item to copy into the Cooking Buff folder</div>'+
+ '<h3>Recipe output mapping and editor</h3>'+
+ '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+options+'</select></label>'+
+ (selected?'<div class="awb-recipe-editor"><h3>'+escape(selected.name)+'</h3>'+
+ '<div class="awb-recipe-drop awb-recipe-output" data-cooking-drop="meal" data-item-uuid="'+escape(selected.outputUuid||'')+'">'+
+ '<img class="awb-art awb-featured" src="'+escape(worldItemFromUuid(selected.outputUuid)?.img||'icons/consumables/food/bowl-stew-brown.webp')+'">'+
+ '<span>Output Item: '+escape(selected.outputUuid||'Unlinked — drag World Item or compendium Item here')+'</span></div>'+
+ '<label class="awb-field"><span>Recipe name</span><input data-cooking-edit="name" value="'+escape(selected.name)+'"></label>'+
+ '<div class="awb-choice-grid"><label>Tier <select data-cooking-field="tier">'+MEAL_TIERS.map(t=>'<option '+(t===selected.tier?'selected':'')+' value="'+t+'">'+t+'</option>').join('')+'</select></label>'+
+ '<label>Portions <input type="number" min="1" max="100" data-cooking-field="portions" value="'+selected.portions+'"></label>'+
+ '<label>Food Units <input type="number" min="1" max="100" data-cooking-field="foodUnits" value="'+(selected.foodUnits??selected.portions)+'"></label></div>'+
+ '<label class="awb-field"><span>Required reagents (JSON)</span><textarea rows="4" data-cooking-field="cost">'+escape(JSON.stringify(selected.cost,null,2))+'</textarea></label>'+
+ '<label class="awb-field"><span>Effects (fixed)</span><textarea rows="3" data-cooking-field="effects">'+escape(selected.effects)+'</textarea></label>'+
+ '<label><input type="checkbox" data-cooking-field="enabled" '+(selected.enabled!==false?'checked':'')+'> Enabled</label>'+
+ '<div class="awb-bottom"><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">Save Recipe</button></div></div>':'<p>No recipes populated yet. Start with Default Food.</p>')+
+ '<p class="awb-muted">Reference recipes and experimental meals use the same Buff pool. Inspect the sample validation results using the button below.</p>'+
+ '<button type="button" data-action="gm-cooking-validate">Validate sample recipe effects</button>'+
  '</section>';
 }
+
 export function cookingSetupInput(app,event){
- const el=event.target;
- if(el.matches?.('[data-cooking-edit-id]')){app.cookingEditId=el.value;void app.render();return true;}
+ if(event.target.matches?.('[data-cooking-edit-id]')){app.cookingEditId=event.target.value;void app.render();return true;}
  return false;
 }
-export async function cookingSetupAction(app,action){
+export async function cookingSetupDrop(app,event){
+ const zone=event.target.closest?.('[data-cooking-drop]');
+ if(!zone||!game.user.isGM)return false;
+ event.preventDefault();
+ const raw=event.dataTransfer?.getData('text/plain')||'';
+ const drag=JSON.parse(raw||'{}');
+ const uuid=drag.uuid||(drag.type==='Item'&&drag.id?'Item.'+drag.id:null);
+ const doc=uuid?await documentFromUuid(uuid):null;
+ if(!doc)throw Error('Drop a World Item or Item compendium entry.');
+ const type=zone.dataset.cookingDrop;
+ if(type==='food')await addFoodSource(doc.uuid,1);
+ else if(type==='meal'){
+  if(!app.cookingEditId)throw Error('Select a recipe before mapping an output Item.');
+  await linkMealOutput(app.cookingEditId,doc.uuid);
+ }else if(type==='buff'){
+  const folderId=cookingConfig().buffFolderId;
+  if(!folderId)throw Error('Select a Cooking Buff folder first.');
+  const source=doc.toObject();delete source._id;source.folder=folderId;
+  source.flags??={};source.flags[MID]??={};
+  source.flags[MID].cookingBuff??={id:'buff-custom-'+foundry.utils.randomID(14),name:doc.name,description:doc.system?.description?.value||doc.name,
+   rarities:MEAL_TIERS,affinities:['curative','reactive','poisonous'],power:1,weight:1};
+  await Item.create(source);
+ }else throw Error('Unknown Cooking drop target.');
+ await app.render();
+ return true;
+}
+export async function cookingSetupAction(app,action,target){
  if(!game.user.isGM)throw Error('GM only.');
  const root=app.element;
  if(action==='gm-cooking-save-config'){
-  const capacity=Number(root.querySelector('[data-cooking-capacity]')?.value),sources=JSON.parse(root.querySelector('[data-cooking-food]')?.value||'{}');
-  if(!Number.isSafeInteger(capacity)||capacity<1||capacity>1000||!sources||Array.isArray(sources)||typeof sources!=='object')throw Error('Invalid cooking capacity or food source JSON.');
-  for(const value of Object.values(sources))if(!Number.isFinite(Number(value))||Number(value)<=0)throw Error('Food units must be positive.');
-  await game.settings.set(MID,'cookingConfig',{capacity,foodSources:sources});return;
+  const cfg=cookingSettings(),capacity=Number(root.querySelector('[data-cooking-capacity]')?.value);
+  if(!Number.isSafeInteger(capacity)||capacity<1||capacity>1000)throw Error('Invalid cooking facility capacity.');
+  const folderVals=Object.fromEntries([...root.querySelectorAll('[data-cooking-folder]')].map(el=>[el.dataset.cookingFolder,el.value]));
+  for(const [key,id] of Object.entries(folderVals))if(id&&(!game.folders?.get(id)||game.folders.get(id).type!=='Item'))throw Error('Select an Item folder.');
+  await game.settings.set(MID,'cookingConfig',{...cfg,capacity,...folderVals});return;
+ }
+ if(action==='gm-cooking-save-food'){
+  const list=foodSourceOptions().map(row=>{
+   const el=[...root.querySelectorAll('[data-cooking-food-units]')].find(x=>x.dataset.cookingFoodUnits===row.uuid);
+   const units=Number(el?.value??row.units);
+   if(!Number.isFinite(units)||units<=0||units>100)throw Error('Food units must be positive.');
+   return {...row,units};
+  });
+  await game.settings.set(MID,'cookingConfig',{...cookingSettings(),foodSources:list});return;
+ }
+ if(action==='gm-cooking-remove-food')return removeFoodSource(target.dataset.cookingUuid);
+ if(action==='gm-cooking-defaults')return 'Added '+await populateMeals('default')+' universal recipes.';
+ if(action==='gm-cooking-wraeclast')return 'Added '+await populateMeals('wraeclast')+' cultural recipes.';
+ if(action==='gm-cooking-buffs')return 'Added '+await populateBuffs()+' Buff Items.';
+ if(action==='gm-cooking-validate'){
+  const buffs=cookingBuffItems(),recipes=cookingCatalog().filter(r=>r.id?.startsWith('cook-')&&!r.generated);
+  const problems=validateBuffCatalog(recipes,buffs);
+  if(problems.length)throw Error(problems.length+' samples cannot be generated. First: '+problems[0].name+' ('+problems[0].missing.join(', ')+').');
+  return recipes.length+' sample recipes pass the procedural generation eligibility and power-budget checks.';
  }
  if(action==='gm-cooking-save-recipe'){
-  const current=cookingCatalog().find(r=>r.id===app.cookingEditId);if(!current)throw Error('Select recipe.');
+  const current=cookingCatalog().find(r=>r.id===app.cookingEditId);
+  if(!current)throw Error('Select recipe.');
   const fields=Object.fromEntries([...root.querySelectorAll('[data-cooking-field]')].map(el=>[el.dataset.cookingField,el.type==='checkbox'?el.checked:el.value]));
   const cost=JSON.parse(fields.cost||'{}');
-  if(!cost||Array.isArray(cost)||typeof cost!=='object')throw Error('Invalid reagent JSON.');
-  for(const [k,q] of Object.entries(cost))if(!/^(common|rare|exotic)_(curative|reactive|poisonous)$/.test(k)||!Number.isSafeInteger(Number(q))||Number(q)<1||Number(q)>1000)throw Error('Invalid reagent '+k);
-  const tier=fields.tier,portions=Number(fields.portions),foodUnits=Number(fields.foodUnits);
-  if(!TIER_DC[tier]||!Number.isSafeInteger(portions)||portions<1||!Number.isSafeInteger(foodUnits)||foodUnits<0)throw Error('Invalid tier or portions.');
-  const revised={...current,tier,portions,foodUnits,cost,effects:fields.effects,enabled:fields.enabled,public:fields.public,
-     name:root.querySelector('[data-cooking-edit="name"]')?.value.trim()||current.name,culture:root.querySelector('[data-cooking-edit="culture"]')?.value.trim()||current.culture};
-  await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(r=>r.id===current.id?revised:r));return;
- }
- if(action==='gm-cooking-make-book'){
-  const recipeId=root.querySelector('[data-cooking-learn-id]')?.value,r=cookingCatalog().find(x=>x.id===recipeId);
-  if(!r)throw Error('Select recipe.');
-  await Item.create({name:'Recipe: '+r.name,type:'loot',img:'icons/sundries/books/book-red-exclamation.webp',system:{quantity:1,description:{value:'<p>A written recipe for '+escape(r.name)+'. Use Learn Recipe in the Cooking tab.</p>'}},flags:{[MID]:{cookingRecipeId:recipeId}}});
-  return;
- }
- if(['gm-cooking-grant','gm-cooking-revoke'].includes(action)){
-  const actor=game.actors.get(root.querySelector('[data-cooking-actor]')?.value),id=root.querySelector('[data-cooking-learn-id]')?.value;
-  if(!actor||!id)throw Error('Select actor and a nonpublic recipe.');
-  await cookingLearn(actor,id,action==='gm-cooking-grant');return;
+  reagentPrice(cost);const portions=Number(fields.portions),foodUnits=Number(fields.foodUnits);
+  if(!MEAL_TIERS.includes(fields.tier)||!Number.isSafeInteger(portions)||portions<1||!Number.isSafeInteger(foodUnits)||foodUnits<1)throw Error('Invalid recipe values.');
+  const updated={...current,name:root.querySelector('[data-cooking-edit="name"]')?.value.trim()||current.name,
+   tier:fields.tier,portions,foodUnits,cost,effects:String(fields.effects||'').slice(0,5000),enabled:fields.enabled};
+  await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(x=>x.id===current.id?updated:x));return;
  }
 }
