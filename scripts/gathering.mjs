@@ -11,7 +11,7 @@ export function linkBiomeRegistry(scanned=[],registry={},overrides={}){
  return scanned.map(herb=>{
   const original=byName.get(herbNameKey(herb.name))||null;
   const override=overrides?.[herb.sourceUuid]||{};
-  const biomes=Array.isArray(override.biomes)?override.biomes:
+  const biomes=herb.materialType==='cooking'?[]:Array.isArray(override.biomes)?override.biomes:
     original?.biomes||herb.biomes||[];
   const clean=[...new Set(biomes.filter(x=>BIOMES.includes(x)))];
   return {...herb,biomes:clean,
@@ -23,7 +23,7 @@ export function linkBiomeRegistry(scanned=[],registry={},overrides={}){
  });
 }
 export function biomeCoverage(herbs,biome){
- const entries=herbs.filter(h=>h.biomes?.includes(biome));
+ const entries=herbs.filter(h=>h.materialType!=='cooking'&&h.biomes?.includes(biome));
  const covered=new Set(entries.flatMap(h=>h.reagents||[]));
  return {biome,count:entries.length,available:REAGENTS.filter(k=>covered.has(k)),
   missing:REAGENTS.filter(k=>!covered.has(k)),byTier:Object.fromEntries(['common','rare','exotic'].map(t=>[t,entries.filter(h=>h.rarity===t).length]))};
@@ -33,7 +33,7 @@ export function biomeCoverage(herbs,biome){
  * remaining shares are renormalized to sum 100%. */
 export function biomeTable(herbs,biome,tierWeights=TIER_WEIGHTS){
  if(!BIOMES.includes(biome))throw Error('Unknown herb-gathering biome: '+biome);
- const candidates=herbs.filter(h=>h.biomes?.includes(biome)&&
+ const candidates=herbs.filter(h=>h.materialType!=='cooking'&&h.biomes?.includes(biome)&&
   ['common','rare','exotic'].includes(h.rarity)&&h.sourceUuid&&h.gatherWeight!==0);
  const tiers=['common','rare','exotic'],totalTier=tiers.reduce((n,t)=>n+
   (candidates.some(h=>h.rarity===t)?Math.max(0,Number(tierWeights?.[t]??0)):0),0);
@@ -57,7 +57,7 @@ export const DISCOVERY_TIERS=Object.freeze(['common','rare','exotic']);
 export function discoveryTable(herbs,biome,tier){
  if(!BIOMES.includes(biome))throw Error('Unknown gathering biome.');
  if(!DISCOVERY_TIERS.includes(tier))throw Error('Unknown herb rarity.');
- const group=herbs.filter(h=>h?.sourceUuid&&h.biomes?.includes(biome)&&
+ const group=herbs.filter(h=>h?.sourceUuid&&h.materialType!=='cooking'&&h.biomes?.includes(biome)&&
   h.rarity===tier&&Number(h.gatherWeight??1)>0)
   .sort((a,b)=>a.name.localeCompare(b.name));
  const sum=group.reduce((n,h)=>n+Math.max(0,Number(h.gatherWeight??1)),0);
