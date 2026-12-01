@@ -448,6 +448,9 @@ export async function cookingSetupAction(app,action,target){
   if(!MEAL_TIERS.includes(fields.tier)||!Number.isSafeInteger(portions)||portions<1||!Number.isSafeInteger(foodUnits)||foodUnits<1)throw Error('Invalid recipe values.');
   const updated={...current,name:root.querySelector('[data-cooking-edit="name"]')?.value.trim()||current.name,
    tier:fields.tier,portions,foodUnits,cost,effects:String(fields.effects||'').slice(0,5000),enabled:fields.enabled};
-  await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(x=>x.id===current.id?updated:x));return;
+  await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(x=>x.id===current.id?updated:x));
+  const source=worldItemFromUuid(current.outputUuid);
+  if(source)await source.update({name:updated.name,['flags.'+MID+'.cookingRecipe']:{...updated,outputUuid:undefined}});
+  return;
  }
 }
