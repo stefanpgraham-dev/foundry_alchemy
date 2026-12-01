@@ -1,3 +1,13 @@
+## v0.11.0 — Cooking ingredients: separate source directory and expanded cultural catalogue
+
+- **Separate Cooking Ingredients source:** GM Setup → Directories now has a dedicated **Pick Cooking Ingredients folder** and **Choose Cooking Ingredient compendiums**. These are distinct from Gatherable Herbs and Creature Materials. Cooking ingredients still use the *existing* Prepare Reagents workflow, mapped to the nine shared Curative / Poisonous / Reactive reagent Items; the Cooking tab itself consumes only prepared reagents and mapped Base Food.
+- **Safe migration:** GM Setup → Cooking Rules & Sources → **Import Wraeclast Cooking Ingredients** now migrates previous module-imported culinary Items from the Herb folder to the Cooking folder **by their exact `culinaryIngredientId` flag**. It retains Item IDs, permissions and settings and does not move ordinary herbs by name. It automatically creates a Cooking folder when none is selected, saves the source directory and refreshes the shared raw-material mappings. The import reports created, moved and skipped counts. The general ingredient import performs the same migration. **Re-run one of these import buttons once after upgrading** to relocate previously imported Items.
+- **Gathering isolation:** Cooking source Items are explicitly marked `materialType: "cooking"` in the shared raw-material catalogue and excluded from biome coverage, gathering distributions, discovery tables and herb-specific searches, even if erroneously assigned a biome. A Cooking source folder cannot be the same folder as Gatherable Herbs.
+- **Expanded ingredients:** Wraeclast cultural cooking raw materials increased **37 → 64 distinct Item concepts**, adding 27 optional proposed culinary materials across all nine cultural traditions. New proposals are labelled as such in `data/cooking-ingredients.json`; the original 37 come from the draft Notion list. Reimporting adds only missing material Items without replacing customised originals. Compendium sources may be selected instead of, or alongside, World Item folders.
+- **No separate reagents:** Culinary raw materials remain fully compatible with existing reagent preparation and shared nine Item templates. Ingredients do not enter Gathering roll tables just because they are recognised by the preparation inventory.
+
+---
+
 ## v0.10.0 — Shared Cooking reagents, imports and recipe presentation
 
 - **Shared reagents only:** Cooking uses exactly the same nine mapped prepared Curative, Poisonous and Reactive Item categories as Potions and Drinks. Herbs, creature tissue and raw culinary ingredients cannot be committed directly to a meal. Prepare eligible raw ingredients into reagents using the existing Alchemy workflow before cooking.
