@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
 import {mealRarity,mealDescription} from '../scripts/cooking-sources.mjs';
+import {biomeTable,discoveryTable,linkBiomeRegistry} from '../scripts/gathering.mjs';
 
 const data=JSON.parse(readFileSync(new URL('../data/cooking-recipes.json',import.meta.url),'utf8'));
 const buffData=JSON.parse(readFileSync(new URL('../data/cooking-buffs.json',import.meta.url),'utf8'));
@@ -67,8 +68,17 @@ const result=rollBuffs(buffData.buffs,'rare',{common_curative:3,common_reactive:
 assert.ok(result.buffs.length>0);
 assert.throws(()=>rollBuffs([], 'rare',{common_curative:1}),/No legal/);
 const culinary=JSON.parse(readFileSync(new URL('../data/cooking-ingredients.json',import.meta.url),'utf8'));
-assert.equal(culinary.ingredients.length,37,'37 deduplicated cultural raw ingredients available for standard preparation');
+assert.equal(culinary.ingredients.length,64,'64 unique cultural raw ingredients available for standard reagent preparation');
 assert.ok(culinary.ingredients.every(i=>i.reagents.every(k=>/^(common|rare|exotic)_(curative|poisonous|reactive)$/.test(k))));
+assert.equal(new Set(culinary.ingredients.map(i=>i.id)).size,64,'Stable distinct raw ingredient IDs');
+assert.equal(culinary.ingredients.filter(x=>x.origin?.startsWith('additional')).length,27,'27 supplementary culinary concepts');
+const biomes=[{id:'culinary',name:'Rare Cavecap',sourceUuid:'Item.culinary',materialType:'cooking',biomes:['Forest'],rarity:'rare',reagents:['rare_reactive'],gatherWeight:1},
+ {id:'herb',name:'Forest Herb',sourceUuid:'Item.herb',biomes:['Forest'],rarity:'common',reagents:['common_curative'],gatherWeight:1}];
+const enriched=linkBiomeRegistry(biomes,{herbs:[]});
+assert.deepEqual(enriched[0].biomes,[],'Cooking ingredients cannot inherit gatherable biomes');
+assert.equal(biomeTable(biomes,'Forest').length,1,'Cooking ingredients do not affect gather weights even when misconfigured');
+assert.equal(discoveryTable(biomes,'Forest','rare').length,0,'Cooking ingredients never enter herb discovery tables');
+
 const raw=item('raw','Blazing Star',8,400,'Item.blazing');
 const rawMapped={...mappings,herbs:{herb1:'Item.blazing'},herbNames:{herb1:'Blazing Star'}};
 const herbEntry=[{id:'herb1',name:'Blazing Star',reagents:['exotic_curative'],rarity:'exotic'}];
