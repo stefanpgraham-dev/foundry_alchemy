@@ -47,29 +47,43 @@ export function eligibleBuffs(buffItems,tier,cost){
  if(!MEAL_TIERS.includes(tier))throw Error('Invalid meal tier.');
  return buffItems.map(normalizeBuff).filter(Boolean).filter(b=>fits(b,tier,cost));
 }
+export function conflictKey(buff){
+ const name=String(buff.name||'').toLowerCase();
+ if(/temporary hp/.test(name))return 'temporary-hp';
+ if(/maximum.*hp|current hp/.test(name))return 'maximum-hp';
+ if(/regain.*hp/.test(name))return 'healing';
+ if(/darkvision/.test(name))return 'darkvision';
+ if(/tremorsense/.test(name))return 'tremorsense';
+ if(/damage.*hit/.test(name))return 'offence';
+ return '';
+}
+export function compatibleBuffs(buffA,buffB){
+ return !(buffA.incompatible?.includes(buffB.id)||buffB.incompatible?.includes(buffA.id))&&
+   !(conflictKey(buffA)&&conflictKey(buffA)===conflictKey(buffB));
+}
 export function sampleLegal(recipe,buffs){
  const clauses=recipe.effects.split(';').map(normalizeText).filter(Boolean);
  const eligible=eligibleBuffs(buffs,recipe.tier,recipe.cost);
  const matched=clauses.map(t=>eligible.find(b=>b.name===t));
  const budget=reagentPrice(recipe.cost)/15;
  const power=matched.reduce((s,b)=>s+(b?.power||0),0);
- return {legal:matched.every(Boolean)&&power<=budget+1e-8&&clauses.length<=MAX_EFFECTS[recipe.tier],
+ const compatible=matched.every((b,i)=>b&&matched.slice(0,i).every(other=>compatibleBuffs(b,other)));
+ return {legal:matched.every(Boolean)&&compatible&&power<=budget+1e-8&&clauses.length<=MAX_EFFECTS[recipe.tier],
   missing:clauses.filter((_,i)=>!matched[i]),power,budget,count:clauses.length};
 }
 export function rollBuffs(buffItems,tier,cost,random=Math.random){
  const pool=eligibleBuffs(buffItems,tier,cost);
  let budget=reagentPrice(cost)/15;
  const selected=[],max=MAX_EFFECTS[tier],desired=Object.keys(cost).length===0?1:max;
- const usedTypes=new Set();
  for(let attempt=0;attempt<desired;attempt++){
   const choices=pool.filter(b=>b.power<=budget+1e-8&&!selected.some(s=>s.id===b.id)
     &&!selected.some(s=>s.incompatible.includes(b.id)||b.incompatible.includes(s.id))
-    &&!(usedTypes.has(b.type)&&['temp-hp','maximum-hp','healing','senses','offence'].includes(b.type)));
+    );
   if(!choices.length)break;
   const total=choices.reduce((s,x)=>s+x.weight,0);
   let roll=random()*total;
   const chosen=choices.find(b=>(roll-=b.weight)<0)||choices.at(-1);
-  selected.push(chosen);usedTypes.add(chosen.type);budget-=chosen.power;
+  selected.push(chosen);budget-=chosen.power;
  }
  if(!selected.length)throw Error('No legal buffs for the selected materials. Change the reagent mix.');
  if(tier==='common'&&Object.keys(cost).length===0&&(!selected.every(b=>/temporary hp/i.test(b.name))||selected.length>1))
