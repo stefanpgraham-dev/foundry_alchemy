@@ -1,0 +1,491 @@
+{
+  "schema": 1,
+  "source": "Notion 05 Cultural Ingredients & Sources, provisional catalog 2026-12-01",
+  "note": "Raw materials; prepare to the standard nine Alchemy reagents before cooking.",
+  "ingredients": [
+    {
+      "id": "cook-raw-fermented-olive-brine",
+      "name": "Fermented Olive Brine",
+      "cultures": [
+        "Azmeri — Imperial",
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Azmeri — Imperial. Highly cultivated grains and legumes, sauces, game and court banquets. Proposed imperial culinary embellishment; separate from Oriathen temperance."
+    },
+    {
+      "id": "cook-raw-lovage",
+      "name": "Lovage",
+      "cultures": [
+        "Azmeri — Imperial"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Azmeri — Imperial. Highly cultivated grains and legumes, sauces, game and court banquets. Proposed imperial culinary embellishment; separate from Oriathen temperance."
+    },
+    {
+      "id": "cook-raw-fish-sauce",
+      "name": "Fish Sauce",
+      "cultures": [
+        "Azmeri — Imperial"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Azmeri — Imperial. Highly cultivated grains and legumes, sauces, game and court banquets. Proposed imperial culinary embellishment; separate from Oriathen temperance."
+    },
+    {
+      "id": "cook-raw-golden-fig",
+      "name": "Golden Fig",
+      "cultures": [
+        "Azmeri — Imperial"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Azmeri — Imperial. Highly cultivated grains and legumes, sauces, game and court banquets. Proposed imperial culinary embellishment; separate from Oriathen temperance."
+    },
+    {
+      "id": "cook-raw-nettle",
+      "name": "Nettle",
+      "cultures": [
+        "Azmeri Remnant — Woodland"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Azmeri Remnant — Woodland. Wild venison, forest roots, berries, foraged mushrooms, herbal cooking."
+    },
+    {
+      "id": "cook-raw-briar-root",
+      "name": "Briar Root",
+      "cultures": [
+        "Azmeri Remnant — Woodland"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Azmeri Remnant — Woodland. Wild venison, forest roots, berries, foraged mushrooms, herbal cooking."
+    },
+    {
+      "id": "cook-raw-pepperleaf",
+      "name": "Pepperleaf",
+      "cultures": [
+        "Azmeri Remnant — Woodland",
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Azmeri Remnant — Woodland. Wild venison, forest roots, berries, foraged mushrooms, herbal cooking."
+    },
+    {
+      "id": "cook-raw-mooncap",
+      "name": "Mooncap",
+      "cultures": [
+        "Azmeri Remnant — Woodland"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Azmeri Remnant — Woodland. Wild venison, forest roots, berries, foraged mushrooms, herbal cooking."
+    },
+    {
+      "id": "cook-raw-heather",
+      "name": "Heather",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Ezomyte — Celtic / Scottish. Oats, barley, smoky venison, fish, hardy highland produce, clan shared meals."
+    },
+    {
+      "id": "cook-raw-bog-myrtle",
+      "name": "Bog Myrtle",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Ezomyte — Celtic / Scottish. Oats, barley, smoky venison, fish, hardy highland produce, clan shared meals."
+    },
+    {
+      "id": "cook-raw-barley-malt",
+      "name": "Barley Malt",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Ezomyte — Celtic / Scottish. Oats, barley, smoky venison, fish, hardy highland produce, clan shared meals."
+    },
+    {
+      "id": "cook-raw-heather-honey",
+      "name": "Heather Honey",
+      "cultures": [
+        "Ezomyte — Celtic / Scottish"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Ezomyte — Celtic / Scottish. Oats, barley, smoky venison, fish, hardy highland produce, clan shared meals."
+    },
+    {
+      "id": "cook-raw-olives",
+      "name": "Olives",
+      "cultures": [
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Kalguur — Greek. Fish, olives, grains, cheese, honey, figs; precise recorded methods."
+    },
+    {
+      "id": "cook-raw-thyme",
+      "name": "Thyme",
+      "cultures": [
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Kalguur — Greek. Fish, olives, grains, cheese, honey, figs; precise recorded methods."
+    },
+    {
+      "id": "cook-raw-flower-honey",
+      "name": "Flower Honey",
+      "cultures": [
+        "Kalguur — Greek"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Kalguur — Greek. Fish, olives, grains, cheese, honey, figs; precise recorded methods."
+    },
+    {
+      "id": "cook-raw-seaweed",
+      "name": "Seaweed",
+      "cultures": [
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Karui — Oceanic. Fish, shellfish, roots, earth-oven/stone preparation, seaweed."
+    },
+    {
+      "id": "cook-raw-fermented-seaweed",
+      "name": "Fermented Seaweed",
+      "cultures": [
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Karui — Oceanic. Fish, shellfish, roots, earth-oven/stone preparation, seaweed."
+    },
+    {
+      "id": "cook-raw-fermented-seaweed-culture",
+      "name": "Fermented Seaweed Culture",
+      "cultures": [
+        "Karui — Oceanic"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Karui — Oceanic. Fish, shellfish, roots, earth-oven/stone preparation, seaweed."
+    },
+    {
+      "id": "cook-raw-date-syrup",
+      "name": "Date Syrup",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-cumin",
+      "name": "Cumin",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-yoghurt-culture",
+      "name": "Yoghurt Culture",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-saffron",
+      "name": "Saffron",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-hot-pepper",
+      "name": "Hot Pepper",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "rare_poisonous"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-fermented-salt",
+      "name": "Fermented Salt",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-golden-saffron",
+      "name": "Golden Saffron",
+      "cultures": [
+        "Maraketh — Desert"
+      ],
+      "reagents": [
+        "exotic_poisonous",
+        "exotic_reactive"
+      ],
+      "rarity": "exotic",
+      "value": 400,
+      "description": "A regional culinary ingredient associated with Maraketh — Desert. Flatbreads, dates, yoghurt, spiced game/rhoa, saffron and dry caravan provisions."
+    },
+    {
+      "id": "cook-raw-barley-tonic",
+      "name": "Barley Tonic",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Oriathen — Temperance. Plain breads, grains, simple seafood and boiled greens. Restrained spices are socially virtuous, even for expensive banquets."
+    },
+    {
+      "id": "cook-raw-sage",
+      "name": "Sage",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Oriathen — Temperance. Plain breads, grains, simple seafood and boiled greens. Restrained spices are socially virtuous, even for expensive banquets."
+    },
+    {
+      "id": "cook-raw-yeast-culture",
+      "name": "Yeast Culture",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Oriathen — Temperance. Plain breads, grains, simple seafood and boiled greens. Restrained spices are socially virtuous, even for expensive banquets."
+    },
+    {
+      "id": "cook-raw-white-honey",
+      "name": "White Honey",
+      "cultures": [
+        "Oriathen — Temperance"
+      ],
+      "reagents": [
+        "rare_curative"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Oriathen — Temperance. Plain breads, grains, simple seafood and boiled greens. Restrained spices are socially virtuous, even for expensive banquets."
+    },
+    {
+      "id": "cook-raw-cavecap",
+      "name": "Cavecap",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Stygian — Subterranean. Underground cultivated fungi, cave fish, fermented cultures, roots, mineral-oven cooking."
+    },
+    {
+      "id": "cook-raw-fermentation-culture",
+      "name": "Fermentation Culture",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Stygian — Subterranean. Underground cultivated fungi, cave fish, fermented cultures, roots, mineral-oven cooking."
+    },
+    {
+      "id": "cook-raw-bitter-fungus",
+      "name": "Bitter Fungus",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Stygian — Subterranean. Underground cultivated fungi, cave fish, fermented cultures, roots, mineral-oven cooking."
+    },
+    {
+      "id": "cook-raw-glowcap",
+      "name": "Glowcap",
+      "cultures": [
+        "Stygian — Subterranean"
+      ],
+      "reagents": [
+        "rare_reactive"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Stygian — Subterranean. Underground cultivated fungi, cave fish, fermented cultures, roots, mineral-oven cooking."
+    },
+    {
+      "id": "cook-raw-wild-root",
+      "name": "Wild Root",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "common_curative"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Wraeclast — Survival. Rations, scavenged roots, local fish, wild game, makeshift camp food; regional not ethnic."
+    },
+    {
+      "id": "cook-raw-bitterleaf",
+      "name": "Bitterleaf",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "common_poisonous"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Wraeclast — Survival. Rations, scavenged roots, local fish, wild game, makeshift camp food; regional not ethnic."
+    },
+    {
+      "id": "cook-raw-ashcap",
+      "name": "Ashcap",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "common_reactive"
+      ],
+      "rarity": "common",
+      "value": 15,
+      "description": "A regional culinary ingredient associated with Wraeclast — Survival. Rations, scavenged roots, local fish, wild game, makeshift camp food; regional not ethnic."
+    },
+    {
+      "id": "cook-raw-bloodberry",
+      "name": "Bloodberry",
+      "cultures": [
+        "Wraeclast — Survival"
+      ],
+      "reagents": [
+        "rare_poisonous"
+      ],
+      "rarity": "rare",
+      "value": 125,
+      "description": "A regional culinary ingredient associated with Wraeclast — Survival. Rations, scavenged roots, local fish, wild game, makeshift camp food; regional not ethnic."
+    }
+  ]
+}
