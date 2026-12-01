@@ -7,6 +7,7 @@ import {brewToolLabel,brewToolSummary} from './recipe-tools.mjs';
 import {rulesEditorInput} from './rules-ui.mjs';
 import {gatherView,gatherInput,gatherAction} from './gathering-ui.mjs';
 import {drinkView,drinkInput,drinkAction,drinkDoseAction} from './drink-brewing.mjs';
+import {cookingView,cookingInput,cookingAction} from './cooking.mjs';
 import {harvestView,creatureInput,creatureAction,creatureDrop} from './creature-ui.mjs';
 import {recipeDC,recipeHours} from './recipes.mjs';
 import {templateImage,hydrateTemplateImages,FALLBACK_ITEM_IMAGE} from './item-images.mjs';
@@ -145,6 +146,8 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const gatherOn=this.services.gatheringEnabled?.()!==false;
      const harvestOn=this.services.creatureEnabled?.()!==false;
      const drinkOn=this.services.brewingEnabled?.()!==false;
+     const cookingOn=this.services.cookingEnabled?.()===true;
+     if(!cookingOn&&this.tab==='cooking')this.tab='brew';
      if(!drinkOn&&this.tab==='drinks')this.tab='brew';
     if(!gatherOn&&this.tab==='gather')this.tab='brew';
      if(!harvestOn&&this.tab==='creature')this.tab='brew';
@@ -152,6 +155,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     if(gatherOn)tabs.push(['gather','fa-seedling','Gather Herbs']);
      if(harvestOn&&game.user.isGM)tabs.push(['creature','fa-drumstick-bite','Harvest Creatures']);
      if(drinkOn)tabs.push(['drinks','fa-beer-mug-empty','Brew Drinks']);
+     if(cookingOn)tabs.push(['cooking','fa-utensils','Cook Meals']);
     // GM Setup is accessed from the ApplicationV2 title-bar controls.
     return `<div class="awb-shell">
       <header class="awb-hero">
@@ -160,7 +164,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
       </header>
       <nav class="awb-tabs" aria-label="Alchemy sections">${(this.tab==='gm'?[]:tabs).map(([id,fa,text])=>`<button type="button" data-tab="${id}" class="${this.tab===id?'active':''}" aria-current="${this.tab===id?'page':'false'}"><i class="fas ${fa}" aria-hidden="true"></i> ${esc(text)}</button>`).join('')}</nav>
       ${this.notice?message(this.notice.text,this.notice.kind):''}
-      <main class="awb-main">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='creature'?harvestView(this):this.tab==='drinks'?drinkView(this):this._gm()}</main>
+      <main class="awb-main">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='creature'?harvestView(this):this.tab==='drinks'?drinkView(this):this.tab==='cooking'?cookingView(this):this._gm()}</main>
     </div>`;
   }
   _toolOptions(qualification){
@@ -267,6 +271,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const el=event.target;
     if(el.matches?.('[data-search="recipes"]')){this.search=el.value;this._filterInput(el,'recipes');}
     if(drinkInput(this,event))return;
+     if(cookingInput(this,event))return;
      if(gatherInput(this,event))return;
      if(creatureInput(this,event)){
        if(el.matches?.('[data-creature-type],[data-creature-size],[data-creature-cr]'))void this.render();
@@ -302,6 +307,15 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
       this.selectedIds=[...this.element.querySelectorAll('[data-stack]:checked')].map(x=>x.dataset.stack);void this.render();
     }
   }
+  async _change(event){
+    const el=event.target;
+    if(el.matches?.('[data-gathering-enabled]')&&game.user?.isGM)await this.services.setGatheringEnabled(el.checked);
+    else if(el.matches?.('[data-drink-brewing-enabled]')&&game.user?.isGM)await this.services.setDrinkBrewingEnabled(el.checked);
+    else if(el.matches?.('[data-creature-harvest-enabled]')&&game.user?.isGM)await this.services.setCreatureEnabled(el.checked);
+    else if(el.matches?.('[data-cooking-enabled]')&&game.user?.isGM)await game.settings.set('alchemy-workbench','cookingEnabled',el.checked);
+    else {this._input(event);return;}
+    await this.render();
+  }
   async _click(event){
     const target=event.target.closest?.('[data-tab],[data-recipe],[data-herb],[data-herb-key],[data-refine],[data-refine-tier],[data-gm-kind],[data-gather-pick],[data-rule-toggle],[data-action]');
     if(!target||this.busy)return;
@@ -321,6 +335,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
       if(target.dataset.tab==='gather'&&this.services.gatheringEnabled?.()===false)return;
        if(target.dataset.tab==='creature'&&(!game.user.isGM||this.services.creatureEnabled?.()===false))return;
        if(target.dataset.tab==='drinks'&&this.services.brewingEnabled?.()===false)return;
+       if(target.dataset.tab==='cooking'&&this.services.cookingEnabled?.()!==true)return;
       this.tab=target.dataset.tab;this._previousTab=this.tab;this.notice=null;await this.render();return;
     }
     if(target.dataset.recipe){this.recipeId=target.dataset.recipe;this.batch=1;this.selectedIds=null;await this.render();return;}
@@ -342,6 +357,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
        else if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
        else if(action==='drink-brew')await drinkAction(this);
        else if(action==='drink-dose')await drinkDoseAction(this,target.dataset.drinkItem);
+       else if(action==='cooking-cook'||action==='cooking-eat')await cookingAction(this,action,target);
       else if(action==='brew')await this._doBrew();
       else if(action==='extract')await this._doExtract();
       else if(action==='refine')await this._doRefine();
