@@ -7,7 +7,7 @@ import {brewToolLabel,brewToolSummary} from './recipe-tools.mjs';
 import {rulesEditorInput} from './rules-ui.mjs';
 import {gatherView,gatherInput,gatherAction} from './gathering-ui.mjs';
 import {drinkView,drinkInput,drinkAction,drinkDoseAction} from './drink-brewing.mjs';
-import {cookingView,cookingInput,cookingAction,cookingSetupInput} from './cooking.mjs';
+import {cookingView,cookingInput,cookingAction,cookingSetupInput,cookingSetupDrop} from './cooking.mjs';
 import {harvestView,creatureInput,creatureAction,creatureDrop} from './creature-ui.mjs';
 import {recipeDC,recipeHours} from './recipes.mjs';
 import {templateImage,hydrateTemplateImages,FALLBACK_ITEM_IMAGE} from './item-images.mjs';
@@ -127,6 +127,8 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     root.addEventListener('change',event=>this._change(event));
     root.addEventListener('dragover',event=>this._dragOver(event));
     root.addEventListener('drop',event=>void this._drop(event));
+    root.addEventListener('pointerover',event=>void this._itemHover(event));
+    root.addEventListener('pointerout',event=>this._itemLeave(event));
   }
   _inventory(){return findMatchedInventory(this.actor,this.services.mappings());}
   _herbs(){return findHerbs(this.actor,this.services.mappings(),this.services.herbs);}
@@ -318,7 +320,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     await this.render();
   }
   async _click(event){
-    const target=event.target.closest?.('[data-tab],[data-recipe],[data-herb],[data-herb-key],[data-refine],[data-refine-tier],[data-gm-kind],[data-gather-pick],[data-rule-toggle],[data-action]');
+    const target=event.target.closest?.('[data-cooking-choice],[data-tab],[data-recipe],[data-herb],[data-herb-key],[data-refine],[data-refine-tier],[data-gm-kind],[data-gather-pick],[data-rule-toggle],[data-action]');
     if(!target||this.busy)return;
     if(target.dataset.ruleToggle){
       event.preventDefault(); // Native <summary> otherwise toggles again.
@@ -339,6 +341,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
        if(target.dataset.tab==='cooking'&&this.services.cookingEnabled?.()!==true)return;
       this.tab=target.dataset.tab;this._previousTab=this.tab;this.notice=null;await this.render();return;
     }
+    if(target.dataset.cookingChoice){this.cookingChoice=target.dataset.cookingChoice;this.cookingBatch=1;await this.render();return;}
     if(target.dataset.recipe){this.recipeId=target.dataset.recipe;this.batch=1;this.selectedIds=null;await this.render();return;}
     if(target.dataset.herb){this.selectedHerbId=target.dataset.herb;this.herbKey=null;this.herbQty=1;await this.render();return;}
     if(target.dataset.herbKey){this.herbKey=target.dataset.herbKey;await this.render();return;}
@@ -358,7 +361,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
        else if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
        else if(action==='drink-brew')await drinkAction(this);
        else if(action==='drink-dose')await drinkDoseAction(this,target.dataset.drinkItem);
-       else if(action==='cooking-cook'||action==='cooking-eat'||action==='cooking-learn-item')await cookingAction(this,action,target);
+       else if(action==='cooking-cook'||action==='cooking-custom'||action==='cooking-eat'||action==='cooking-batch-minus'||action==='cooking-batch-plus')await cookingAction(this,action,target);
       else if(action==='brew')await this._doBrew();
       else if(action==='extract')await this._doExtract();
       else if(action==='refine')await this._doRefine();
@@ -406,8 +409,47 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     this.mappingDraft=structuredClone(this.services.mappings());
     this.notice={text:`Saved ${count} ${this.gmKind} mappings. Inventory copies will match by source or template identity.`,kind:'good'};
   }
-  _dragOver(event){if(event.target.closest?.('[data-drop-map],[data-recipe-drop],[data-creature-drop]'))event.preventDefault();}
+  async _itemHover(event){
+    const node=event.target.closest?.('[data-item-uuid],[data-uuid],.awb-recipe-card,.awb-mapping-card,.awb-recipe-output');
+    if(!node||this._hoverNode===node)return;
+    this._hoverNode=node;const nonce=(this._hoverNonce||0)+1;this._hoverNonce=nonce;
+    let uuid=node.dataset.itemUuid||node.dataset.uuid||node.querySelector?.('[data-item-uuid]')?.dataset?.itemUuid||'';
+    let doc=null;
+    try{
+      if(uuid)doc=await fromUuid(uuid);
+      if(!doc){
+        const name=node.querySelector?.('strong')?.textContent?.trim()||node.querySelector?.('h2')?.textContent?.trim()||'';
+        if(name){
+          const possible=[...(this.actor.items||[]),...(game.items?.contents||[])].filter(i=>i.name===name);
+          if(possible.length===1)doc=possible[0];
+        }
+      }
+    }catch{}
+    if(nonce!==this._hoverNonce||!doc?.system?.description?.value)return;
+    if(!game.user.isGM&&doc.testUserPermission&&!doc.testUserPermission(game.user,'OBSERVER'))return;
+    const text=String(doc.system.description.value||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    if(!text)return;
+    this._tooltip?.remove();
+    const el=document.createElement('div');el.className='awb-item-tooltip';
+    const title=document.createElement('strong');title.textContent=doc.name;
+    const description=document.createElement('p');description.textContent=text;
+    el.append(title,description);document.body.appendChild(el);
+    const rect=node.getBoundingClientRect();
+    el.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-360))+'px';
+    el.style.top=Math.max(8,Math.min(rect.bottom+8,window.innerHeight-220))+'px';
+    this._tooltip=el;
+  }
+  _itemLeave(event){
+    if(this._hoverNode&&this._hoverNode.contains(event.relatedTarget))return;
+    this._hoverNode=null;this._hoverNonce=(this._hoverNonce||0)+1;
+    this._tooltip?.remove();this._tooltip=null;
+  }
+  _dragOver(event){if(event.target.closest?.('[data-drop-map],[data-recipe-drop],[data-creature-drop],[data-cooking-drop]'))event.preventDefault();}
   async _drop(event){
+    if(event.target.closest?.('[data-cooking-drop]')){
+      try{await cookingSetupDrop(this,event);}catch(error){this.notice={text:error.message||String(error),kind:'warn'};ui.notifications.error('Cooking source: '+(error.message||error));await this.render();}
+      return;
+    }
      if(event.target.closest?.('[data-creature-drop]')){
        try{await creatureDrop(this,event);}catch(error){this.notice={text:error.message||String(error),kind:'warn'};await this.render();}return;
      }
