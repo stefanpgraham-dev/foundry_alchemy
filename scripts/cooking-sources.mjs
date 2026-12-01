@@ -193,8 +193,9 @@ export async function importCookingIngredients(mode,refreshDirectories){
  if(missing.length)throw Error('Map these shared Alchemy reagents before import: '+missing.join(', '));
  const directory=game.settings.get(MID,'directoryConfig')||{};
  let folder=game.folders.get(directory.cookingFolderId);
+ if(folder?.id===directory.herbFolderId)folder=null;
  if(!folder){
-  folder=game.folders.contents.find(f=>f.type==='Item'&&f.name==='Alchemy Cooking Raw Materials');
+  folder=game.folders.contents.find(f=>f.type==='Item'&&f.id!==directory.herbFolderId&&f.name==='Alchemy Cooking Raw Materials');
   folder??=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});
  }
  // Migrate ONLY previous module-imported culinary Items; never move actual herbs
