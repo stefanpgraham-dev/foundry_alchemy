@@ -1,0 +1,116 @@
+// World-facing Cooking Item sources and population utilities.
+const MID='alchemy-workbench';
+const esc=s=>foundry.utils.escapeHTML(String(s??''));
+export const SOURCE_KEYS=['foodSources','mealFolderId','buffFolderId'];
+export const cookingConfig=()=>game.settings.get(MID,'cookingConfig')||{};
+export const cookingRecipes=()=>game.settings.get(MID,'cookingRecipes')||[];
+export async function documentFromUuid(uuid){
+ if(!uuid||typeof uuid!=='string')return null;
+ try{const item=await fromUuid(uuid);return item?.documentName==='Item'?item:null;}catch{return null;}
+}
+export function worldItemFromUuid(uuid){return /^Item\.[^.]+$/.test(uuid||'')?game.items?.get(uuid.slice(5)):null;}
+export function visibleRecipe(recipe,user=game.user){
+ const item=worldItemFromUuid(recipe.outputUuid);
+ return Boolean(item&&(user?.isGM||item.testUserPermission?.(user,'OBSERVER')));
+}
+export function foodSourceOptions(){
+ const cfg=cookingConfig();
+ return Array.isArray(cfg.foodSources)?cfg.foodSources:[];
+}
+export async function addFoodSource(uuid,units=1){
+ if(!game.user?.isGM)throw Error('Only a GM may map base foods.');
+ const item=await documentFromUuid(uuid);
+ if(!item)throw Error('Drop a World Item or compendium Item.');
+ const n=Number(units);if(!Number.isFinite(n)||n<=0||n>100)throw Error('Food units must be between 0 and 100.');
+ const cfg=cookingConfig(),old=foodSourceOptions().filter(x=>x.uuid!==item.uuid);
+ await game.settings.set(MID,'cookingConfig',{...cfg,foodSources:[...old,{uuid:item.uuid,name:item.name,img:item.img,units:n}]});
+}
+export async function changeFoodSource(uuid,units){
+ if(!game.user?.isGM)throw Error('Only GM may change food mappings.');
+ const cfg=cookingConfig(),next=foodSourceOptions().map(x=>x.uuid===uuid?{...x,units:Number(units)}:x);
+ if(!Number.isFinite(Number(units))||Number(units)<=0||Number(units)>100)throw Error('Food units must be positive.');
+ await game.settings.set(MID,'cookingConfig',{...cfg,foodSources:next});
+}
+export async function removeFoodSource(uuid){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const cfg=cookingConfig();
+ await game.settings.set(MID,'cookingConfig',{...cfg,foodSources:foodSourceOptions().filter(x=>x.uuid!==uuid)});
+}
+const folders=()=>game.folders?.contents?.filter(f=>f.type==='Item')||[];
+export async function ensureFolder(field,name){
+ const cfg=cookingConfig(),id=cfg[field];
+ if(id&&game.folders?.get(id))return id;
+ const folder=await Folder.create({name,type:'Item'});
+ await game.settings.set(MID,'cookingConfig',{...cfg,[field]:folder.id});
+ return folder.id;
+}
+export async function setFolder(field,id){
+ if(!game.user?.isGM||!['mealFolderId','buffFolderId'].includes(field))throw Error('GM-only Cooking folder.');
+ if(id&&(!game.folders?.get(id)||game.folders.get(id).type!=='Item'))throw Error('Select an Item folder.');
+ await game.settings.set(MID,'cookingConfig',{...cookingConfig(),[field]:id});
+}
+export function folderItems(field){
+ const id=cookingConfig()[field];
+ return game.items?.contents?.filter(x=>x.folder?.id===id)||[];
+}
+const readData=async path=>{
+ const response=await fetch('modules/'+MID+'/data/'+path);
+ if(!response.ok)throw Error('Missing Cooking seed data: '+path);
+ return response.json();
+};
+export function recipeFromItem(item){
+ const flags=item?.getFlag?.(MID,'cookingRecipe')||item?.flags?.[MID]?.cookingRecipe;
+ return flags?{...flags,outputUuid:item.uuid,name:item.name}:null;
+}
+export async function populateBuffs(){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const folder=await ensureFolder('buffFolderId','Cooking Buffs');
+ const {buffs}=await readData('cooking-buffs.json');
+ const current=new Set(folderItems('buffFolderId').map(i=>i.getFlag?.(MID,'cookingBuff')?.id).filter(Boolean));
+ const docs=buffs.filter(b=>!current.has(b.id)).map(b=>({name:b.name,type:'feat',folder,img:'icons/magic/life/heart-hand-gold-green.webp',
+  system:{description:{value:'<p>'+esc(b.description)+'</p>'}},flags:{[MID]:{cookingBuff:b}}}));
+ if(docs.length)await Item.createDocuments(docs);
+ return docs.length;
+}
+const DEFAULT_RECIPES=[
+ {id:'standard-bread-and-broth',name:'Bread and Broth',tier:'common',portions:1,cost:{},effects:'+1 temporary HP for 1 hour'},
+ {id:'standard-herbed-stew',name:'Herbed Stew',tier:'common',portions:1,cost:{common_curative:1},effects:'+3 temporary HP; +1 on Wisdom ability checks'},
+ {id:'standard-roast-game',name:'Roast Game',tier:'rare',portions:2,cost:{common_curative:2,common_reactive:1},effects:'+8 temporary HP; +1 on Wisdom ability checks'},
+ {id:'standard-fishermans-supper',name:"Fisherman's Supper",tier:'rare',portions:2,cost:{common_reactive:3,common_curative:1},effects:'+8 temporary HP; Swimming Speed equal to walking Speed; +1 on Strength (Athletics) checks while swimming'},
+ {id:'standard-festival-feast',name:'Festival Feast',tier:'exotic',portions:5,cost:{rare_curative:2,common_reactive:8},effects:'Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom ability checks'},
+ {id:'standard-woodland-banquet',name:'Woodland Banquet',tier:'exotic',portions:5,cost:{rare_reactive:2,common_curative:8},effects:'Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom (Survival) and Dexterity (Stealth) checks; ignore nonmagical plant-based difficult terrain'}
+];
+export async function populateMeals(mode='default'){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const folder=await ensureFolder('mealFolderId','Cooking Meals');
+ const catalog=cookingRecipes();
+ const samples=mode==='wraeclast'?(await readData('cooking-recipes.json')).recipes:DEFAULT_RECIPES;
+ const ids=new Set([...catalog.map(x=>x.id),...folderItems('mealFolderId').map(x=>x.getFlag?.(MID,'cookingRecipe')?.id)].filter(Boolean));
+ const add=samples.filter(r=>!ids.has(r.id));
+ if(!add.length)return 0;
+ const templates=add.map(r=>({name:r.name,type:'consumable',folder,img:'icons/consumables/food/bowl-stew-brown.webp',
+   system:{quantity:1,description:{value:'<p>'+esc(r.effects)+'</p>'}},
+   flags:{[MID]:{cookingRecipe:{...r,foodUnits:r.foodUnits??r.portions,enabled:true}}}}));
+ const docs=await Item.createDocuments(templates);
+ const rows=docs.map((doc,i)=>({...add[i],foodUnits:add[i].foodUnits??add[i].portions,outputUuid:doc.uuid,enabled:true}));
+ await game.settings.set(MID,'cookingRecipes',[...catalog.filter(x=>!rows.some(y=>y.id===x.id)),...rows]);
+ return rows.length;
+}
+export async function linkMealOutput(recipeId,uuid){
+ if(!game.user?.isGM)throw Error('Only a GM may map output Items.');
+ const doc=await documentFromUuid(uuid);
+ if(!doc)throw Error('Drop a World Item or compendium Item.');
+ const recipes=cookingRecipes(),recipe=recipes.find(r=>r.id===recipeId);
+ if(!recipe)throw Error('Recipe is not in the catalogue.');
+ await game.settings.set(MID,'cookingRecipes',recipes.map(r=>r.id===recipeId?{...r,outputUuid:doc.uuid}:r));
+}
+export async function saveWorldMealRecipe(recipe,sourceUuid=''){
+ if(!game.user?.isGM)throw Error('Only a GM may save custom recipes.');
+ const folder=await ensureFolder('mealFolderId','Cooking Meals');
+ const doc=sourceUuid?await documentFromUuid(sourceUuid):null;
+ const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img||'icons/consumables/food/bowl-stew-brown.webp',
+  system:{quantity:1,description:{value:'<p>'+esc(recipe.description||recipe.effects)+'</p>'}},
+  flags:{[MID]:{cookingRecipe:recipe}}});
+ await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);
+ return item;
+}
