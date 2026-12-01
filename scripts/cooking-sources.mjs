@@ -125,3 +125,47 @@ export async function saveWorldMealRecipe(recipe,sourceUuid=''){
  await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);
  return item;
 }
+
+// Culinary raw material Items are imported into the EXISTING Alchemy raw-material
+// directory and prepared through the normal Reagent Preparation workflow.
+const STANDARD_CULINARY_MATERIALS=[
+ ['Restorative Herb Extract','common_curative'],
+ ['Spiced Pepper Concentrate','common_poisonous'],
+ ['Fermentation Starter','common_reactive'],
+ ['Refined Medicinal Honey','rare_curative'],
+ ['Aged Bitter Spice','rare_poisonous'],
+ ['Alchemical Yeast Culture','rare_reactive']
+].map(([name,key])=>({id:'cook-default-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),
+ name,cultures:['General'],reagents:[key],rarity:key.split('_')[0],
+ value:{common:15,rare:125,exotic:400}[key.split('_')[0]],
+ description:'A specially prepared culinary raw material. Refine into '+key.replace('_',' ')+' reagent before use in Cooking.'}));
+export async function importCookingIngredients(mode,refreshDirectories){
+ if(!game.user?.isGM)throw Error('Only GMs can import Cooking ingredients.');
+ const raws=mode==='wraeclast'?(await readData('cooking-ingredients.json')).ingredients:STANDARD_CULINARY_MATERIALS;
+ const map=game.settings.get(MID,'mappings'),missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
+ if(missing.length)throw Error('Map these shared Alchemy reagents before import: '+missing.join(', '));
+ const directory=game.settings.get(MID,'directoryConfig')||{};
+ let folder=game.folders.get(directory.herbFolderId);
+ if(!folder){
+  folder=game.folders.contents.find(f=>f.type==='Item'&&f.name==='Alchemy Cooking Raw Materials');
+  folder??=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});
+ }
+ const all=game.items.contents;
+ const existing=new Set(all.map(i=>i.getFlag?.(MID,'culinaryIngredientId')).filter(Boolean));
+ const docs=raws.filter(r=>!existing.has(r.id)&&!all.some(i=>i.folder?.id===folder.id&&i.name===r.name))
+ .map(r=>{
+  const links=r.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('');
+  return {name:r.name,type:'loot',folder:folder.id,img:'icons/consumables/food/herbs-bundle-brown.webp',
+   system:{quantity:1,rarity:r.rarity==='exotic'?'veryRare':r.rarity,
+    price:{value:r.value,denomination:'gp'},
+    description:{value:'<p>'+esc(r.description)+'</p><p><strong>Native origin:</strong> '+esc(r.cultures.join(', '))+'</p>'+
+    '<p><strong>Prepare into one of:</strong></p><ul>'+links+'</ul><p>Use the Prepare Reagents workflow before cooking.</p>'}},
+   flags:{[MID]:{culinaryIngredientId:r.id,culinaryCultures:r.cultures,alchemyTier:r.rarity}}
+  };
+ });
+ if(docs.length)await Item.createDocuments(docs);
+ // Ensure the same existing raw-material scan recognises these Items. Do not
+ // create a parallel Cooking-only reagent catalog.
+ await refreshDirectories({...directory,herbFolderId:folder.id});
+ return {created:docs.length,skipped:raws.length-docs.length,total:raws.length,folder:folder.name};
+}
