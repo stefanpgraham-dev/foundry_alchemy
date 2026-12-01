@@ -47,7 +47,7 @@ export function planCooking(actor,recipe,batch,mappings,herbs,config=cookingSett
   if(foodNeed<=0)break;
   const max=Math.min(remain(row.item),Math.ceil(foodNeed/row.units));
   if(!max)continue;
-  const count=Math.min(max,Math.floor(foodNeed/row.units));
+  const count=Math.min(max,Math.ceil(foodNeed/row.units));
   if(count>0){use(row.item,count);foodNeed-=count*row.units;foodValue+=count*Number(row.item.system?.price?.value??0);}
  }
  if(foodNeed>0.0001)throw Error('Not enough mapped Food Supply units. Required: '+recipe.foodUnits*batch+'.');
@@ -62,7 +62,7 @@ export function planCooking(actor,recipe,batch,mappings,herbs,config=cookingSett
    if(count<1)continue;
    // A higher-tier reagent replaces up to 3/9 lower units. Overpayment is intentional.
    use(row.item,count);needed=Math.max(0,needed-count*weight);
-   reagentValue+=count*Number(row.item.system?.price?.value??PRICE[row.key.split('_')[0]]||0);
+   reagentValue+=count*Number(row.item.system?.price?.value ?? PRICE[row.key.split('_')[0]] ?? 0);
   }
   if(needed>0)throw Error('Missing '+needed+' equivalent units of '+key.replace('_',' ')+'.');
  }
@@ -113,7 +113,6 @@ async function spend(actor,consumed){
  await actor.updateEmbeddedDocuments('Item',consumed.map(x=>({_id:x.id,'system.quantity':getQty(actor.items.get(x.id))-x.quantity})));
  return async()=>actor.updateEmbeddedDocuments('Item',before.map(x=>({_id:x.id,'system.quantity':x.qty})));
 }
-const priceNumber=v=>Number(v?.value??v)||0;
 function mealItem(recipe,qty,value,quality){
  const each=Math.round(value/Math.max(1,qty)*100)/100;
  const foodOnly=!Object.keys(recipe.cost).length;
@@ -177,4 +176,68 @@ export async function cookingSeed(){
  const data=await source.json();
  if(!Array.isArray(data.recipes)||data.recipes.length!==54)throw Error('Expected 54 Cooking seed recipes.');
  await game.settings.set(MID,'cookingRecipes',data.recipes);
+}
+
+export function cookingSetupView(app){
+ if(!game.user?.isGM)return '<p>GM only.</p>';
+ const config=cookingSettings(),known=cookingCatalog(),actors=game.actors.contents.filter(a=>a.type==='character');
+ const selected=known.find(r=>r.id===app.cookingEditId)||known[0];
+ app.cookingEditId=selected?.id||'';
+ const field=(name,value)=>'<label class="awb-field"><span>'+escape(name)+'</span><input type="text" data-cooking-edit="'+escape(name)+'" value="'+escape(value)+'"></label>';
+ const actorOpts=actors.map(a=>'<option value="'+escape(a.id)+'">'+escape(a.name)+'</option>').join('');
+ const recipeOpts=known.map(r=>'<option value="'+escape(r.id)+'" '+(selected?.id===r.id?'selected':'')+'>'+escape(r.culture+' — '+r.name)+'</option>').join('');
+ return '<section class="awb-panel"><h2>Cooking Rules & Recipes</h2>'+
+ '<p class="awb-muted">World-wide Cooking On switch is in General. Disabling Cooking hides its tab, retaining all recipes and knowledge.</p>'+
+ '<p>Common DC 10 · Rare DC 15 · Exotic DC 20. Preparation 30min / 2h / 8h, eating 1min / 10min / 1h.</p>'+
+ '<label class="awb-field"><span>Facility capacity (planned portions)</span><input type="number" data-cooking-capacity min="1" max="1000" value="'+escape(config.capacity??10)+'"></label>'+
+ '<label class="awb-field"><span>Food Supply mapping (JSON: Item UUID or name → Food units per Item)</span><textarea data-cooking-food rows="5">'+escape(JSON.stringify(config.foodSources||{},null,2))+'</textarea></label>'+
+ '<button type="button" data-action="gm-cooking-save-config" class="awb-primary">Save Cooking Rules & Food Sources</button>'+
+ '<h3>Cooking Recipe Builder · first pass</h3><p class="awb-muted">Select a recipe and edit its reagent JSON and benefits. Reagent keys: common/rare/exotic_curative/poisonous/reactive. The GM determines automation suitability.</p>'+
+ '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+recipeOpts+'</select></label>'+
+ (selected?field('name',selected.name)+field('culture',selected.culture)+
+ '<div class="awb-choice-grid"><label>Tier <select data-cooking-field="tier">'+['common','rare','exotic'].map(t=>'<option value="'+t+'" '+(selected.tier===t?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+ '<label>Portions <input type="number" data-cooking-field="portions" min="1" max="100" value="'+selected.portions+'"></label>'+
+ '<label>Food units <input type="number" data-cooking-field="foodUnits" min="0" max="100" value="'+selected.foodUnits+'"></label></div>'+
+ '<label class="awb-field"><span>Reagents (JSON)</span><textarea data-cooking-field="cost" rows="4">'+escape(JSON.stringify(selected.cost,null,2))+'</textarea></label>'+
+ '<label class="awb-field"><span>Effect wording</span><textarea data-cooking-field="effects" rows="3">'+escape(selected.effects)+'</textarea></label>'+
+ '<label><input type="checkbox" data-cooking-field="enabled" '+(selected.enabled?'checked':'')+'> Enabled</label> '+
+ '<label><input type="checkbox" data-cooking-field="public" '+(selected.public?'checked':'')+'> Public starting recipe</label>'+
+ '<div class="awb-bottom"><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">Save Recipe</button></div>':'No recipes loaded.')+
+ '<h3>Actor Recipe Knowledge</h3>'+
+ '<label class="awb-field"><span>Actor</span><select data-cooking-actor>'+actorOpts+'</select></label>'+
+ '<label class="awb-field"><span>Recipe</span><select data-cooking-learn-id>'+known.filter(r=>!r.public).map(r=>'<option value="'+escape(r.id)+'">'+escape(r.name)+' · '+escape(r.culture)+'</option>').join('')+'</select></label>'+
+ '<button type="button" data-action="gm-cooking-grant">Teach Recipe</button> <button type="button" data-action="gm-cooking-revoke">Revoke Recipe</button>'+
+ '</section>';
+}
+export function cookingSetupInput(app,event){
+ const el=event.target;
+ if(el.matches?.('[data-cooking-edit-id]')){app.cookingEditId=el.value;void app.render();return true;}
+ return false;
+}
+export async function cookingSetupAction(app,action){
+ if(!game.user.isGM)throw Error('GM only.');
+ const root=app.element;
+ if(action==='gm-cooking-save-config'){
+  const capacity=Number(root.querySelector('[data-cooking-capacity]')?.value),sources=JSON.parse(root.querySelector('[data-cooking-food]')?.value||'{}');
+  if(!Number.isSafeInteger(capacity)||capacity<1||capacity>1000||!sources||Array.isArray(sources)||typeof sources!=='object')throw Error('Invalid cooking capacity or food source JSON.');
+  for(const value of Object.values(sources))if(!Number.isFinite(Number(value))||Number(value)<=0)throw Error('Food units must be positive.');
+  await game.settings.set(MID,'cookingConfig',{capacity,foodSources:sources});return;
+ }
+ if(action==='gm-cooking-save-recipe'){
+  const current=cookingCatalog().find(r=>r.id===app.cookingEditId);if(!current)throw Error('Select recipe.');
+  const fields=Object.fromEntries([...root.querySelectorAll('[data-cooking-field]')].map(el=>[el.dataset.cookingField,el.type==='checkbox'?el.checked:el.value]));
+  const cost=JSON.parse(fields.cost||'{}');
+  if(!cost||Array.isArray(cost)||typeof cost!=='object')throw Error('Invalid reagent JSON.');
+  for(const [k,q] of Object.entries(cost))if(!/^(common|rare|exotic)_(curative|reactive|poisonous)$/.test(k)||!Number.isSafeInteger(Number(q))||Number(q)<1||Number(q)>1000)throw Error('Invalid reagent '+k);
+  const tier=fields.tier,portions=Number(fields.portions),foodUnits=Number(fields.foodUnits);
+  if(!TIER_DC[tier]||!Number.isSafeInteger(portions)||portions<1||!Number.isSafeInteger(foodUnits)||foodUnits<0)throw Error('Invalid tier or portions.');
+  const revised={...current,tier,portions,foodUnits,cost,effects:fields.effects,enabled:fields.enabled,public:fields.public,
+     name:root.querySelector('[data-cooking-edit="name"]')?.value.trim()||current.name,culture:root.querySelector('[data-cooking-edit="culture"]')?.value.trim()||current.culture};
+  await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(r=>r.id===current.id?revised:r));return;
+ }
+ if(['gm-cooking-grant','gm-cooking-revoke'].includes(action)){
+  const actor=game.actors.get(root.querySelector('[data-cooking-actor]')?.value),id=root.querySelector('[data-cooking-learn-id]')?.value;
+  if(!actor||!id)throw Error('Select actor and a nonpublic recipe.');
+  await cookingLearn(actor,id,action==='gm-cooking-grant');return;
+ }
 }
