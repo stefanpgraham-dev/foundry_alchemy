@@ -231,6 +231,7 @@ export function matchPotionRecipes(recipes=[],items=[],mappings={}){
 export function scanDirectories(world,config,previous={},sources={}){
  const selected=normalizeDirectoryConfig(config);
  const folders=new Map(itemFolders(world).map(folder=>[folder.id,folder]));
+ if(selected.cookingFolderId&&selected.cookingFolderId===selected.herbFolderId)throw Error('Cooking Ingredients must use a folder separate from Gatherable Herbs.');
  for(const [id,type,packs] of [
   [selected.herbFolderId,'herb',selected.herbPackIds],
    [selected.cookingFolderId,'cooking',selected.cookingPackIds],
