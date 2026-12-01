@@ -244,7 +244,7 @@ export async function cookingAction(app,action,target){
   const tier=custom?app.cookingChoice.slice(7):recipe.tier;
   const batch=custom?1:app.cookingBatch||1;
   const confirm=await foundry.applications.api.DialogV2.confirm({
-   window:{title:'Confirm Cooking'},content:'<p>Spend ingredients and make a Wisdom (Cook’s Utensils) DC '+TIER_DC[tier]+' check? '+TIER_HOURS[tier]+' hours of cooking; the GM tracks elapsed time.</p>',
+   window:{title:'Confirm Cooking'},content:'<p>Spend ingredients and make a Wisdom (Cook’s Utensils) DC '+TIER_DC[tier]+' check? '+TIER_HOURS[tier]+' hours of cooking.</p>',
    yes:{label:'Roll & Cook'},no:{label:'Cancel'},rejectClose:false});
   if(!confirm)return;
   const data=custom?{mode:'cookingCustom',tier,selected:selectedInputs(app),
@@ -311,8 +311,8 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
     flags:{[MID]:{cookingActive:true,description:effectText}}});
    await actor.createEmbeddedDocuments('ActiveEffect',configured);
   }
-  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking meal:</strong> '+escape(item.name)+'. Eating requires '+meal.eatTime/60+' minutes; GM advances time. '+(meal.mundane?'Ordinary food.':'Benefits: '+escape(meal.effects))+'</p>'});
-  return 'Meal consumed. Configured Item effects applied; text-only effects require GM adjudication.';
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking meal:</strong> '+escape(item.name)+'. Eating requires '+meal.eatTime/60+' minutes. '+(meal.mundane?'Ordinary food.':'Benefits: '+escape(meal.effects))+'</p>'});
+  return 'Meal consumed.';
  }
  if(!cookingEnabled())throw Error('Cooking is disabled in GM Setup.');
  const custom=p.mode==='cookingCustom',tier=custom?String(p.tier):null,batch=custom?1:Number(p.batch);
@@ -357,7 +357,7 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
  }
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking:</strong> '+escape(output.name)+' · DC '+plan.dc+' · result '+roll.total+' · '+quality+' · '+qty+' portions. Preparation '+plan.preparationHours+' hours.'+
   (custom&&quality==='success'?'<br>Rolled effects: '+escape(output.effects):'')+'</p>'});
- return output.name+': '+qty+' portions ('+quality+').'+(created?' Permanent recipe saved to Cooking Meals folder.':'');
+ return output.name+': '+qty+' portions ('+quality+').'+(created?' Recipe discovered.':'');
 }
 export async function cookingSeed(){return 0;} // Defaults now require explicit GM population.
 
@@ -390,7 +390,7 @@ export function cookingSetupView(app){
  '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-defaults">Import Default Meals</button>'+
  '<button type="button" data-action="gm-cooking-wraeclast">Import 54 Wraeclast Meals (optional)</button>'+
  '<button type="button" data-action="gm-cooking-buffs">Import Default Cooking Buffs</button></div>'+
- '<p class="awb-muted">Universal defaults and Wraeclast samples are separate. Population only adds missing Items; it never resets your edited recipes. Editing a buff Item affects future experimental generation.</p>'+
+ '<p class="awb-muted">Imports add missing entries and preserve existing customisations.</p>'+
  '<div class="awb-recipe-drop" data-cooking-drop="buff"><i class="fas fa-wand-magic-sparkles"></i> Drop a custom Buff Item to copy into the Cooking Buff folder</div>'+
  '<h3>Recipe output mapping and editor</h3>'+
  '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+options+'</select></label>'+
