@@ -76,6 +76,7 @@ export function cookingView(app){
  if(chosen)try{plan=planCooking(actor,chosen,batch,app.services.mappings(),app.services.herbs,config);}catch(e){problem=e.message;}
  const options=all.map(r=>'<option value="'+escape(r.id)+'" '+(r.id===chosen?.id?'selected':'')+'>'+escape(r.name)+' · '+r.tier+'</option>').join('');
  const ready=[...actor.items].filter(it=>it.getFlag?.(MID,'cookingMeal')&&getQty(it)>0);
+ const books=[...actor.items].filter(it=>it.getFlag?.(MID,'cookingRecipeId')&&getQty(it)>0);
  const mealList=ready.map(it=>'<div class="awb-mapping-card"><strong>'+escape(it.name)+'</strong><small>×'+getQty(it)+' · '+escape(it.getFlag(MID,'cookingMeal')?.effects||'')+'</small><button type="button" data-action="cooking-eat" data-cooking-item="'+escape(it.id)+'">Finish eating one portion</button></div>').join('');
  return '<section class="awb-panel"><div class="awb-panel-heading"><h2>Cook Meals</h2></div>'+
  '<p class="awb-muted">Wisdom (Cook’s Utensils). Preparation time is recorded, not advanced. One check per batch. Public and learned recipes only.</p>'+
@@ -89,6 +90,7 @@ export function cookingView(app){
  '<p class="awb-alert awb-alert-warn">'+escape(problem)+'</p>')+
  '<div class="awb-bottom"><button class="awb-primary" type="button" data-action="cooking-cook" '+(!plan?'disabled':'')+'>Cook meal</button></div>':
  '<p>No enabled public or learned recipes. Ask the GM to grant recipe knowledge.</p>')+
+ '<h3>Recipe Items</h3><div class="awb-mapping-list">'+(books.map(it=>'<div class="awb-mapping-card"><strong>'+escape(it.name)+'</strong><button type="button" data-action="cooking-learn-item" data-cooking-item="'+escape(it.id)+'">Learn Recipe (GM approval)</button></div>').join('')||'<p>No recipe books or scrolls carried.</p>')+'</div>'+
  '<h3>Prepared meals</h3><div class="awb-mapping-list">'+(mealList||'<p>No prepared Cooking Items in this inventory.</p>')+'</div></section>';
 }
 export function cookingInput(app,event){
@@ -105,6 +107,7 @@ export async function cookingAction(app,action,target){
    yes:{label:'Roll & Cook'},no:{label:'Cancel'},rejectClose:false});
   if(okay)app.notice={text:await app.services.submit({mode:'cookingCook',actorId:app.actor.id,recipeId:recipe.id,batch}),kind:'good'};
  }
+ if(action==='cooking-learn-item')app.notice={text:await app.services.submit({mode:'cookingLearnItem',actorId:app.actor.id,itemId:target.dataset.cookingItem}),kind:'good'};
  if(action==='cooking-eat')app.notice={text:await app.services.submit({mode:'cookingEat',actorId:app.actor.id,itemId:target.dataset.cookingItem}),kind:'good'};
 }
 async function spend(actor,consumed){
@@ -127,6 +130,14 @@ const toolEligible=actor=>{
  return {carried,proficient:Number(p)>=1||raw.prof?.hasProficiency===true};
 };
 export async function performCookingAction(actor,p,mappings,herbs,senderId){
+ if(p.mode==='cookingLearnItem'){
+  const book=actor.items.get(String(p.itemId||''));
+  const recipeId=book?.getFlag?.(MID,'cookingRecipeId');
+  if(!book||getQty(book)<1||!recipeId||!cookingCatalog().some(r=>r.id===recipeId))throw Error('A valid carried Recipe Item is required.');
+  const known=cookingKnown(actor);known.add(recipeId);
+  await actor.setFlag(MID,'cookingKnown',[...known]);
+  return 'Learned '+cookingCatalog().find(r=>r.id===recipeId).name+'. The book is retained.';
+ }
  if(p.mode==='cookingEat'){
   const item=actor.items.get(String(p.itemId||'')),meal=item?.getFlag?.(MID,'cookingMeal');
   if(!meal||getQty(item)<1)throw Error('No edible Cooking portion found.');
@@ -206,7 +217,7 @@ export function cookingSetupView(app){
  '<h3>Actor Recipe Knowledge</h3>'+
  '<label class="awb-field"><span>Actor</span><select data-cooking-actor>'+actorOpts+'</select></label>'+
  '<label class="awb-field"><span>Recipe</span><select data-cooking-learn-id>'+known.filter(r=>!r.public).map(r=>'<option value="'+escape(r.id)+'">'+escape(r.name)+' · '+escape(r.culture)+'</option>').join('')+'</select></label>'+
- '<button type="button" data-action="gm-cooking-grant">Teach Recipe</button> <button type="button" data-action="gm-cooking-revoke">Revoke Recipe</button>'+
+ '<button type="button" data-action="gm-cooking-grant">Teach Recipe</button> <button type="button" data-action="gm-cooking-revoke">Revoke Recipe</button> <button type="button" data-action="gm-cooking-make-book">Create Recipe Item</button>'+
  '</section>';
 }
 export function cookingSetupInput(app,event){
@@ -234,6 +245,12 @@ export async function cookingSetupAction(app,action){
   const revised={...current,tier,portions,foodUnits,cost,effects:fields.effects,enabled:fields.enabled,public:fields.public,
      name:root.querySelector('[data-cooking-edit="name"]')?.value.trim()||current.name,culture:root.querySelector('[data-cooking-edit="culture"]')?.value.trim()||current.culture};
   await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(r=>r.id===current.id?revised:r));return;
+ }
+ if(action==='gm-cooking-make-book'){
+  const recipeId=root.querySelector('[data-cooking-learn-id]')?.value,r=cookingCatalog().find(x=>x.id===recipeId);
+  if(!r)throw Error('Select recipe.');
+  await Item.create({name:'Recipe: '+r.name,type:'loot',img:'icons/sundries/books/book-red-exclamation.webp',system:{quantity:1,description:{value:'<p>A written recipe for '+escape(r.name)+'. Use Learn Recipe in the Cooking tab.</p>'}},flags:{[MID]:{cookingRecipeId:recipeId}}});
+  return;
  }
  if(['gm-cooking-grant','gm-cooking-revoke'].includes(action)){
   const actor=game.actors.get(root.querySelector('[data-cooking-actor]')?.value),id=root.querySelector('[data-cooking-learn-id]')?.value;
