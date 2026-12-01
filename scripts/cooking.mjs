@@ -1,6 +1,8 @@
 // Cooking subsystem — initial Foundry v14 pass. Recipes are imported from data/cooking-recipes.json.
 // Everything that moves inventory, teaches knowledge or applies meal effects runs on the GM.
-import {findMatchedInventory,findHerbs,getQty} from './inventory.mjs';
+import {findMatchedInventory,findHerbs,getQty,identity,normal} from './inventory.mjs';
+import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,validateBuffCatalog} from './cooking-generator.mjs';
+import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid} from './cooking-sources.mjs';
 const MID='alchemy-workbench';
 const PRICE={common:15,rare:125,exotic:400};
 const TIER_DC={common:10,rare:15,exotic:20};
@@ -9,21 +11,27 @@ const TIER_EAT={common:60,rare:600,exotic:3600};
 const TIER_DURATION={common:3600,rare:28800,exotic:86400};
 const escape=value=>foundry.utils.escapeHTML(String(value??''));
 export function cookingEnabled(){return game.settings.get(MID,'cookingEnabled')===true;}
-export function cookingSettings(){return game.settings.get(MID,'cookingConfig')||{};}
-export function cookingCatalog(){return game.settings.get(MID,'cookingRecipes')||[];}
-export function cookingKnown(actor){return new Set(actor?.getFlag?.(MID,'cookingKnown')||[]);}
-export const cookingReagentValue=(cost)=>Object.entries(cost||{}).reduce((v,[key,qty])=>v+(PRICE[key.split('_')[0]]||0)*qty,0);
-export function cookingRecipesFor(actor){const known=cookingKnown(actor);return cookingCatalog().filter(r=>r.enabled!==false&&(r.public||known.has(r.id)));}
-function unitsFor(item,config){
- const explicit=item.getFlag?.(MID,'foodUnits');
- const mapped=config.foodSources?.[item.uuid]??config.foodSources?.[item.flags?.core?.sourceId]??config.foodSources?.[item.name];
- if(explicit!==undefined&&explicit!==null)return Number(explicit)||0;
- if(mapped!==undefined)return Number(mapped)||0;
- return /^(ration|rations|food supplies)$/i.test(item.name||'')?1:0;
+export function cookingSettings(){return cookingConfig();}
+export function cookingCatalog(){return cookingRecipes();}
+
+export function cookingRecipesFor(actor,user=game.user){
+ return cookingCatalog().filter(r=>r.enabled!==false&&visibleRecipe(r,user));
+}
+export const cookingReagentValue=reagentPrice;
+export function unitsFor(item,config=cookingSettings()){
+ const sources=Array.isArray(config.foodSources)?config.foodSources:[];
+ const matched=sources.filter(s=>s.uuid&&(
+   identity(item,s.uuid,null,s.name,[],true)||item.uuid===s.uuid||
+   item.getFlag?.(MID,'foodSourceUuid')===s.uuid));
+ // A single unit cannot simultaneously satisfy two mapped food types.
+ return matched.length?Number(matched[0].units)||0:0;
 }
 function inventoryRows(actor,config){
- return [...actor.items].filter(i=>getQty(i)>0&&unitsFor(i,config)>0).map(item=>({item,units:unitsFor(item,config),quantity:getQty(item)}));
+ return [...actor.items].filter(i=>getQty(i)>0&&unitsFor(i,config)>0)
+ .map(item=>({item,units:unitsFor(item,config),quantity:getQty(item)}));
 }
+export const cookingBuffItems=()=>folderItems('buffFolderId')
+ .filter(item=>item.getFlag?.(MID,'cookingBuff')).map(item=>item);
 function regRows(actor,map,herbs){
  const rows=findMatchedInventory(actor,map).map(x=>({item:x.item,quantity:x.quantity,key:x.key,weight:1}));
  for(const h of findHerbs(actor,map,herbs)){
@@ -42,7 +50,7 @@ export function planCooking(actor,recipe,batch,mappings,herbs,config=cookingSett
  if(capacity>0&&portions>capacity)throw Error('Cooking facility supports '+capacity+' planned portions.');
  const taken=new Map(),use=(item,qty)=>taken.set(item.id,(taken.get(item.id)||0)+qty);
  const remain=item=>getQty(item)-(taken.get(item.id)||0);
- let foodNeed=recipe.foodUnits*batch,foodValue=0;
+ let foodNeed=(recipe.foodUnits??recipe.portions)*batch,foodValue=0;
  for(const row of inventoryRows(actor,config)){
   if(foodNeed<=0)break;
   const max=Math.min(remain(row.item),Math.ceil(foodNeed/row.units));
@@ -50,7 +58,7 @@ export function planCooking(actor,recipe,batch,mappings,herbs,config=cookingSett
   const count=Math.min(max,Math.ceil(foodNeed/row.units));
   if(count>0){use(row.item,count);foodNeed-=count*row.units;foodValue+=count*Number(row.item.system?.price?.value??0);}
  }
- if(foodNeed>0.0001)throw Error('Not enough mapped Food Supply units. Required: '+recipe.foodUnits*batch+'.');
+ if(foodNeed>0.0001)throw Error('Not enough mapped Food Supply units. Required: '+(recipe.foodUnits??recipe.portions)*batch+'.');
  const rows=regRows(actor,mappings,herbs),cost=Object.entries(recipe.cost||{}).sort((a,b)=>(PRICE[b[0].split('_')[0]]||0)-(PRICE[a[0].split('_')[0]]||0));
  let reagentValue=0;
  for(const [key,quantity] of cost){
@@ -67,7 +75,7 @@ export function planCooking(actor,recipe,batch,mappings,herbs,config=cookingSett
   if(needed>0)throw Error('Missing '+needed+' equivalent units of '+key.replace('_',' ')+'.');
  }
  return {consume:[...taken].map(([id,quantity])=>({id,quantity})),portions,foodValue,reagentValue,
-   totalValue:foodValue+reagentValue,preparationHours:TIER_HOURS[recipe.tier],dc:TIER_DC[recipe.tier]};
+   totalValue:foodValue+reagentValue,preparationHours:recipe.hoursOverride??TIER_HOURS[recipe.tier],dc:recipe.dcOverride??TIER_DC[recipe.tier]};
 }
 export function cookingView(app){
  const actor=app.actor,config=cookingSettings(),all=cookingRecipesFor(actor),chosen=all.find(r=>r.id===app.cookingId)||all[0],batch=app.cookingBatch||1;
