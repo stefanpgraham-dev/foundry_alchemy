@@ -514,7 +514,7 @@ function respond(p,userId,ok,message){
  game.socket.emit(SOCKET,{type:'result',nonce:p.nonce,targetUserId:userId,ok,message});
 }
 async function performAction(p,senderId){
- if(!['brew','extract','refine','finish','gather','find','drinkBrew','drinkDose','creatureHarvest','creatureReset','cookingCook','cookingEat'].includes(p.mode))throw new Error('Invalid crafting mode.');
+ if(!['brew','extract','refine','finish','gather','find','drinkBrew','drinkDose','creatureHarvest','creatureReset','cookingCook','cookingEat','cookingLearnItem'].includes(p.mode))throw new Error('Invalid crafting mode.');
  if((p.mode==='find'||p.mode==='gather')&&!gatheringEnabled())throw new Error('Gathering is disabled in GM Setup.');
  const actor=validActor(p.actorId,senderId),map=setting();
  if(p.mode==='creatureReset'){
@@ -525,7 +525,7 @@ async function performAction(p,senderId){
    if(!game.users.get(senderId)?.isGM)throw Error('Creature harvesting is GM-authorised.');
    return performCreatureHarvest(actor,p,map,herbs);
   }
-  if(p.mode==='cookingCook'||p.mode==='cookingEat')return performCookingAction(actor,p,map,herbs,senderId);
+  if(p.mode==='cookingCook'||p.mode==='cookingEat'||p.mode==='cookingLearnItem')return performCookingAction(actor,p,map,herbs,senderId);
   if(p.mode==='drinkBrew')return performDrinkBrew(actor,p,map);
  if(p.mode==='drinkDose'){
   // Existing drinks remain usable if future drink brewing is disabled.
