@@ -85,7 +85,7 @@ export async function populateMeals(mode='default'){
  const folder=await ensureFolder('mealFolderId','Cooking Meals');
  const catalog=cookingRecipes();
  const samples=mode==='wraeclast'?(await readData('cooking-recipes.json')).recipes:DEFAULT_RECIPES;
- const ids=new Set([...catalog.map(x=>x.id),...folderItems('mealFolderId').map(x=>x.getFlag?.(MID,'cookingRecipe')?.id)].filter(Boolean));
+ const ids=new Set([...catalog.filter(x=>x.outputUuid).map(x=>x.id),...folderItems('mealFolderId').map(x=>x.getFlag?.(MID,'cookingRecipe')?.id)].filter(Boolean));
  const add=samples.filter(r=>!ids.has(r.id));
  if(!add.length)return 0;
  const templates=add.map(r=>({name:r.name,type:'consumable',folder,img:'icons/consumables/food/bowl-stew-brown.webp',
