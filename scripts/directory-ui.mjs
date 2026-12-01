@@ -178,7 +178,14 @@ export function directoryView(app){
 
 export async function directoryAction(app,action,target){
  if(!game.user.isGM)throw new Error('GM privileges required.');
- if(action.startsWith('gm-cooking-'))return cookingSetupAction(app,action);
+ if(action.startsWith('gm-cooking-')){
+  const result=await cookingSetupAction(app,action,target);
+  if(typeof result==='string'){
+   app.notice={text:result,kind:'good'};
+   ui.notifications?.info?.(result);
+  }
+  return result;
+ }
   if(action.startsWith('gm-creature-')){
    if(app.services.creatureEnabled?.()===false)throw Error('Creature harvesting disabled.');
    return creatureAction(app,action);
