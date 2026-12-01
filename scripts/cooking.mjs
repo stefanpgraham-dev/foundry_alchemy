@@ -142,7 +142,7 @@ export function cookingView(app){
  let plan=null,problem='';
  if(recipe)try{plan=planCooking(actor,recipe,batch,app.services.mappings(),app.services.herbs,config,app.cookingSelectedIds??null);}catch(e){problem=e.message;}
  if(custom)try{plan=planCustomCooking(actor,tier,selectedInputs(app),app.services.mappings(),app.services.herbs,config);
-   if(!Object.keys(plan.cost).length)throw Error('Add reagents to generate magical buffs. Food-only meals grant +1 temporary HP.');
+   if(!Object.keys(plan.cost).length&&tier!=='common')throw Error('Add at least one prepared reagent to cook a Rare or Exotic experimental meal.');
    if(!eligibleBuffs(cookingBuffItems(),tier,plan.cost).length)throw Error('No eligible Cooking Buffs in the configured Buff folder. Ask the GM to populate buffs.');
  }catch(e){problem=e.message;plan=null;}
  const amount=custom?RECIPE_PORTIONS[tier]:recipe?.portions||0;
@@ -258,6 +258,7 @@ function mealItem(recipe,qty,value,quality,source=null){
  data.name=recipe.name+(quality==='mundane'?' (Ordinary)':'');
  data.system??={};data.system.quantity=qty;
  data.system.price={value:each,denomination:'gp'};
+ data.system.rarity=recipe.tier==='exotic'?'veryRare':recipe.tier==='rare'?'rare':'common';
  if(quality==='mundane')data.effects=[]; // No magical automation on a failed check.
  data.flags??={};data.flags[MID]??={};
  delete data.flags[MID].cookingRecipe;
@@ -313,7 +314,7 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
  }
  const q=toolEligible(actor);if(!q.carried||!q.proficient)throw Error('Carried Cook’s Utensils and proficiency required.');
  const plan=custom?planCustomCooking(actor,tier,p.selected,mappings,herbs):planCooking(actor,recipe,batch,mappings,herbs,cookingSettings(),p.selectedIds??null);
- if(custom&&!Object.keys(plan.cost).length)throw Error('Experimental cooking needs selected reagents.');
+ if(custom&&!Object.keys(plan.cost).length&&tier!=='common')throw Error('Rare and Exotic experiments require prepared reagents.');
  const actual=custom?{tier,portions:plan.portions,foodUnits:plan.portions,cost:plan.cost,name:'Experimental Meal',effects:''}:recipe;
  if(typeof actor.rollToolCheck!=='function')throw Error('Native dnd5e tool check unavailable.');
  const result=await actor.rollToolCheck({tool:'cook',ability:'wis',target:plan.dc},{configure:false},
@@ -453,8 +454,12 @@ export async function cookingSetupAction(app,action,target){
   const result=await importCookingIngredients(action.includes('wraeclast')?'wraeclast':'default',app.services.refreshDirectories);
   return 'Imported '+result.created+' raw Cooking Items into '+result.folder+'; '+result.skipped+' already present. Prepare them into reagents before cooking.';
  }
- if(action==='gm-cooking-defaults')return 'Imported '+await populateMeals('default')+' universal recipes.';
- if(action==='gm-cooking-wraeclast')return 'Added '+await populateMeals('wraeclast')+' cultural recipes.';
+ if(action==='gm-cooking-defaults'){
+  const r=await populateMeals('default');return 'Imported '+r.created+' of '+r.total+' default meals into '+r.folder+'; '+r.relinked+' links repaired, '+r.skipped+' already present.';
+ }
+ if(action==='gm-cooking-wraeclast'){
+  const r=await populateMeals('wraeclast');return 'Imported '+r.created+' of '+r.total+' Wraeclast meals into '+r.folder+'; '+r.relinked+' links repaired, '+r.skipped+' already present.';
+ }
  if(action==='gm-cooking-buffs')return 'Imported '+await populateBuffs()+' Buff Items.';
  if(action==='gm-cooking-validate'){
   const buffs=cookingBuffItems(),recipes=cookingCatalog().filter(r=>r.id?.startsWith('cook-')&&!r.generated);
@@ -473,7 +478,7 @@ export async function cookingSetupAction(app,action,target){
    tier:fields.tier,portions,foodUnits,cost,effects:String(fields.effects||'').slice(0,5000),enabled:fields.enabled};
   await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(x=>x.id===current.id?updated:x));
   const source=worldItemFromUuid(current.outputUuid);
-  if(source)await source.update({name:updated.name,['flags.'+MID+'.cookingRecipe']:{...updated,outputUuid:undefined}});
+  if(source)await source.update({name:updated.name,'system.rarity':updated.tier==='exotic'?'veryRare':updated.tier==='rare'?'rare':'common',['flags.'+MID+'.cookingRecipe']:{...updated,outputUuid:undefined}});
   return;
  }
 }
