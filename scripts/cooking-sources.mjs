@@ -117,7 +117,7 @@ export async function populateMeals(mode='default'){
  const catalog=cookingRecipes();
  const samples=mode==='wraeclast'?(await readData('cooking-recipes.json')).recipes:DEFAULT_RECIPES;
  const existing=game.items?.contents||[];
- const templates=[],positions=[],updates=[],skipped=[];
+ const templates=[],positions=[],updates=[],skipped=[];let amended=0;
  for(const source of samples){
   const recipe={...source,culture:source.culture||'General',foodUnits:source.foodUnits??source.portions,enabled:true,flavor:mealFlavor(source)};
   const saved=catalog.find(r=>r.id===recipe.id);
@@ -125,9 +125,15 @@ export async function populateMeals(mode='default'){
   const inFolder=existing.find(item=>item.folder?.id===folder&&item.getFlag?.(MID,'cookingRecipe')?.id===recipe.id);
   const item=current||inFolder;
   if(item){
-   // Fix an old catalogue record that lacks its output link; never overwrite
-   // custom edits or re-import an already linked World Item.
-   if(!saved?.outputUuid||saved.outputUuid!==item.uuid)updates.push({...saved,...recipe,...saved,outputUuid:item.uuid});
+   // Repair the legacy v0.9.0 bare-effects Item without overwriting later GM descriptions.
+   if(item.uuid.startsWith('Item.')){
+    const change={};
+    if(item.system?.rarity!==mealRarity(recipe.tier))change['system.rarity']=mealRarity(recipe.tier);
+    const text=String(item.system?.description?.value||'').trim();
+    if(!text||text==='<p>'+esc(recipe.effects)+'</p>')change['system.description.value']=mealDescription(recipe);
+    if(Object.keys(change).length){await item.update(change);amended++;}
+   }
+   if(!saved?.outputUuid||saved.outputUuid!==item.uuid)updates.push({...recipe,...saved,outputUuid:item.uuid});
    else skipped.push(recipe.id);
   }else{
    templates.push({name:recipe.name,type:'consumable',folder,
@@ -142,7 +148,7 @@ export async function populateMeals(mode='default'){
  const changes=new Map([...updates,...made].map(r=>[r.id,r]));
  if(changes.size)await game.settings.set(MID,'cookingRecipes',
   [...catalog.filter(r=>!changes.has(r.id)),...changes.values()]);
- return {created:made.length,relinked:updates.length,skipped:skipped.length,total:samples.length,folder:game.folders.get(folder)?.name||'Cooking Meals'};
+ return {created:made.length,relinked:updates.length,amended,skipped:skipped.length,total:samples.length,folder:game.folders.get(folder)?.name||'Cooking Meals'};
 }
 export async function linkMealOutput(recipeId,uuid){
  if(!game.user?.isGM)throw Error('Only a GM may map output Items.');
