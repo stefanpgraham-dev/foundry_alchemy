@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {cookingReagentValue,planCooking} from '../scripts/cooking.mjs';
+
+const data=JSON.parse(readFileSync(new URL('../data/cooking-recipes.json',import.meta.url),'utf8'));
+assert.equal(data.recipes.length,54,'Seed all 54 cultural recipes');
+assert.equal(new Set(data.recipes.map(x=>x.id)).size,54,'Stable unique IDs');
+assert.equal(new Set(data.recipes.map(x=>x.culture)).size,9,'Nine cuisines');
+const tiers={common:0,rare:0,exotic:0};
+for(const r of data.recipes){
+ tiers[r.tier]++;
+ assert.equal(r.portions,{common:1,rare:2,exotic:5}[r.tier],r.name+' default portions');
+ assert.equal(r.foodUnits,r.portions,r.name+' food units');
+ assert.ok(r.effects);
+ for(const [key,n] of Object.entries(r.cost)){
+  assert.match(key,/^(common|rare|exotic)_(curative|poisonous|reactive)$/);
+  assert.ok(Number.isSafeInteger(n)&&n>0);
+ }
+ if(!Object.keys(r.cost).length){
+  assert.equal(r.public,true,'Free basic recipes are public');
+  assert.match(r.effects,/^\+1 temporary HP/,'No free healing');
+ }else assert.equal(r.public,false,'Magical recipes are learned by actor');
+}
+assert.deepEqual(tiers,{common:27,rare:18,exotic:9});
+assert.equal(cookingReagentValue({rare_curative:1,common_reactive:2}),155);
+const item=(id,name,quantity,price,sourceId)=>({
+ id,uuid:'Actor.a.Item.'+id,name,type:'loot',
+ system:{quantity,price:{value:price}},flags:{core:{sourceId}},
+ getFlag:()=>undefined
+});
+const actor=items=>({items});
+const ration=item('ration','Rations',4,1,'Item.rations');
+const herb=item('h','Common Curative',3,15,'Item.curative');
+const rare=item('r','Rare Curative',1,125,'Item.rare');
+const mappings={reagents:{common_curative:'Item.curative',rare_curative:'Item.rare'}};
+const meal={id:'example',tier:'rare',portions:2,foodUnits:2,cost:{common_curative:3}};
+let plan=planCooking(actor([ration,herb]),meal,1,mappings,[],{capacity:5,foodSources:{}});
+assert.equal(plan.portions,2);
+assert.equal(plan.dc,15);
+assert.equal(plan.totalValue,47);
+assert.deepEqual(plan.consume,[{id:'ration',quantity:2},{id:'h',quantity:3}]);
+plan=planCooking(actor([ration,rare]),meal,1,mappings,[],{capacity:5,foodSources:{}});
+assert.deepEqual(plan.consume,[{id:'ration',quantity:2},{id:'r',quantity:1}]);
+assert.equal(plan.totalValue,127,'A rare reagent can replace three common of the same colour');
+assert.throws(()=>planCooking(actor([ration,herb]),meal,3,mappings,[],{capacity:5,foodSources:{}}),/capacity|supports/);
+const dual=item('dual','Special Ration',1,15,'Item.curative');
+assert.throws(()=>planCooking(actor([dual]),{...meal,tier:'common',portions:1,foodUnits:1,cost:{common_curative:1}},1,mappings,[],{capacity:5,foodSources:{'Special Ration':1}}),/Missing/,'One unit cannot be used as food and reagent');
+console.log('Cooking data and allocation checks passed.');
