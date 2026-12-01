@@ -88,21 +88,61 @@ const DEFAULT_RECIPES=[
  {id:'standard-festival-feast',name:'Festival Feast',tier:'exotic',portions:5,cost:{rare_curative:2,common_reactive:8},effects:'Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom ability checks'},
  {id:'standard-woodland-banquet',name:'Woodland Banquet',tier:'exotic',portions:5,cost:{rare_reactive:2,common_curative:8},effects:'Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom (Survival) and Dexterity (Stealth) checks; ignore nonmagical plant-based difficult terrain'}
 ];
+
+export const mealRarity=tier=>tier==='exotic'?'veryRare':tier==='rare'?'rare':'common';
+const CULTURAL_FLAVOUR={
+ 'Imperial Azmeri':'An Imperial Azmeri speciality, shaped by cultivated grain, rich sauces and the traditions of formal dining.',
+ 'Azmeri Remnant':'A woodland Azmeri dish, prepared with foraged produce and the traditions of forest camps.',
+ 'Ezomyte':'An Ezomyte highland favourite, meant for cold evenings and the shared tables of clan households.',
+ 'Kalguur':'A Kalguur dish reflecting coastal harvests, herbs and carefully recorded kitchen traditions.',
+ 'Karui':'A Karui preparation rooted in coastal gathering, root vegetables and earth-oven cooking.',
+ 'Maraketh':'A Maraketh dish adapted to desert travel, fragrant spices and the hospitality of caravan camps.',
+ 'Oriathen':'An Oriathen meal in the tradition of restraint, favouring simple ingredients and deliberate preparation.',
+ 'Stygian':'A Stygian underground speciality, made using cultivated fungi and the patient art of fermentation.',
+ 'Wraeclast':'A Wraeclast survivor’s meal, assembled from whatever the land and hard travel can provide.'
+};
+export function mealFlavor(recipe){
+ const culture=recipe.culture||'General';
+ const prefix=CULTURAL_FLAVOUR[culture]||'A hearty dish prepared for everyday travellers and adventurers.';
+ return recipe.flavor||recipe.description||prefix;
+}
+export function mealDescription(recipe){
+ return '<p>'+esc(mealFlavor(recipe))+'</p>'+
+  '<p><strong>Origin:</strong> '+esc(recipe.culture||'General')+'</p>'+
+  '<p><strong>Effects:</strong> '+esc(recipe.effects||'None')+'</p>';
+}
 export async function populateMeals(mode='default'){
  if(!game.user?.isGM)throw Error('GM only.');
  const folder=await ensureFolder('mealFolderId','Cooking Meals');
  const catalog=cookingRecipes();
  const samples=mode==='wraeclast'?(await readData('cooking-recipes.json')).recipes:DEFAULT_RECIPES;
- const ids=new Set([...catalog.filter(x=>x.outputUuid).map(x=>x.id),...folderItems('mealFolderId').map(x=>x.getFlag?.(MID,'cookingRecipe')?.id)].filter(Boolean));
- const add=samples.filter(r=>!ids.has(r.id));
- if(!add.length)return 0;
- const templates=add.map(r=>({name:r.name,type:'consumable',folder,img:'icons/consumables/food/bowl-stew-brown.webp',
-   system:{quantity:1,description:{value:'<p>'+esc(r.effects)+'</p>'}},
-   flags:{[MID]:{cookingRecipe:{...r,foodUnits:r.foodUnits??r.portions,enabled:true}}}}));
- const docs=await Item.createDocuments(templates);
- const rows=docs.map((doc,i)=>({...add[i],foodUnits:add[i].foodUnits??add[i].portions,outputUuid:doc.uuid,enabled:true}));
- await game.settings.set(MID,'cookingRecipes',[...catalog.filter(x=>!rows.some(y=>y.id===x.id)),...rows]);
- return rows.length;
+ const existing=game.items?.contents||[];
+ const templates=[],positions=[],updates=[],skipped=[];
+ for(const source of samples){
+  const recipe={...source,culture:source.culture||'General',foodUnits:source.foodUnits??source.portions,enabled:true,flavor:mealFlavor(source)};
+  const saved=catalog.find(r=>r.id===recipe.id);
+  const current=saved?.outputUuid?await documentFromUuid(saved.outputUuid):null;
+  const inFolder=existing.find(item=>item.folder?.id===folder&&item.getFlag?.(MID,'cookingRecipe')?.id===recipe.id);
+  const item=current||inFolder;
+  if(item){
+   // Fix an old catalogue record that lacks its output link; never overwrite
+   // custom edits or re-import an already linked World Item.
+   if(!saved?.outputUuid||saved.outputUuid!==item.uuid)updates.push({...saved,...recipe,...saved,outputUuid:item.uuid});
+   else skipped.push(recipe.id);
+  }else{
+   templates.push({name:recipe.name,type:'consumable',folder,
+    img:'icons/consumables/food/bowl-stew-brown.webp',
+    system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
+    flags:{[MID]:{cookingRecipe:recipe}}});
+   positions.push(recipe);
+  }
+ }
+ const docs=templates.length?await Item.createDocuments(templates):[];
+ const made=docs.map((doc,i)=>({...positions[i],outputUuid:doc.uuid}));
+ const changes=new Map([...updates,...made].map(r=>[r.id,r]));
+ if(changes.size)await game.settings.set(MID,'cookingRecipes',
+  [...catalog.filter(r=>!changes.has(r.id)),...changes.values()]);
+ return {created:made.length,relinked:updates.length,skipped:skipped.length,total:samples.length,folder:game.folders.get(folder)?.name||'Cooking Meals'};
 }
 export async function linkMealOutput(recipeId,uuid){
  if(!game.user?.isGM)throw Error('Only a GM may map output Items.');
