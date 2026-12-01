@@ -26,7 +26,7 @@
         "common_reactive": 1
       },
       "effects": "+3 temporary HP; +1 on Constitution ability checks for 1 hour",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -40,7 +40,7 @@
         "common_reactive": 1
       },
       "effects": "+3 temporary HP; +1 on Strength ability checks for 1 hour",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -113,7 +113,7 @@
         "common_curative": 1
       },
       "effects": "+3 temporary HP; +1 on Wisdom ability checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -128,7 +128,7 @@
         "common_poisonous": 1
       },
       "effects": "+3 temporary HP; +1 on Dexterity (Stealth) checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -201,7 +201,7 @@
         "common_curative": 1
       },
       "effects": "+4 temporary HP; +1 on Strength ability checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -215,7 +215,7 @@
         "common_curative": 1
       },
       "effects": "Regain 1d4 HP; Advantage on next save against becoming Frightened",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -288,7 +288,7 @@
         "common_curative": 1
       },
       "effects": "+3 temporary HP; +1 on Wisdom (Insight) checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -303,7 +303,7 @@
         "common_poisonous": 1
       },
       "effects": "Regain 1d4 HP; +1 on Wisdom (Perception) checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -364,7 +364,7 @@
         "common_reactive": 1
       },
       "effects": "Regain 1d4 HP; Swimming Speed equal to half walking Speed",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -390,7 +390,7 @@
         "common_reactive": 1
       },
       "effects": "+3 temporary HP; hold breath for 30 minutes",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -464,7 +464,7 @@
         "common_curative": 1
       },
       "effects": "+3 temporary HP; +5 ft Speed",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -479,7 +479,7 @@
         "common_reactive": 1
       },
       "effects": "+3 temporary HP; +1 Fire damage on the next successful weapon hit",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -551,7 +551,7 @@
         "common_curative": 1
       },
       "effects": "+3 temporary HP; +1 on Constitution ability checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -566,7 +566,7 @@
         "common_curative": 1
       },
       "effects": "Regain 1d4 HP; Advantage on next save against becoming Frightened",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -626,7 +626,7 @@
         "common_reactive": 1
       },
       "effects": "Regain 1d4 HP; gain Darkvision 30 ft or extend existing Darkvision by 10 ft",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -652,7 +652,7 @@
         "common_poisonous": 1
       },
       "effects": "+3 temporary HP; +1 on Wisdom (Perception) checks in darkness",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -724,7 +724,7 @@
         "common_curative": 1
       },
       "effects": "+3 temporary HP; +1 on Constitution ability checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
@@ -739,7 +739,7 @@
         "common_poisonous": 1
       },
       "effects": "Regain 1d4 HP; +1 on Strength (Athletics) checks",
-      "public": true,
+      "public": false,
       "enabled": true
     },
     {
