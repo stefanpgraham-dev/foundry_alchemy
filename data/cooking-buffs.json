@@ -16,7 +16,8 @@
         "cook-azmeri-remnant-root-broth"
       ],
       "power": 0,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-3-temporary-hp",
@@ -45,7 +46,8 @@
         "cook-wraeclast-root-cakes"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-constitution-ability-checks-for-1-hour",
@@ -63,7 +65,8 @@
         "cook-imperial-azmeri-olive-and-lentil-bread"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-strength-ability-checks-for-1-hour",
@@ -80,7 +83,8 @@
         "cook-imperial-azmeri-fish-broth"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-8-temporary-hp",
@@ -105,7 +109,8 @@
         "cook-wraeclast-mixed-stew"
       ],
       "power": 1,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-strength-ability-checks",
@@ -128,7 +133,8 @@
         "cook-ezomyte-smoked-venison"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-5-ft-speed-for-8-hours",
@@ -146,7 +152,8 @@
         "cook-imperial-azmeri-herb-roasted-game"
       ],
       "power": 1.66,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-regain-2d8-hp",
@@ -172,7 +179,8 @@
         "cook-wraeclast-roast-game"
       ],
       "power": 3.44,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-2-on-charisma-ability-checks",
@@ -191,7 +199,8 @@
         "cook-imperial-azmeri-fig-and-honey-supper"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-advantage-on-saving-throws-made-to-avoid-or-end-the-frightened-condition-for-8-hours",
@@ -210,7 +219,8 @@
         "cook-imperial-azmeri-fig-and-honey-supper"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-maximum-and-current-hp-10",
@@ -229,7 +239,8 @@
         "cook-imperial-azmeri-imperial-banquet"
       ],
       "power": 5.33,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-advantage-on-strength-saving-throws",
@@ -248,7 +259,8 @@
         "cook-imperial-azmeri-imperial-banquet"
       ],
       "power": 5.33,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-2-on-constitution-ability-checks",
@@ -267,7 +279,8 @@
         "cook-imperial-azmeri-imperial-banquet"
       ],
       "power": 5.33,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-immunity-to-frightened-for-24-hours-rebalanced-draft",
@@ -286,7 +299,8 @@
         "cook-imperial-azmeri-imperial-banquet"
       ],
       "power": 5.33,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-narrower-than-heroes-feast",
@@ -305,7 +319,8 @@
         "cook-imperial-azmeri-imperial-banquet"
       ],
       "power": 5.33,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-1-on-wisdom-ability-checks",
@@ -326,7 +341,8 @@
         "cook-oriathen-vegetable-and-fish-supper"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-dexterity-stealth-checks",
@@ -344,7 +360,8 @@
         "cook-azmeri-remnant-berry-porridge"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-ignore-nonmagical-plant-based-difficult-terrain",
@@ -364,7 +381,8 @@
         "cook-azmeri-remnant-woodland-feast"
       ],
       "power": 1,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-5-ft-speed",
@@ -386,7 +404,8 @@
         "cook-maraketh-spiced-rhoa"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-saving-throws-made-to-avoid-or-end-the-poisoned-condition",
@@ -406,7 +425,8 @@
         "cook-oriathen-vegetable-and-fish-supper"
       ],
       "power": 2,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-maximum-current-hp-10",
@@ -430,7 +450,8 @@
         "cook-wraeclast-survivor-s-feast"
       ],
       "power": 4.66,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-resistance-to-poison-damage",
@@ -453,7 +474,8 @@
         "cook-wraeclast-survivor-s-feast"
       ],
       "power": 3.44,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-2-on-wisdom-survival-and-dexterity-stealth-checks",
@@ -471,7 +493,8 @@
         "cook-azmeri-remnant-woodland-feast"
       ],
       "power": 6.16,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-1-temporary-hp",
@@ -492,7 +515,8 @@
         "cook-wraeclast-campfire-stew"
       ],
       "power": 0,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-4-temporary-hp",
@@ -510,7 +534,8 @@
         "cook-ezomyte-barley-broth"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-regain-1d4-hp",
@@ -534,7 +559,8 @@
         "cook-wraeclast-fish-broth"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-next-save-against-becoming-frightened",
@@ -553,7 +579,8 @@
         "cook-oriathen-whitefish-broth"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-10-temporary-hp",
@@ -572,7 +599,8 @@
         "cook-ezomyte-hunter-s-stew"
       ],
       "power": 3,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-resistance-to-cold-damage",
@@ -596,7 +624,8 @@
         "cook-maraketh-spiced-rhoa-feast"
       ],
       "power": 3.44,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-maximum-current-hp-12",
@@ -615,7 +644,8 @@
         "cook-ezomyte-clan-feast"
       ],
       "power": 6.41,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-immunity-to-frightened",
@@ -635,7 +665,8 @@
         "cook-karui-earth-oven-feast"
       ],
       "power": 5.73,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-2-on-strength-ability-checks",
@@ -654,7 +685,8 @@
         "cook-ezomyte-clan-feast"
       ],
       "power": 6.41,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-1-on-wisdom-insight-checks",
@@ -671,7 +703,8 @@
         "cook-kalguur-fig-cakes"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-wisdom-perception-checks",
@@ -689,7 +722,8 @@
         "cook-kalguur-herb-broth"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-6-temporary-hp",
@@ -707,7 +741,8 @@
         "cook-kalguur-honey-glazed-fish"
       ],
       "power": 1.66,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-intelligence-ability-checks",
@@ -725,7 +760,8 @@
         "cook-kalguur-honey-glazed-fish"
       ],
       "power": 1.66,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-wisdom-perception-checks-for-8-hours-rebalanced-draft",
@@ -743,7 +779,8 @@
         "cook-kalguur-honey-glazed-fish"
       ],
       "power": 1.66,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-intelligence-saves-against-spells",
@@ -762,7 +799,8 @@
         "cook-kalguur-herb-baked-lamb"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-2-on-wisdom-ability-checks-for-8-hours-rebalanced-draft",
@@ -781,7 +819,8 @@
         "cook-kalguur-herb-baked-lamb"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-maximum-current-hp-8",
@@ -799,7 +838,8 @@
         "cook-kalguur-fish-and-olive-banquet"
       ],
       "power": 6,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-advantage-on-intelligence-saves",
@@ -817,7 +857,8 @@
         "cook-kalguur-fish-and-olive-banquet"
       ],
       "power": 6,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-2-on-intelligence-ability-checks",
@@ -835,7 +876,8 @@
         "cook-kalguur-fish-and-olive-banquet"
       ],
       "power": 6,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-once-during-the-meal-effect-use-an-action-to-sense-whether-magic-is-present-within-10-ft-for-1-minute-but-not-its-location-or-school",
@@ -853,7 +895,8 @@
         "cook-kalguur-fish-and-olive-banquet"
       ],
       "power": 6,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-blocked-by-total-cover-manual-gm-adjudication-rebalanced-draft",
@@ -871,7 +914,8 @@
         "cook-kalguur-fish-and-olive-banquet"
       ],
       "power": 6,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-swimming-speed-equal-to-half-walking-speed",
@@ -889,7 +933,8 @@
         "cook-karui-seaweed-broth"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-hold-breath-for-30-minutes",
@@ -906,7 +951,8 @@
         "cook-karui-smoked-fish"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-swimming-speed-equal-to-walking-speed",
@@ -927,7 +973,8 @@
         "cook-karui-earth-oven-feast"
       ],
       "power": 1.33,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-strength-athletics-checks-while-swimming",
@@ -946,7 +993,8 @@
         "cook-karui-hot-stone-game"
       ],
       "power": 1.33,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-breathe-underwater",
@@ -967,7 +1015,8 @@
         "cook-karui-earth-oven-feast"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-resistance-to-cold-damage-while-submerged",
@@ -986,7 +1035,8 @@
         "cook-karui-shellfish-and-greens"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-1-fire-damage-on-the-next-successful-weapon-hit",
@@ -1004,7 +1054,8 @@
         "cook-maraketh-spiced-rhoa-skewers"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-dexterity-ability-checks",
@@ -1022,7 +1073,8 @@
         "cook-maraketh-spiced-rhoa"
       ],
       "power": 1.66,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-initiative-rolls",
@@ -1041,7 +1093,8 @@
         "cook-maraketh-saffron-rice"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-10-ft-speed",
@@ -1059,7 +1112,8 @@
         "cook-maraketh-spiced-rhoa-feast"
       ],
       "power": 6.53,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "exotic"
     },
     {
       "id": "buff-advantage-on-initiative",
@@ -1077,7 +1131,8 @@
         "cook-maraketh-spiced-rhoa-feast"
       ],
       "power": 6.53,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "exotic"
     },
     {
       "id": "buff-once-during-the-24-hour-meal-effect-activate-a-1-minute-surge-as-a-bonus-action-deal-1d4-damage-on-the-first-weapon-hit-on-each-of-your-turns-during-the-surge",
@@ -1095,7 +1150,8 @@
         "cook-maraketh-spiced-rhoa-feast"
       ],
       "power": 6.53,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "exotic"
     },
     {
       "id": "buff-1-on-constitution-ability-checks",
@@ -1116,7 +1172,8 @@
         "cook-wraeclast-mixed-stew"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-saving-throws-made-to-avoid-or-end-the-charmed-condition",
@@ -1133,7 +1190,8 @@
         "cook-oriathen-herb-baked-sea-bass"
       ],
       "power": 3.44,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-immunity-to-poisoned",
@@ -1151,7 +1209,8 @@
         "cook-oriathen-plain-feast"
       ],
       "power": 4.66,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-2-on-wisdom-ability-checks",
@@ -1169,7 +1228,8 @@
         "cook-oriathen-plain-feast"
       ],
       "power": 4.66,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-saving-throws-against-becoming-frightened-rebalanced-draft",
@@ -1187,7 +1247,8 @@
         "cook-oriathen-plain-feast"
       ],
       "power": 4.66,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-no-blanket-frightened-immunity",
@@ -1205,7 +1266,8 @@
         "cook-oriathen-plain-feast"
       ],
       "power": 4.66,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-gain-darkvision-30-ft-or-extend-existing-darkvision-by-10-ft",
@@ -1223,7 +1285,8 @@
         "cook-stygian-mushroom-broth"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-1-on-wisdom-perception-checks-in-darkness",
@@ -1244,7 +1307,8 @@
         "cook-stygian-cave-fish-stew"
       ],
       "power": 0.5,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-darkvision-60-ft-or-30-ft-to-existing-darkvision-maximum-120-ft",
@@ -1262,7 +1326,8 @@
         "cook-stygian-cave-fish-stew"
       ],
       "power": 1,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-regain-2d8-hp-on-finishing",
@@ -1280,7 +1345,8 @@
         "cook-stygian-fermented-mushroom-hotpot"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-tremorsense-10-ft-for-1-hour-after-finishing-only-for-creatures-touching-the-same-continuous-solid-surface-draft",
@@ -1298,7 +1364,8 @@
         "cook-stygian-fermented-mushroom-hotpot"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-gm-adjudicates",
@@ -1316,7 +1383,8 @@
         "cook-stygian-fermented-mushroom-hotpot"
       ],
       "power": 3.77,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-darkvision-120-ft-or-extend-existing-to-150-ft-maximum",
@@ -1334,7 +1402,8 @@
         "cook-stygian-underground-feast"
       ],
       "power": 6.2,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-tremorsense-30-ft-only-for-creatures-touching-the-same-continuous-solid-surface",
@@ -1352,7 +1421,8 @@
         "cook-stygian-underground-feast"
       ],
       "power": 6.2,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-resistance-to-poison-damage-draft",
@@ -1370,7 +1440,8 @@
         "cook-stygian-underground-feast"
       ],
       "power": 6.2,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-gm-adjudicates-unusual-terrain",
@@ -1388,7 +1459,8 @@
         "cook-stygian-underground-feast"
       ],
       "power": 6.2,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-1-on-strength-athletics-checks",
@@ -1406,7 +1478,8 @@
         "cook-wraeclast-fish-broth"
       ],
       "power": 1,
-      "weight": 6
+      "weight": 6,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-advantage-on-constitution-saving-throws-made-to-resist-extreme-heat-cold-dehydration-or-forced-marching-when-a-save-is-called-for",
@@ -1424,7 +1497,8 @@
         "cook-wraeclast-mixed-stew"
       ],
       "power": 1.33,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "common"
     },
     {
       "id": "buff-2-on-wisdom-survival-and-wisdom-perception-checks",
@@ -1443,7 +1517,8 @@
         "cook-wraeclast-roast-game"
       ],
       "power": 5.66,
-      "weight": 3
+      "weight": 3,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-advantage-on-constitution-saves",
@@ -1461,7 +1536,8 @@
         "cook-wraeclast-survivor-s-feast"
       ],
       "power": 4.93,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-ignore-nonmagical-difficult-terrain",
@@ -1479,7 +1555,8 @@
         "cook-wraeclast-survivor-s-feast"
       ],
       "power": 4.93,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     },
     {
       "id": "buff-once-during-duration-reroll-a-failed-saving-throw",
@@ -1497,7 +1574,8 @@
         "cook-wraeclast-survivor-s-feast"
       ],
       "power": 4.93,
-      "weight": 1
+      "weight": 1,
+      "minReagentTier": "rare"
     }
   ]
 }
