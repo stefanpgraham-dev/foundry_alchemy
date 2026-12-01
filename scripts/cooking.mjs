@@ -310,7 +310,7 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
   if(!pool.length)throw Error('Populate Cooking Buff Items in GM Setup first.');
   const result=rollBuffs(pool,tier,plan.cost);
   output={...actual,id:'cook-custom-'+foundry.utils.randomID(14),name:String(p.name||'').trim().slice(0,100)||'Experimental '+tier+' Meal',
-   description:String(p.description||'').trim().slice(0,1000),effects:result.effects,generated:true};
+   description:String(p.description||'').trim().slice(0,1000),effects:result.effects,buffIds:result.buffs.map(x=>x.id),generated:true};
  }
  const undo=await spend(actor,plan.consume);
  try{
