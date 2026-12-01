@@ -1,3 +1,15 @@
+## v0.10.0 — Shared Cooking reagents, imports and recipe presentation
+
+- **Shared reagents only:** Cooking uses exactly the same nine mapped prepared Curative, Poisonous and Reactive Item categories as Potions and Drinks. Herbs, creature tissue and raw culinary ingredients cannot be committed directly to a meal. Prepare eligible raw ingredients into reagents using the existing Alchemy workflow before cooking.
+- **Experimental Cooking:** Reagent controls are inventory-based sliders, pooled by one of the nine standard reagent categories, combining multiple stacks while preserving actual underlying Item consumption. Food requirements, available amounts, reagent minimums and input values are displayed. Common food-only experiments remain possible; Rare and Exotic experiments require a selected prepared reagent.
+- **Cooking ingredients import:** GM Setup > Cooking Rules & Sources includes **Import General Cooking Ingredients** (six generic raw-material concepts) and **Import Wraeclast Cooking Ingredients** (37 distinct provisional cultural raw-material Items based on the Notion catalogue). Both import into the existing configured **Alchemy Raw Materials** folder (GM Setup > Directories) and refresh its source mappings. Raw cultural Items contain Item UUID references to one or more of the nine shared reagents. The import requires those reagent source mappings to be configured first. No separate Cooking-only raw-material or reagent directory is created.
+- **Meal imports:** Renamed **Import Default Meals**, **Import Wraeclast Meals**, **Import Default Cooking Buffs**. Meal imports report created/skipped/relinked counts, repair legacy missing recipe links, and preserve World Item customisations. Existing unmodified imported Items are upgraded with cultural flavour descriptions and native Item rarity. The mapping is Common -> Common, Rare -> Rare, Exotic -> Very Rare.
+- **Recipe availability:** Recipes missing Food Supplies, a required reagent, Cook's Utensils or proficiency are hidden by default; **Show recipes missing ingredients** reveals them. Recipe permission still comes from Item visibility, even when unavailable recipes are shown.
+- **Player-facing language:** Removed implementation notes such as 'no callbacks' from the Cooking interface and chat messages. Tooltip behaviour remains shared across Workbench.
+- **Checks:** Test coverage includes rejection of raw-material Cooking, mixed-inventory reagent pooling, sample-meal generator eligibility, meal rarity and cultural origin descriptions. GM and player in-world UI validation remains required.
+
+---
+
 ## v0.9.0 — Cooking Item sources and experimental meals
 
 Cooking now mirrors the **Brew Potions** two-column Workbench view (visual recipes on the left; details, Food Supplies, reagents, batch size, tool eligibility, source selection and cooking on the right). In GM Setup > General, toggle **Cooking On**. In GM Setup > **Cooking Rules & Sources**:
