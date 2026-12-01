@@ -62,4 +62,17 @@ world.items.contents=world.items.contents.filter(x=>x.id!=='cp');
 const missing=scanDirectories(world,config,previous);
 assert(!missing.herbs.some(x=>x.name==='Thornleaf'));
 assert(missing.report.removed.includes('Thornleaf'));
+// Cooking ingredients are independent source Items but use the same prepared reagents.
+const cookingFolder={id:'cooking',name:'Cooking Raw Materials',type:'Item',folder:null};
+const cook=item('cook','Glowcap','cooking','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
+cook.flags={'alchemy-workbench':{culinaryIngredientId:'cook-raw-glowcap',alchemyTier:'rare'}};
+const cookWorld={folders:{contents:[...folders,cookingFolder]},items:{contents:[...materials,earthtongue,cook]}};
+const separate=scanDirectories(cookWorld,{...config,cookingFolderId:'cooking'},{herbs:[],mappings:{reagents:{}}});
+const gathered=separate.herbs.find(h=>h.name==='Glowcap');
+assert.ok(gathered,'Cooking raw Items are recognised by shared Prepare Reagents discovery');
+assert.equal(gathered.materialType,'cooking','Cooking source is explicitly classified outside the gathering pool');
+assert.deepEqual(gathered.reagents,['rare_reactive']);
+assert.equal(separate.herbs.find(h=>h.name==='Earthtongue').materialType,null);
+const oldLayout=scanDirectories(cookWorld,{...config,herbFolderId:'cooking',cookingFolderId:''},{herbs:[],mappings:{reagents:{}}});
+assert.equal(oldLayout.herbs.find(h=>h.name==='Glowcap').materialType,'cooking','Legacy imported Cooking Items stay excluded even in Herb folder');
 console.log('Directory discovery, links, change detection and validation passed.');
