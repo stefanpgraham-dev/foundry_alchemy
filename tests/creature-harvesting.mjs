@@ -54,7 +54,7 @@ assert(harvest.includes("sourceDoc.setFlag(MID,'creatureHarvested'"),'one harves
 assert(harvest.includes("kind:'herb'"),'creature materials flow through shared herb inventory templates');
 assert(harvest.includes("Item.createDocuments(create)"),'GM can generate missing raw material templates');
 assert(harvest.includes("@UUID["),'generated template descriptions map reagent UUIDs');
-assert(directory.includes("materialType:item.flags?.['alchemy-workbench']?.materialKind==='creature'"),'scanner identifies creature material');
+assert(directory.includes("materialKind==='creature'")&&directory.includes('creatureType'),'scanner identifies creature material');
 assert(directory.includes('selected.creatureFolderId'),'scanner includes configured creature materials folder');
 assert(directory.includes('selected.creaturePackIds'),'scanner includes configured creature compendiums');
 assert(ui.includes("data-creature-drop"),'drag NPC or Token into harvesting tab');
