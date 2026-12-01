@@ -247,7 +247,7 @@ export function scanDirectories(world,config,previous={},sources={}){
  const cookingUuids=new Set(cookingDocuments.map(x=>x?.uuid).filter(Boolean));
  const plants=[...new Map([...folderItems(world,selected.herbFolderId,selected.includeSubfolders),
      ...cookingDocuments,
-    ...folderItems(world,selected.creatureFolderId,selected.includeSubfolders),...(sources.herbs||[]),...(sources.creatures||[])].filter(x=>x?.uuid).map(x=>[x.uuid,x])).values()];
+    ...folderItems(world,selected.creatureFolderId,selected.includeSubfolders),...(sources.herbs||[]),...(sources.cooking||[]),...(sources.creatures||[])].filter(x=>x?.uuid).map(x=>[x.uuid,x])).values()];
  const materials=[...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...(sources.reagents||[])];
  const potions=[...folderItems(world,selected.potionFolderId,selected.includeSubfolders),...(sources.potions||[])];
  const potionSourceSelected=Boolean(selected.potionFolderId||selected.potionPackIds.length);
@@ -467,7 +467,7 @@ export async function scanConfiguredSources(world,config,previous={}, {packs,res
  const have=new Map(pool.filter(x=>x?.uuid).map(x=>[x.uuid,x]));
  const uuids=new Set([
   ...pool.flatMap(x=>sourceAliases(x)),
-  ...[...worldHerbs,...worldCreatures,...herbs,...creatures].flatMap(item=>descriptionLinks(item.system?.description?.value).map(x=>x.uuid)),
+  ...[...worldHerbs,...worldCooking,...worldCreatures,...herbs,...cooking,...creatures].flatMap(item=>descriptionLinks(item.system?.description?.value).map(x=>x.uuid)),
   ...Object.values(previous.mappings?.reagents||{}),
   ...Object.values(previous.mappings?.reagentOverrides||{}),
   ...Object.values(previous.mappings?.outputs||{}),
