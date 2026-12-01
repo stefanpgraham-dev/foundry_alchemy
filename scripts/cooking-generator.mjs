@@ -3,7 +3,7 @@ export const MEAL_TIERS=['common','rare','exotic'];
 export const RARITY_SCORE={common:0,rare:1,exotic:2};
 export const REAGENT_PRICE={common:15,rare:125,exotic:400};
 export const RECIPE_PORTIONS={common:1,rare:2,exotic:5};
-export const MAX_EFFECTS={common:2,rare:3,exotic:5};
+export const MAX_EFFECTS={common:2,rare:3,exotic:6}; // The six-clause Oriathen Plain Feast is a valid exceptional reference.
 export const normalizeText=text=>String(text||'').trim().replace(/\s+/g,' ');
 export function reagentPrice(cost){
  return Object.entries(cost||{}).reduce((sum,[key,quantity])=>{
