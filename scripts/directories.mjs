@@ -13,12 +13,12 @@ export const defaultRarityMap=()=>({
  veryrare:'exotic',legendary:'exotic',artifact:'exotic'
 });
 export const defaultDirectoryConfig=()=>({
- herbFolderId:'',creatureFolderId:'',reagentFolderId:'',potionFolderId:'',herbPackIds:[],creaturePackIds:[],reagentPackIds:[],potionPackIds:[],
+ herbFolderId:'',cookingFolderId:'',creatureFolderId:'',reagentFolderId:'',potionFolderId:'',herbPackIds:[],cookingPackIds:[],creaturePackIds:[],reagentPackIds:[],potionPackIds:[],
  includeSubfolders:true,rarityMap:defaultRarityMap()
 });
 export const normalizeDirectoryConfig=config=>({
  ...defaultDirectoryConfig(),...(config||{}),
- herbPackIds:list(config?.herbPackIds),creaturePackIds:list(config?.creaturePackIds),reagentPackIds:list(config?.reagentPackIds),potionPackIds:list(config?.potionPackIds),
+ herbPackIds:list(config?.herbPackIds),cookingPackIds:list(config?.cookingPackIds),creaturePackIds:list(config?.creaturePackIds),reagentPackIds:list(config?.reagentPackIds),potionPackIds:list(config?.potionPackIds),
  rarityMap:Object.fromEntries(Object.entries({
   ...defaultRarityMap(),...(config?.rarityMap||{})
  }).map(([key,value])=>[key,['common','rare','exotic','unknown'].includes(value)?value:defaultRarityMap()[key]||'unknown']))
@@ -233,16 +233,20 @@ export function scanDirectories(world,config,previous={},sources={}){
  const folders=new Map(itemFolders(world).map(folder=>[folder.id,folder]));
  for(const [id,type,packs] of [
   [selected.herbFolderId,'herb',selected.herbPackIds],
+   [selected.cookingFolderId,'cooking',selected.cookingPackIds],
    [selected.creatureFolderId,'creature',selected.creaturePackIds],
   [selected.reagentFolderId,'reagent',selected.reagentPackIds],
   [selected.potionFolderId,'potion',selected.potionPackIds]
  ]){
   if(id&&!folders.has(id))throw new Error('Selected '+type+' World Item folder no longer exists.');
   if(type==='reagent'&&!id&&!packs.length)throw new Error('Choose a World Item folder and/or an Item compendium for reagents.');
-   if(type==='herb'&&!id&&!packs.length&&!selected.creatureFolderId&&!selected.creaturePackIds.length)
+   if(type==='herb'&&!id&&!packs.length&&!selected.creatureFolderId&&!selected.creaturePackIds.length&&!selected.cookingFolderId&&!selected.cookingPackIds.length)
     throw new Error('Choose a World Item folder or compendium for herbs or creature materials.');
  }
+ const cookingDocuments=[...folderItems(world,selected.cookingFolderId,selected.includeSubfolders),...(sources.cooking||[])];
+ const cookingUuids=new Set(cookingDocuments.map(x=>x?.uuid).filter(Boolean));
  const plants=[...new Map([...folderItems(world,selected.herbFolderId,selected.includeSubfolders),
+     ...cookingDocuments,
     ...folderItems(world,selected.creatureFolderId,selected.includeSubfolders),...(sources.herbs||[]),...(sources.creatures||[])].filter(x=>x?.uuid).map(x=>[x.uuid,x])).values()];
  const materials=[...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...(sources.reagents||[])];
  const potions=[...folderItems(world,selected.potionFolderId,selected.includeSubfolders),...(sources.potions||[])];
@@ -341,7 +345,7 @@ export function scanDirectories(world,config,previous={},sources={}){
   const herb={id,name:item.name,rarity:rarity.rarity,sourceRarity:rarity.sourceRarity,
    reagents:KEYS.filter(key=>found.has(key)),sourceUuid:item.uuid,img:item.img||item?._source?.img||'',
    biomes:Array.isArray(item.flags?.['alchemy-workbench']?.biomes)?item.flags['alchemy-workbench'].biomes:[],
-   materialType:item.flags?.['alchemy-workbench']?.materialKind==='creature'?item.flags['alchemy-workbench'].creatureType:
+   materialType:(cookingUuids.has(item.uuid)||item.flags?.['alchemy-workbench']?.culinaryIngredientId)?'cooking':item.flags?.['alchemy-workbench']?.materialKind==='creature'?item.flags['alchemy-workbench'].creatureType:
     (CREATURE_TYPES.includes((/^(?:(?:Common|Rare|Exotic)\s+)?([A-Za-z]+)\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase())?
      (/^(?:(?:Common|Rare|Exotic)\s+)?([A-Za-z]+)\s+Tissue$/i.exec(item.name||'')?.[1]||'').toLowerCase():null),
    gatherWeight:item.flags?.['alchemy-workbench']?.gatherWeight??1};
@@ -419,8 +423,8 @@ export function scanDirectories(world,config,previous={},sources={}){
    potionRecipeResults:matchedPotions.recipeResults,
   autoPotionMappings:matchedPotions.autoOutputs,updatedRecipes:matchedPotions.updatedRecipes,
   report:{
-   herbFolderId:selected.herbFolderId,reagentFolderId:selected.reagentFolderId,potionFolderId:selected.potionFolderId,
-   herbPackIds:selected.herbPackIds,reagentPackIds:selected.reagentPackIds,potionPackIds:selected.potionPackIds,
+   herbFolderId:selected.herbFolderId,cookingFolderId:selected.cookingFolderId,reagentFolderId:selected.reagentFolderId,potionFolderId:selected.potionFolderId,
+   herbPackIds:selected.herbPackIds,cookingPackIds:selected.cookingPackIds,reagentPackIds:selected.reagentPackIds,potionPackIds:selected.potionPackIds,
    herbItems:plants.length,reagentItems:materials.length,potionItems:matchedPotions.catalog.length,
    potionSourceItems:potions.length,recipeResults:matchedPotions.recipeResults,
    mappedPotions:matchedPotions.mappedPotions,automaticPotions:matchedPotions.automaticPotions,
@@ -452,12 +456,14 @@ export async function scanConfiguredSources(world,config,previous={}, {packs,res
   return docs;
  }
  const herbs=await load(selected.herbPackIds,'Herb');
+  const cooking=await load(selected.cookingPackIds,'Cooking Ingredients');
   const creatures=await load(selected.creaturePackIds,'Creature Material');
  const reagents=await load(selected.reagentPackIds,'Reagent');
  const potions=await load(selected.potionPackIds,'Potion');
  const worldHerbs=folderItems(world,selected.herbFolderId,selected.includeSubfolders);
+  const worldCooking=folderItems(world,selected.cookingFolderId,selected.includeSubfolders);
   const worldCreatures=folderItems(world,selected.creatureFolderId,selected.includeSubfolders);
- const pool=[...herbs,...creatures,...reagents,...potions,...worldHerbs,...worldCreatures,...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...folderItems(world,selected.potionFolderId,selected.includeSubfolders)];
+ const pool=[...herbs,...creatures,...reagents,...potions,...worldHerbs,...worldCooking,...worldCreatures,...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...folderItems(world,selected.potionFolderId,selected.includeSubfolders)];
  const have=new Map(pool.filter(x=>x?.uuid).map(x=>[x.uuid,x]));
  const uuids=new Set([
   ...pool.flatMap(x=>sourceAliases(x)),
@@ -477,5 +483,5 @@ export async function scanConfiguredSources(world,config,previous={}, {packs,res
    if(doc?.documentName==='Item'||doc?.system){references.push(doc);have.set(uuid,doc);}
   }catch{/* Broken references are exposed by the pure scan validation. */}
  }
- return scanDirectories(world,selected,previous,{herbs,creatures,reagents,potions,references});
+ return scanDirectories(world,selected,previous,{herbs,cooking,creatures,reagents,potions,references});
 }
