@@ -20,6 +20,7 @@ jobs:
         run: |
           node --check scripts/drink-engine.mjs
           node --check scripts/drink-brewing.mjs
+          node --check scripts/cooking.mjs
           node --check scripts/module.mjs
           node --check scripts/workbench.mjs
           node --check scripts/directory-ui.mjs
