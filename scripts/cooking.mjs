@@ -35,10 +35,14 @@ export const cookingBuffItems=()=>folderItems('buffFolderId')
 function regRows(actor,map,herbs){
  const rows=findMatchedInventory(actor,map).map(x=>({item:x.item,quantity:x.quantity,key:x.key,weight:1}));
  for(const h of findHerbs(actor,map,herbs)){
-  for(const k of h.herb.reagents||[])rows.push({item:h.item,quantity:h.quantity,key:k,weight:1});
+  for(const k of h.herb.reagents||[])rows.push({item:h.item,quantity:h.quantity,key:k,weight:1,rawHighest:Math.max(0,...(h.herb.reagents||[]).map(key=>PRICE[key.split('_')[0]]||0))});
  }
  return rows;
 }
+const ingredientUnitPrice=row=>{
+ const actual=Number(row.item.system?.price?.value);
+ return Math.max(row.rawHighest||0,Number.isFinite(actual)&&actual>0?actual:PRICE[row.key.split('_')[0]]||0);
+};
 const weightFor=(key,required)=>{
  const t=key.split('_')[0],rt=required.split('_')[0],colour=key.split('_')[1],rc=required.split('_')[1];
  if(colour!==rc)return 0;
@@ -70,7 +74,7 @@ export function planCooking(actor,recipe,batch,mappings,herbs,config=cookingSett
    if(count<1)continue;
    // A higher-tier reagent replaces up to 3/9 lower units. Overpayment is intentional.
    use(row.item,count);needed=Math.max(0,needed-count*weight);
-   reagentValue+=count*Number(row.item.system?.price?.value ?? PRICE[row.key.split('_')[0]] ?? 0);
+   reagentValue+=count*ingredientUnitPrice(row);
   }
   if(needed>0)throw Error('Missing '+needed+' equivalent units of '+key.replace('_',' ')+'.');
  }
@@ -97,8 +101,7 @@ export function planCustomCooking(actor,tier,selections,mappings,herbs,config=co
   const initial=reserved.get(id)||0,count=q-initial;
   if(count<1)return sum;
   const row=rows.find(r=>r.item.id===id);
-  const value=Number(row.item.system?.price?.value);
-  return sum+count*(Number.isFinite(value)&&value>0?value:PRICE[row.key.split('_')[0]]);
+  return sum+count*ingredientUnitPrice(row);
  },0);
  for(const [id,quantity] of merged)if(!reserved.has(id))consume.push({id,quantity});
  else consume.find(x=>x.id===id).quantity=quantity;
