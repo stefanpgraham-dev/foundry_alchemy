@@ -1,6 +1,6 @@
 // Cooking subsystem — initial Foundry v14 pass. Recipes are imported from data/cooking-recipes.json.
 // Everything that moves inventory, teaches knowledge or applies meal effects runs on the GM.
-import {findMatchedInventory,findHerbs,getQty,identity,normal} from './inventory.mjs';
+import {findMatchedInventory,getQty,identity} from './inventory.mjs';
 import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,MEAL_TIERS,validateBuffCatalog} from './cooking-generator.mjs';
 import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid} from './cooking-sources.mjs';
 const MID='alchemy-workbench';
@@ -32,16 +32,13 @@ function inventoryRows(actor,config){
 }
 export const cookingBuffItems=()=>folderItems('buffFolderId')
  .filter(item=>item.getFlag?.(MID,'cookingBuff')).map(item=>item);
-function regRows(actor,map,herbs){
- const rows=findMatchedInventory(actor,map).map(x=>({item:x.item,quantity:x.quantity,key:x.key,weight:1}));
- for(const h of findHerbs(actor,map,herbs)){
-  for(const k of h.herb.reagents||[])rows.push({item:h.item,quantity:h.quantity,key:k,weight:1,rawHighest:Math.max(0,...(h.herb.reagents||[]).map(key=>PRICE[key.split('_')[0]]||0))});
- }
- return rows;
+// Cooking consumes prepared reagents from the same source mappings as Alchemy.
+function regRows(actor,map){
+ return findMatchedInventory(actor,map).map(x=>({item:x.item,quantity:x.quantity,key:x.key,weight:1}));
 }
 const ingredientUnitPrice=row=>{
  const actual=Number(row.item.system?.price?.value);
- return Math.max(row.rawHighest||0,Number.isFinite(actual)&&actual>0?actual:PRICE[row.key.split('_')[0]]||0);
+ return Number.isFinite(actual)&&actual>0?actual:PRICE[row.key.split('_')[0]]||0;
 };
 const weightFor=(key,required)=>{
  const t=key.split('_')[0],rt=required.split('_')[0],colour=key.split('_')[1],rc=required.split('_')[1];
