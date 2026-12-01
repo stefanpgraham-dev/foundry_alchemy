@@ -68,6 +68,8 @@ const cook=item('cook','Glowcap','cooking','<p>@UUID[Item.rr]{Rare Reactive Reag
 cook.flags={'alchemy-workbench':{culinaryIngredientId:'cook-raw-glowcap',alchemyTier:'rare'}};
 const cookWorld={folders:{contents:[...folders,cookingFolder]},items:{contents:[...materials,earthtongue,cook]}};
 const separate=scanDirectories(cookWorld,{...config,cookingFolderId:'cooking'},{herbs:[],mappings:{reagents:{}}});
+assert.throws(()=>scanDirectories(cookWorld,{...config,cookingFolderId:'herbs'},{herbs:[],mappings:{reagents:{}}}),/separate/,'Herb and Cooking source folders cannot be the same');
+
 const gathered=separate.herbs.find(h=>h.name==='Glowcap');
 assert.ok(gathered,'Cooking raw Items are recognised by shared Prepare Reagents discovery');
 assert.equal(gathered.materialType,'cooking','Cooking source is explicitly classified outside the gathering pool');
