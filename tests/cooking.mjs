@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cookingReagentValue,planCooking,planCustomCooking,unitsFor} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
+import {mealRarity,mealDescription} from '../scripts/cooking-sources.mjs';
 
 const data=JSON.parse(readFileSync(new URL('../data/cooking-recipes.json',import.meta.url),'utf8'));
 const buffData=JSON.parse(readFileSync(new URL('../data/cooking-buffs.json',import.meta.url),'utf8'));
@@ -60,4 +61,20 @@ assert.equal(custom.consume.find(x=>x.id==='h').quantity,1);
 const result=rollBuffs(buffData.buffs,'rare',{common_curative:3,common_reactive:3},()=>0.2);
 assert.ok(result.buffs.length>0);
 assert.throws(()=>rollBuffs([], 'rare',{common_curative:1}),/No legal/);
+const culinary=JSON.parse(readFileSync(new URL('../data/cooking-ingredients.json',import.meta.url),'utf8'));
+assert.equal(culinary.ingredients.length,37,'37 deduplicated cultural raw ingredients available for standard preparation');
+assert.ok(culinary.ingredients.every(i=>i.reagents.every(k=>/^(common|rare|exotic)_(curative|poisonous|reactive)$/.test(k))));
+const raw=item('raw','Blazing Star',8,400,'Item.blazing');
+const rawMapped={...mappings,herbs:{herb1:'Item.blazing'},herbNames:{herb1:'Blazing Star'}};
+const herbEntry=[{id:'herb1',name:'Blazing Star',reagents:['exotic_curative'],rarity:'exotic'}];
+assert.throws(()=>planCooking(actor([ration,raw]),{...meal,portions:1,foodUnits:1,cost:{common_curative:1}},1,rawMapped,herbEntry,cfg),/Missing common curative/,'Raw herbs cannot be used directly in Cooking');
+assert.throws(()=>planCustomCooking(actor([ration,raw]),'common',[{id:'raw',key:'exotic_curative',quantity:1}],rawMapped,herbEntry,cfg),/not mapped/,'Raw herbs cannot be used in custom Cooking');
+assert.equal(mealRarity('common'),'common');
+assert.equal(mealRarity('rare'),'rare');
+assert.equal(mealRarity('exotic'),'veryRare');
+globalThis.foundry={utils:{escapeHTML:x=>String(x)}};
+const flavor=mealDescription(data.recipes[0]);
+assert.match(flavor,/Imperial Azmeri/);
+assert.match(flavor,/Origin:/);
+
 console.log('Cooking data and allocation checks passed.');
