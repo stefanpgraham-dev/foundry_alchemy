@@ -1,0 +1,1503 @@
+{
+  "schema": 1,
+  "note": "Sample-derived draft buff templates; GM can edit item metadata, weights and effects in World Item folder",
+  "buffs": [
+    {
+      "id": "buff-1-temporary-hp-for-1-hour",
+      "name": "+1 temporary HP for 1 hour",
+      "description": "+1 temporary HP for 1 hour",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [],
+      "sampleIds": [
+        "cook-imperial-azmeri-barley-pottage",
+        "cook-azmeri-remnant-root-broth"
+      ],
+      "power": 0,
+      "weight": 6
+    },
+    {
+      "id": "buff-3-temporary-hp",
+      "name": "+3 temporary HP",
+      "description": "+3 temporary HP",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-olive-and-lentil-bread",
+        "cook-imperial-azmeri-fish-broth",
+        "cook-azmeri-remnant-mushroom-cakes",
+        "cook-azmeri-remnant-berry-porridge",
+        "cook-kalguur-fig-cakes",
+        "cook-karui-smoked-fish",
+        "cook-maraketh-lentil-pottage",
+        "cook-maraketh-spiced-rhoa-skewers",
+        "cook-oriathen-barley-and-greens",
+        "cook-stygian-cave-fish-pottage",
+        "cook-wraeclast-root-cakes"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-1-on-constitution-ability-checks-for-1-hour",
+      "name": "+1 on Constitution ability checks for 1 hour",
+      "description": "+1 on Constitution ability checks for 1 hour",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-olive-and-lentil-bread"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-1-on-strength-ability-checks-for-1-hour",
+      "name": "+1 on Strength ability checks for 1 hour",
+      "description": "+1 on Strength ability checks for 1 hour",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-fish-broth"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-8-temporary-hp",
+      "name": "+8 temporary HP",
+      "description": "+8 temporary HP",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-herb-roasted-game",
+        "cook-azmeri-remnant-venison-stew",
+        "cook-karui-hot-stone-game",
+        "cook-maraketh-spiced-rhoa",
+        "cook-oriathen-vegetable-and-fish-supper",
+        "cook-stygian-cave-fish-stew",
+        "cook-wraeclast-mixed-stew"
+      ],
+      "power": 1,
+      "weight": 3
+    },
+    {
+      "id": "buff-1-on-strength-ability-checks",
+      "name": "+1 on Strength ability checks",
+      "description": "+1 on Strength ability checks",
+      "minTier": "common",
+      "rarities": [
+        "common",
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-herb-roasted-game",
+        "cook-ezomyte-barley-broth",
+        "cook-ezomyte-hunter-s-stew",
+        "cook-ezomyte-smoked-venison"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-5-ft-speed-for-8-hours",
+      "name": "+5 ft Speed for 8 hours",
+      "description": "+5 ft Speed for 8 hours",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-herb-roasted-game"
+      ],
+      "power": 1.66,
+      "weight": 3
+    },
+    {
+      "id": "buff-regain-2d8-hp",
+      "name": "Regain 2d8 HP",
+      "description": "Regain 2d8 HP",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-fig-and-honey-supper",
+        "cook-azmeri-remnant-smoked-boar-and-roots",
+        "cook-ezomyte-smoked-venison",
+        "cook-kalguur-herb-baked-lamb",
+        "cook-karui-shellfish-and-greens",
+        "cook-maraketh-saffron-rice",
+        "cook-oriathen-herb-baked-sea-bass",
+        "cook-wraeclast-roast-game"
+      ],
+      "power": 3.44,
+      "weight": 3
+    },
+    {
+      "id": "buff-2-on-charisma-ability-checks",
+      "name": "+2 on Charisma ability checks",
+      "description": "+2 on Charisma ability checks",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-fig-and-honey-supper"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-advantage-on-saving-throws-made-to-avoid-or-end-the-frightened-condition-for-8-hours",
+      "name": "Advantage on saving throws made to avoid or end the Frightened condition for 8 hours",
+      "description": "Advantage on saving throws made to avoid or end the Frightened condition for 8 hours",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-fig-and-honey-supper"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-maximum-and-current-hp-10",
+      "name": "Maximum and current HP +10",
+      "description": "Maximum and current HP +10",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-imperial-banquet"
+      ],
+      "power": 5.33,
+      "weight": 1
+    },
+    {
+      "id": "buff-advantage-on-strength-saving-throws",
+      "name": "Advantage on Strength saving throws",
+      "description": "Advantage on Strength saving throws",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-imperial-banquet"
+      ],
+      "power": 5.33,
+      "weight": 1
+    },
+    {
+      "id": "buff-2-on-constitution-ability-checks",
+      "name": "+2 on Constitution ability checks",
+      "description": "+2 on Constitution ability checks",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-imperial-banquet"
+      ],
+      "power": 5.33,
+      "weight": 1
+    },
+    {
+      "id": "buff-immunity-to-frightened-for-24-hours-rebalanced-draft",
+      "name": "immunity to Frightened for 24 hours (rebalanced draft",
+      "description": "immunity to Frightened for 24 hours (rebalanced draft",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-imperial-banquet"
+      ],
+      "power": 5.33,
+      "weight": 1
+    },
+    {
+      "id": "buff-narrower-than-heroes-feast",
+      "name": "narrower than Heroes' Feast)",
+      "description": "narrower than Heroes' Feast)",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-imperial-azmeri-imperial-banquet"
+      ],
+      "power": 5.33,
+      "weight": 1
+    },
+    {
+      "id": "buff-1-on-wisdom-ability-checks",
+      "name": "+1 on Wisdom ability checks",
+      "description": "+1 on Wisdom ability checks",
+      "minTier": "common",
+      "rarities": [
+        "common",
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-mushroom-cakes",
+        "cook-azmeri-remnant-venison-stew",
+        "cook-oriathen-vegetable-and-fish-supper"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-1-on-dexterity-stealth-checks",
+      "name": "+1 on Dexterity (Stealth) checks",
+      "description": "+1 on Dexterity (Stealth) checks",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-berry-porridge"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-ignore-nonmagical-plant-based-difficult-terrain",
+      "name": "ignore nonmagical plant-based difficult terrain",
+      "description": "ignore nonmagical plant-based difficult terrain",
+      "minTier": "rare",
+      "rarities": [
+        "rare",
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-venison-stew",
+        "cook-azmeri-remnant-woodland-feast"
+      ],
+      "power": 1,
+      "weight": 3
+    },
+    {
+      "id": "buff-5-ft-speed",
+      "name": "+5 ft Speed",
+      "description": "+5 ft Speed",
+      "minTier": "common",
+      "rarities": [
+        "common",
+        "rare"
+      ],
+      "affinities": [
+        "reactive",
+        "curative",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-smoked-boar-and-roots",
+        "cook-maraketh-lentil-pottage",
+        "cook-maraketh-spiced-rhoa"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-advantage-on-saving-throws-made-to-avoid-or-end-the-poisoned-condition",
+      "name": "Advantage on saving throws made to avoid or end the Poisoned condition",
+      "description": "Advantage on saving throws made to avoid or end the Poisoned condition",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "reactive",
+        "curative",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-smoked-boar-and-roots",
+        "cook-oriathen-vegetable-and-fish-supper"
+      ],
+      "power": 2,
+      "weight": 3
+    },
+    {
+      "id": "buff-maximum-current-hp-10",
+      "name": "Maximum/current HP +10",
+      "description": "Maximum/current HP +10",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-woodland-feast",
+        "cook-karui-earth-oven-feast",
+        "cook-maraketh-spiced-rhoa-feast",
+        "cook-oriathen-plain-feast",
+        "cook-stygian-underground-feast",
+        "cook-wraeclast-survivor-s-feast"
+      ],
+      "power": 4.66,
+      "weight": 1
+    },
+    {
+      "id": "buff-resistance-to-poison-damage",
+      "name": "resistance to Poison damage",
+      "description": "resistance to Poison damage",
+      "minTier": "rare",
+      "rarities": [
+        "rare",
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-woodland-feast",
+        "cook-oriathen-herb-baked-sea-bass",
+        "cook-oriathen-plain-feast",
+        "cook-wraeclast-survivor-s-feast"
+      ],
+      "power": 3.44,
+      "weight": 3
+    },
+    {
+      "id": "buff-2-on-wisdom-survival-and-dexterity-stealth-checks",
+      "name": "+2 on Wisdom (Survival) and Dexterity (Stealth) checks",
+      "description": "+2 on Wisdom (Survival) and Dexterity (Stealth) checks",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-azmeri-remnant-woodland-feast"
+      ],
+      "power": 6.16,
+      "weight": 1
+    },
+    {
+      "id": "buff-1-temporary-hp",
+      "name": "+1 temporary HP",
+      "description": "+1 temporary HP",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [],
+      "sampleIds": [
+        "cook-ezomyte-oat-bannocks",
+        "cook-kalguur-olive-and-barley",
+        "cook-karui-root-cakes",
+        "cook-maraketh-flatbread-and-dates",
+        "cook-oriathen-barley-pottage",
+        "cook-stygian-roasted-root-cakes",
+        "cook-wraeclast-campfire-stew"
+      ],
+      "power": 0,
+      "weight": 6
+    },
+    {
+      "id": "buff-4-temporary-hp",
+      "name": "+4 temporary HP",
+      "description": "+4 temporary HP",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "reactive",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-barley-broth"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-regain-1d4-hp",
+      "name": "Regain 1d4 HP",
+      "description": "Regain 1d4 HP",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-heather-and-root-pottage",
+        "cook-kalguur-herb-broth",
+        "cook-karui-seaweed-broth",
+        "cook-oriathen-whitefish-broth",
+        "cook-stygian-mushroom-broth",
+        "cook-wraeclast-fish-broth"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-advantage-on-next-save-against-becoming-frightened",
+      "name": "Advantage on next save against becoming Frightened",
+      "description": "Advantage on next save against becoming Frightened",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-heather-and-root-pottage",
+        "cook-oriathen-whitefish-broth"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-10-temporary-hp",
+      "name": "+10 temporary HP",
+      "description": "+10 temporary HP",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-hunter-s-stew"
+      ],
+      "power": 3,
+      "weight": 3
+    },
+    {
+      "id": "buff-resistance-to-cold-damage",
+      "name": "resistance to Cold damage",
+      "description": "resistance to Cold damage",
+      "minTier": "rare",
+      "rarities": [
+        "rare",
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-smoked-venison",
+        "cook-ezomyte-clan-feast",
+        "cook-karui-earth-oven-feast",
+        "cook-maraketh-saffron-rice",
+        "cook-maraketh-spiced-rhoa-feast"
+      ],
+      "power": 3.44,
+      "weight": 3
+    },
+    {
+      "id": "buff-maximum-current-hp-12",
+      "name": "Maximum/current HP +12",
+      "description": "Maximum/current HP +12",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-clan-feast"
+      ],
+      "power": 6.41,
+      "weight": 1
+    },
+    {
+      "id": "buff-immunity-to-frightened",
+      "name": "immunity to Frightened",
+      "description": "immunity to Frightened",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-clan-feast",
+        "cook-karui-earth-oven-feast"
+      ],
+      "power": 5.73,
+      "weight": 1
+    },
+    {
+      "id": "buff-2-on-strength-ability-checks",
+      "name": "+2 on Strength ability checks",
+      "description": "+2 on Strength ability checks",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-ezomyte-clan-feast"
+      ],
+      "power": 6.41,
+      "weight": 1
+    },
+    {
+      "id": "buff-1-on-wisdom-insight-checks",
+      "name": "+1 on Wisdom (Insight) checks",
+      "description": "+1 on Wisdom (Insight) checks",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-kalguur-fig-cakes"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-1-on-wisdom-perception-checks",
+      "name": "+1 on Wisdom (Perception) checks",
+      "description": "+1 on Wisdom (Perception) checks",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-kalguur-herb-broth"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-6-temporary-hp",
+      "name": "+6 temporary HP",
+      "description": "+6 temporary HP",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-honey-glazed-fish"
+      ],
+      "power": 1.66,
+      "weight": 3
+    },
+    {
+      "id": "buff-1-on-intelligence-ability-checks",
+      "name": "+1 on Intelligence ability checks",
+      "description": "+1 on Intelligence ability checks",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-honey-glazed-fish"
+      ],
+      "power": 1.66,
+      "weight": 3
+    },
+    {
+      "id": "buff-1-on-wisdom-perception-checks-for-8-hours-rebalanced-draft",
+      "name": "+1 on Wisdom (Perception) checks for 8 hours (rebalanced draft)",
+      "description": "+1 on Wisdom (Perception) checks for 8 hours (rebalanced draft)",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-honey-glazed-fish"
+      ],
+      "power": 1.66,
+      "weight": 3
+    },
+    {
+      "id": "buff-advantage-on-intelligence-saves-against-spells",
+      "name": "Advantage on Intelligence saves against spells",
+      "description": "Advantage on Intelligence saves against spells",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-kalguur-herb-baked-lamb"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-2-on-wisdom-ability-checks-for-8-hours-rebalanced-draft",
+      "name": "+2 on Wisdom ability checks for 8 hours (rebalanced draft)",
+      "description": "+2 on Wisdom ability checks for 8 hours (rebalanced draft)",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-kalguur-herb-baked-lamb"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-maximum-current-hp-8",
+      "name": "Maximum/current HP +8",
+      "description": "Maximum/current HP +8",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-fish-and-olive-banquet"
+      ],
+      "power": 6,
+      "weight": 1
+    },
+    {
+      "id": "buff-advantage-on-intelligence-saves",
+      "name": "Advantage on Intelligence saves",
+      "description": "Advantage on Intelligence saves",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-fish-and-olive-banquet"
+      ],
+      "power": 6,
+      "weight": 1
+    },
+    {
+      "id": "buff-2-on-intelligence-ability-checks",
+      "name": "+2 on Intelligence ability checks",
+      "description": "+2 on Intelligence ability checks",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-fish-and-olive-banquet"
+      ],
+      "power": 6,
+      "weight": 1
+    },
+    {
+      "id": "buff-once-during-the-meal-effect-use-an-action-to-sense-whether-magic-is-present-within-10-ft-for-1-minute-but-not-its-location-or-school",
+      "name": "once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school",
+      "description": "once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-fish-and-olive-banquet"
+      ],
+      "power": 6,
+      "weight": 1
+    },
+    {
+      "id": "buff-blocked-by-total-cover-manual-gm-adjudication-rebalanced-draft",
+      "name": "blocked by total cover (manual GM adjudication, rebalanced draft)",
+      "description": "blocked by total cover (manual GM adjudication, rebalanced draft)",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-kalguur-fish-and-olive-banquet"
+      ],
+      "power": 6,
+      "weight": 1
+    },
+    {
+      "id": "buff-swimming-speed-equal-to-half-walking-speed",
+      "name": "Swimming Speed equal to half walking Speed",
+      "description": "Swimming Speed equal to half walking Speed",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-karui-seaweed-broth"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-hold-breath-for-30-minutes",
+      "name": "hold breath for 30 minutes",
+      "description": "hold breath for 30 minutes",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-karui-smoked-fish"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-swimming-speed-equal-to-walking-speed",
+      "name": "Swimming Speed equal to walking Speed",
+      "description": "Swimming Speed equal to walking Speed",
+      "minTier": "rare",
+      "rarities": [
+        "rare",
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-karui-hot-stone-game",
+        "cook-karui-earth-oven-feast"
+      ],
+      "power": 1.33,
+      "weight": 3
+    },
+    {
+      "id": "buff-1-on-strength-athletics-checks-while-swimming",
+      "name": "+1 on Strength (Athletics) checks while swimming",
+      "description": "+1 on Strength (Athletics) checks while swimming",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-karui-hot-stone-game"
+      ],
+      "power": 1.33,
+      "weight": 3
+    },
+    {
+      "id": "buff-breathe-underwater",
+      "name": "breathe underwater",
+      "description": "breathe underwater",
+      "minTier": "rare",
+      "rarities": [
+        "rare",
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-karui-shellfish-and-greens",
+        "cook-karui-earth-oven-feast"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-resistance-to-cold-damage-while-submerged",
+      "name": "resistance to Cold damage while submerged",
+      "description": "resistance to Cold damage while submerged",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "reactive",
+        "curative",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-karui-shellfish-and-greens"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-1-fire-damage-on-the-next-successful-weapon-hit",
+      "name": "+1 Fire damage on the next successful weapon hit",
+      "description": "+1 Fire damage on the next successful weapon hit",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-maraketh-spiced-rhoa-skewers"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-1-on-dexterity-ability-checks",
+      "name": "+1 on Dexterity ability checks",
+      "description": "+1 on Dexterity ability checks",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "poisonous",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-maraketh-spiced-rhoa"
+      ],
+      "power": 1.66,
+      "weight": 3
+    },
+    {
+      "id": "buff-advantage-on-initiative-rolls",
+      "name": "Advantage on Initiative rolls",
+      "description": "Advantage on Initiative rolls",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-maraketh-saffron-rice"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-10-ft-speed",
+      "name": "+10 ft Speed",
+      "description": "+10 ft Speed",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-maraketh-spiced-rhoa-feast"
+      ],
+      "power": 6.53,
+      "weight": 1
+    },
+    {
+      "id": "buff-advantage-on-initiative",
+      "name": "Advantage on Initiative",
+      "description": "Advantage on Initiative",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-maraketh-spiced-rhoa-feast"
+      ],
+      "power": 6.53,
+      "weight": 1
+    },
+    {
+      "id": "buff-once-during-the-24-hour-meal-effect-activate-a-1-minute-surge-as-a-bonus-action-deal-1d4-damage-on-the-first-weapon-hit-on-each-of-your-turns-during-the-surge",
+      "name": "once during the 24-hour meal effect, activate a 1-minute surge as a Bonus Action: deal +1d4 damage on the first weapon hit on each of your turns during the surge",
+      "description": "once during the 24-hour meal effect, activate a 1-minute surge as a Bonus Action: deal +1d4 damage on the first weapon hit on each of your turns during the surge",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-maraketh-spiced-rhoa-feast"
+      ],
+      "power": 6.53,
+      "weight": 1
+    },
+    {
+      "id": "buff-1-on-constitution-ability-checks",
+      "name": "+1 on Constitution ability checks",
+      "description": "+1 on Constitution ability checks",
+      "minTier": "common",
+      "rarities": [
+        "common",
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-oriathen-barley-and-greens",
+        "cook-wraeclast-root-cakes",
+        "cook-wraeclast-mixed-stew"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-advantage-on-saving-throws-made-to-avoid-or-end-the-charmed-condition",
+      "name": "Advantage on saving throws made to avoid or end the Charmed condition",
+      "description": "Advantage on saving throws made to avoid or end the Charmed condition",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-oriathen-herb-baked-sea-bass"
+      ],
+      "power": 3.44,
+      "weight": 3
+    },
+    {
+      "id": "buff-immunity-to-poisoned",
+      "name": "immunity to Poisoned",
+      "description": "immunity to Poisoned",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-oriathen-plain-feast"
+      ],
+      "power": 4.66,
+      "weight": 1
+    },
+    {
+      "id": "buff-2-on-wisdom-ability-checks",
+      "name": "+2 on Wisdom ability checks",
+      "description": "+2 on Wisdom ability checks",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-oriathen-plain-feast"
+      ],
+      "power": 4.66,
+      "weight": 1
+    },
+    {
+      "id": "buff-advantage-on-saving-throws-against-becoming-frightened-rebalanced-draft",
+      "name": "Advantage on saving throws against becoming Frightened (rebalanced draft",
+      "description": "Advantage on saving throws against becoming Frightened (rebalanced draft",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-oriathen-plain-feast"
+      ],
+      "power": 4.66,
+      "weight": 1
+    },
+    {
+      "id": "buff-no-blanket-frightened-immunity",
+      "name": "no blanket Frightened immunity)",
+      "description": "no blanket Frightened immunity)",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-oriathen-plain-feast"
+      ],
+      "power": 4.66,
+      "weight": 1
+    },
+    {
+      "id": "buff-gain-darkvision-30-ft-or-extend-existing-darkvision-by-10-ft",
+      "name": "gain Darkvision 30 ft or extend existing Darkvision by 10 ft",
+      "description": "gain Darkvision 30 ft or extend existing Darkvision by 10 ft",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-stygian-mushroom-broth"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-1-on-wisdom-perception-checks-in-darkness",
+      "name": "+1 on Wisdom (Perception) checks in darkness",
+      "description": "+1 on Wisdom (Perception) checks in darkness",
+      "minTier": "common",
+      "rarities": [
+        "common",
+        "rare"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-stygian-cave-fish-pottage",
+        "cook-stygian-cave-fish-stew"
+      ],
+      "power": 0.5,
+      "weight": 6
+    },
+    {
+      "id": "buff-darkvision-60-ft-or-30-ft-to-existing-darkvision-maximum-120-ft",
+      "name": "Darkvision 60 ft or +30 ft to existing Darkvision (maximum 120 ft)",
+      "description": "Darkvision 60 ft or +30 ft to existing Darkvision (maximum 120 ft)",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-stygian-cave-fish-stew"
+      ],
+      "power": 1,
+      "weight": 3
+    },
+    {
+      "id": "buff-regain-2d8-hp-on-finishing",
+      "name": "Regain 2d8 HP on finishing",
+      "description": "Regain 2d8 HP on finishing",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-stygian-fermented-mushroom-hotpot"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-tremorsense-10-ft-for-1-hour-after-finishing-only-for-creatures-touching-the-same-continuous-solid-surface-draft",
+      "name": "Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface (draft",
+      "description": "Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface (draft",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-stygian-fermented-mushroom-hotpot"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-gm-adjudicates",
+      "name": "GM adjudicates)",
+      "description": "GM adjudicates)",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-stygian-fermented-mushroom-hotpot"
+      ],
+      "power": 3.77,
+      "weight": 3
+    },
+    {
+      "id": "buff-darkvision-120-ft-or-extend-existing-to-150-ft-maximum",
+      "name": "Darkvision 120 ft (or extend existing to 150 ft maximum)",
+      "description": "Darkvision 120 ft (or extend existing to 150 ft maximum)",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-stygian-underground-feast"
+      ],
+      "power": 6.2,
+      "weight": 1
+    },
+    {
+      "id": "buff-tremorsense-30-ft-only-for-creatures-touching-the-same-continuous-solid-surface",
+      "name": "Tremorsense 30 ft only for creatures touching the same continuous solid surface",
+      "description": "Tremorsense 30 ft only for creatures touching the same continuous solid surface",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-stygian-underground-feast"
+      ],
+      "power": 6.2,
+      "weight": 1
+    },
+    {
+      "id": "buff-resistance-to-poison-damage-draft",
+      "name": "resistance to Poison damage (draft",
+      "description": "resistance to Poison damage (draft",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-stygian-underground-feast"
+      ],
+      "power": 6.2,
+      "weight": 1
+    },
+    {
+      "id": "buff-gm-adjudicates-unusual-terrain",
+      "name": "GM adjudicates unusual terrain)",
+      "description": "GM adjudicates unusual terrain)",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "reactive",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-stygian-underground-feast"
+      ],
+      "power": 6.2,
+      "weight": 1
+    },
+    {
+      "id": "buff-1-on-strength-athletics-checks",
+      "name": "+1 on Strength (Athletics) checks",
+      "description": "+1 on Strength (Athletics) checks",
+      "minTier": "common",
+      "rarities": [
+        "common"
+      ],
+      "affinities": [
+        "reactive",
+        "poisonous"
+      ],
+      "sampleIds": [
+        "cook-wraeclast-fish-broth"
+      ],
+      "power": 1,
+      "weight": 6
+    },
+    {
+      "id": "buff-advantage-on-constitution-saving-throws-made-to-resist-extreme-heat-cold-dehydration-or-forced-marching-when-a-save-is-called-for",
+      "name": "Advantage on Constitution saving throws made to resist extreme heat, cold, dehydration or forced marching (when a save is called for)",
+      "description": "Advantage on Constitution saving throws made to resist extreme heat, cold, dehydration or forced marching (when a save is called for)",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-wraeclast-mixed-stew"
+      ],
+      "power": 1.33,
+      "weight": 3
+    },
+    {
+      "id": "buff-2-on-wisdom-survival-and-wisdom-perception-checks",
+      "name": "+2 on Wisdom (Survival) and Wisdom (Perception) checks",
+      "description": "+2 on Wisdom (Survival) and Wisdom (Perception) checks",
+      "minTier": "rare",
+      "rarities": [
+        "rare"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative",
+        "reactive"
+      ],
+      "sampleIds": [
+        "cook-wraeclast-roast-game"
+      ],
+      "power": 5.66,
+      "weight": 3
+    },
+    {
+      "id": "buff-advantage-on-constitution-saves",
+      "name": "Advantage on Constitution saves",
+      "description": "Advantage on Constitution saves",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-wraeclast-survivor-s-feast"
+      ],
+      "power": 4.93,
+      "weight": 1
+    },
+    {
+      "id": "buff-ignore-nonmagical-difficult-terrain",
+      "name": "ignore nonmagical difficult terrain",
+      "description": "ignore nonmagical difficult terrain",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-wraeclast-survivor-s-feast"
+      ],
+      "power": 4.93,
+      "weight": 1
+    },
+    {
+      "id": "buff-once-during-duration-reroll-a-failed-saving-throw",
+      "name": "once during duration reroll a failed saving throw",
+      "description": "once during duration reroll a failed saving throw",
+      "minTier": "exotic",
+      "rarities": [
+        "exotic"
+      ],
+      "affinities": [
+        "poisonous",
+        "curative"
+      ],
+      "sampleIds": [
+        "cook-wraeclast-survivor-s-feast"
+      ],
+      "power": 4.93,
+      "weight": 1
+    }
+  ]
+}
