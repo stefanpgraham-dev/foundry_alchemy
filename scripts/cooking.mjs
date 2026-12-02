@@ -174,7 +174,7 @@ export function cookingView(app){
    if(!app.cookingBaseId)throw Error('Choose a base ingredient from your inventory.');
    plan=planCustomCooking(actor,tier,selectedInputs(app,tier,batch,config),app.services.mappings(),app.services.herbs,config,batch,app.cookingBaseId);
    if(!Object.keys(plan.cost).length&&tier!=='common')throw Error('Add at least one prepared reagent to cook a Rare or Exotic experimental meal.');
-   if(!eligibleBuffs(cookingBuffItems(),tier,plan.cost).some(b=>b.power<=plan.budget+1e-8))throw Error('No eligible Cooking Buffs in the configured Buff folder. Ask the GM to populate buffs.');
+   if(!eligibleBuffs(cookingBuffItems(),tier,plan.cost).some(b=>b.power<=plan.budget+1e-8))throw Error('No legal meal effects for these reagents. Change the mix or ask the GM to check cooking buffs.');
  }catch(e){problem=e.message;plan=null;}
  const amount=custom?RECIPE_PORTIONS[tier]:recipe?.portions||0;
  const tool=toolEligible(actor),qual=tool.carried&&tool.proficient;
@@ -410,7 +410,7 @@ export function cookingSetupView(app){
  '<div class="awb-mapping-list">'+(base||'<p>No food sources mapped yet. Drag an Item below.</p>')+'</div>'+
  '<div class="awb-recipe-drop" data-cooking-drop="food"><i class="fas fa-bread-slice"></i> Drop base Food Item here — World or compendium</div>'+
  '<button type="button" data-action="gm-cooking-save-food">Save Food Supply values</button>'+
- '<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium under GM Setup → Directories. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
+ '<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium in the Cooking source section above. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
  '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-import-general-ingredients">Import General Cooking Ingredients</button>'+
  '<button type="button" data-action="gm-cooking-import-wraeclast-ingredients">Import Wraeclast Cooking Ingredients</button></div>'+
  '<h3>Import sample Item libraries</h3>'+
@@ -432,7 +432,7 @@ export function cookingSetupView(app){
  '<label class="awb-field"><span>Required reagents (JSON)</span><textarea rows="4" data-cooking-field="cost">'+escape(JSON.stringify(selected.cost,null,2))+'</textarea></label>'+
  '<label class="awb-field"><span>Effects (fixed)</span><textarea rows="3" data-cooking-field="effects">'+escape(selected.effects)+'</textarea></label>'+
  '<label><input type="checkbox" data-cooking-field="enabled" '+(selected.enabled!==false?'checked':'')+'> Enabled</label>'+
- '<div class="awb-bottom"><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">Save Recipe</button></div></div>':'<p>No recipes populated yet. Start with Default Food.</p>')+
+ '<div class="awb-bottom"><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">Save Recipe</button></div></div>':'<p>No recipes populated yet. Import Default Meals to begin.</p>')+
  '<p class="awb-muted">Reference recipes and experimental meals use the same Buff pool. Inspect the sample validation results using the button below.</p>'+
  '<button type="button" data-action="gm-cooking-validate">Validate sample recipe effects</button>'+
  '</section>';

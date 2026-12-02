@@ -25,6 +25,13 @@ function actorReagents(actor,mappings){return findMatchedInventory(actor,mapping
 export function drinkView(app){
  const counts={};for(const row of actorReagents(app.actor,app.services.mappings()))counts[row.key]=(counts[row.key]||0)+row.quantity;
  const elig=brewerEligibility(app.actor),selected=app.drinkSelections||{};
+ for(const category of CATEGORIES){
+  const row=selected[category];if(!row?.tier)continue;
+  const available=counts[row.tier+'_'+category]||0;
+  if(!available){delete selected[category];continue;}
+  row.quantity=Math.max(1,Math.min(2,available,Number(row.quantity)||1));
+ }
+ const hasReagents=CATEGORIES.some(category=>selected[category]?.tier);
  const kinds=Object.entries(DRINKS).map(([id,d])=>'<option value="'+id+'" '+(app.drinkKind===id?'selected':'')+'>'+d.label+' · '+d.hours+' hours · CON DC '+d.dc+'</option>').join('');
  const doseItems=[...(app.actor?.items||[])].filter(item=>item.getFlag?.(MID,'drink') && Number(item.system?.uses?.spent||0)<Number(item.system?.uses?.max||0));
  const doses=doseItems.length?'<h3>Ready to drink</h3><div class="awb-mapping-list">'+doseItems.map(item=>'<div class="awb-mapping-card"><strong>'+esc(item.name)+'</strong><small>'+esc(Number(item.system.uses.max)-Number(item.system.uses.spent||0))+' doses left</small><button type="button" data-action="drink-dose" data-drink-item="'+esc(item.id)+'">Drink Dose</button></div>').join('')+'</div>':'';
@@ -46,7 +53,7 @@ export function drinkView(app){
   '<div class="awb-mapping-list">'+rows+'</div>'+doses+
   (!elig.ok?'<p class="awb-alert awb-alert-warn">'+esc(elig.errors.join(' '))+'</p>':'')+
   '<div class="awb-bottom"><small>'+esc(elig.ok?'Intelligence (Brewer’s Supplies), '+(elig.multiplier===2?'expertise':'proficient'):'Brewer’s Supplies required')+'</small>'+
-  '<button type="button" class="awb-primary" data-action="drink-brew" '+(elig.ok?'':'disabled')+'>Brew Drink</button></div></section>';
+  '<button type="button" class="awb-primary" data-action="drink-brew" '+(elig.ok&&hasReagents?'':'disabled')+'>Brew Drink</button></div></section>';
 }
 export function drinkInput(app,event){
  const el=event.target;if(el.matches?.('[data-drink-kind]')){app.drinkKind=el.value;return true;}
@@ -54,7 +61,7 @@ export function drinkInput(app,event){
  if(!category)return false;
  app.drinkSelections??={};
  const row=app.drinkSelections[category]||{tier:'',quantity:1,boost:'positive'};
- if(el.dataset.drinkTier)row.tier=el.value;
+ if(el.dataset.drinkTier){row.tier=el.value;row.quantity=1;row.boost='positive';}
  else if(el.dataset.drinkQty)row.quantity=Number(el.value);
  else row.boost=el.value;
  app.drinkSelections[category]=row;

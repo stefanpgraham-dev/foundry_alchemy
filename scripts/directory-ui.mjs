@@ -12,7 +12,24 @@ const label=value=>String(value||'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUp
 const image=item=>'<img class="awb-art" src="'+esc(item?.img||'icons/svg/item-bag.svg')+'" alt="">';
 const button=(action,text,extra='')=>'<button type="button" data-action="'+action+'" '+extra+'>'+esc(text)+'</button>';
 const mappings=(app)=>app.mappingDraft||structuredClone(app.services.mappings());
-const config=(app)=>app.directoryDraft||app.services.directories();
+// Staged source changes belong only to the current setup section.
+export const DIRECTORY_FIELDS={
+ directories:['herbFolderId','herbPackIds','reagentFolderId','reagentPackIds','potionFolderId','potionPackIds','includeSubfolders','rarityMap'],
+ cooking:['cookingFolderId','cookingPackIds'],
+ creature:['creatureFolderId','creaturePackIds']
+};
+const scopeOf=app=>Object.hasOwn(DIRECTORY_FIELDS,app.gmKind)?app.gmKind:null;
+export function directoryConfigFor(app){
+ const scope=scopeOf(app);
+ return normalizeDirectoryConfig({...app.services.directories(),...(scope?app.directoryDrafts?.[scope]:null)});
+}
+export function stageDirectory(app,changes){
+ const scope=scopeOf(app);
+ if(!scope||Object.keys(changes).some(key=>!DIRECTORY_FIELDS[scope].includes(key)))throw Error('Source settings belong to another tab.');
+ app.directoryDrafts??={};
+ app.directoryDrafts[scope]={...app.directoryDrafts[scope],...changes};
+}
+const config=directoryConfigFor;
 const report=(app)=>app.services.directoryReport()||{issues:[]};
 
 function folderName(id){
@@ -61,6 +78,7 @@ export function directoryView(app){
   const creatureOn=app.services.creatureEnabled?.()!==false;
  if(!enabled&&app.gmKind==='gathering')app.gmKind='general';
  if(!drinkOn&&app.gmKind==='drinks')app.gmKind='general';
+ if(!cookOn&&app.gmKind==='cooking')app.gmKind='general';
   if(!creatureOn&&app.gmKind==='creature')app.gmKind='general';
  const current=normalizeDirectoryConfig(config(app)),r=report(app),map=mappings(app),kind=app.gmKind;
  const issues=r.issues||[];
@@ -68,33 +86,22 @@ export function directoryView(app){
  const suggestLegacy=legacyPotionAvailable&&current.potionPackIds.includes('dnd5e.equipment24')&&!current.potionPackIds.includes('dnd5e.items');
  const legacyHint=suggestLegacy?'<small>The 2024 equipment pack includes a generic Potion of Resistance rather than each damage type. To link the separate resistance recipes, add the legacy SRD Item pack as a second potion source.</small>'+
   button('gm-add-legacy-potions','Add SRD 5.1 Items as potion source'):'';
- const foldersBar='<div class="awb-folder-switches">'+
-  '<div><strong>Gatherable herb sources</strong><small>Only herbs in gathering tables · World Item folder (optional)</small><span>'+esc(folderName(current.herbFolderId))+'</span>'+
-  '<div class="awb-source-buttons">'+button('gm-pick-herbs','Pick Gatherable Herbs folder')+
-  (current.herbFolderId?button('gm-clear-herbs','Clear folder'):'')+'</div>'+
-  '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.herbPackIds))+'</span>'+
-  button('gm-pick-herb-packs','Choose herb compendiums')+'</div>'+
-  '<div><strong>Cooking raw ingredient sources</strong><small>Separate folder; prepare into shared reagents</small><span>'+esc(folderName(current.cookingFolderId))+'</span>'+
-   '<div class="awb-source-buttons">'+button('gm-pick-cooking','Pick Cooking Ingredients folder')+
-   (current.cookingFolderId?button('gm-clear-cooking','Clear folder'):'')+'</div>'+
-   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.cookingPackIds))+'</span>'+
-   button('gm-pick-cooking-packs','Choose Cooking Ingredient compendiums')+'</div>'+
-  '<div><strong>Creature material sources</strong><small>Separate World Item folder (optional)</small><span>'+esc(folderName(current.creatureFolderId))+'</span>'+ 
-   '<div class="awb-source-buttons">'+button('gm-pick-creatures','Pick creature material folder')+
-   (current.creatureFolderId?button('gm-clear-creatures','Clear folder'):'')+'</div>'+ 
-   '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.creaturePackIds))+'</span>'+ 
-   button('gm-pick-creature-packs','Choose creature material compendiums')+'</div>'+ 
-   '<div><strong>Reagent sources</strong><small>World Item folder (optional)</small><span>'+esc(folderName(current.reagentFolderId))+'</span>'+
-  '<div class="awb-source-buttons">'+button('gm-pick-reagents','Pick reagent folder')+
-  (current.reagentFolderId?button('gm-clear-reagents','Clear folder'):'')+'</div>'+
-  '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.reagentPackIds))+'</span>'+
-  button('gm-pick-reagent-packs','Choose reagent compendiums')+'</div>'+
-  '<div><strong>Potion sources</strong><small>World Item folder (optional)</small><span>'+esc(folderName(current.potionFolderId))+'</span>'+
-  '<div class="awb-source-buttons">'+button('gm-pick-potions','Pick potion folder')+
-  (current.potionFolderId?button('gm-clear-potions','Clear folder'):'')+'</div>'+
-  '<small>Item compendiums (optional)</small><span>'+esc(packNames(current.potionPackIds))+'</span>'+
-  button('gm-pick-potion-packs','Choose potion compendiums')+legacyHint+'</div>'+
-  '</div>';
+ const sourceCard=(title,description,field,folderAction,packAction)=>'<div><strong>'+esc(title)+'</strong><small>'+esc(description)+'</small><span>'+esc(folderName(current[field+'FolderId']))+'</span>'+
+  '<div class="awb-source-buttons">'+button('gm-pick-'+folderAction,'Pick '+title+' folder')+
+  (current[field+'FolderId']?button('gm-clear-'+folderAction,'Clear folder'):'')+'</div>'+
+  '<small>Item compendiums (optional)</small><span>'+esc(packNames(current[field+'PackIds']))+'</span>'+
+  button('gm-pick-'+packAction+'-packs','Choose compendiums')+(field==='potion'?legacyHint:'')+'</div>';
+ const sourceCards={
+  herb:sourceCard('Herb sources','Shared raw materials; only gatherable herbs enter biome tables.','herb','herbs','herb'),
+  reagent:sourceCard('Reagent sources','Shared by all crafting subsystems.','reagent','reagents','reagent'),
+  potion:sourceCard('Potion sources','Recipe output templates.','potion','potions','potion'),
+  cooking:sourceCard('Cooking Ingredients','Raw cooking ingredients are prepared into shared reagents.','cooking','cooking','cooking'),
+  creature:sourceCard('Creature materials','Dedicated tissue and creature material sources.','creature','creatures','creature')
+ };
+ const sourceGroup=(...keys)=>'<div class="awb-folder-switches">'+keys.map(k=>sourceCards[k]).join('')+'</div>';
+ const sourceFooter='<div class="awb-bottom"><small>'+(app.directoryDrafts?.[kind]?'Unsaved source selections in this tab. ':'')+'Refresh updates the shared catalogue; existing inventory is not deleted.</small>'+
+  (app.directoryDrafts?.[kind]?button('gm-discard-sources','Discard changes'):'')+button('gm-refresh','Apply / refresh sources','class="awb-primary"')+'</div>';
+ const optionalSources=(key,title)=>'<details class="awb-config-rollup" data-rule-section="'+key+'-sources"'+((app.ruleSectionsDraft||app.services.ruleSections?.()||{})[key+'-sources']===false?'':' open')+'><summary data-rule-toggle="'+key+'-sources">'+title+'</summary><div class="awb-config-body">'+sourceGroup(key)+sourceFooter+'</div></details>';
  const recursive='<label class="awb-directory-recursive"><input type="checkbox" data-directory-recursive '+(current.includeSubfolders?'checked':'')+'> Include subfolders recursively</label>';
  const rarityNames={common:'Common',uncommon:'Uncommon',rare:'Rare',veryrare:'Very Rare',legendary:'Legendary',artifact:'Artifact'};
  const choices=[['common','Common'],['rare','Rare'],['exotic','Exotic'],['unknown','Not categorised']];
@@ -103,7 +110,7 @@ export function directoryView(app){
    choices.map(([value,title])=>'<option value="'+value+'" '+(current.rarityMap[type]===value?'selected':'')+'>'+title+'</option>').join('')+
    '</select></label>').join('');
  const raritySetup='<details class="awb-rarity-setup"><summary>D&D item rarity → Alchemy tier</summary>'+
-  '<p class="awb-muted">Controls how herbs are categorised from system.rarity or system.rarities. Does not change their linked reagent outputs or potion brewing DCs.</p>'+
+  '<p class="awb-muted">Controls how shared raw materials are categorised from Item rarity. Does not change their linked reagent outputs or potion brewing DCs.</p>'+
   '<div class="awb-rarity-grid">'+rarityOptions+'</div></details>';
  const nav='<div class="awb-subtabs">'+[
   ['general','General'],['directories','Directories'],['herbs','Materials ('+app.services.herbs.length+')'],
@@ -116,19 +123,19 @@ export function directoryView(app){
  else if(kind==='rules')body=rulesView(app,'potions');
  else if(kind==='gathering')body=rulesView(app,'gathering')+gatherSetupView(app);
  else if(kind==='drinks')body=rulesView(app,'drinks');
- else if(kind==='creature')body=rulesView(app,'creature')+creatureSetupView(app);
-  else if(kind==='cooking')body=cookingSetupView(app);
+ else if(kind==='creature')body=optionalSources('creature','Creature material sources')+rulesView(app,'creature')+creatureSetupView(app);
+  else if(kind==='cooking')body=optionalSources('cooking','Cooking ingredient sources')+cookingSetupView(app);
  else if(kind==='general')body=rulesView(app,'general');
  else if(kind==='directories'){
-  body='<p class="awb-muted">Choose World Item folders, Item compendiums, or both. Herbs must link to their reagent Items. Potion sources are optional: matching recipe names are linked automatically; existing explicit output links remain authoritative.</p>'+
-   foldersBar+recursive+raritySetup+
+  body='<p class="awb-muted">Choose World Item folders, Item compendiums, or both. Raw materials must link to their reagent Items. Cooking and Creature source mappings are managed in their own tabs. Potion sources are optional: matching recipe names are linked automatically; existing explicit output links remain authoritative.</p>'+
+   sourceGroup('herb','reagent','potion')+recursive+raritySetup+
    '<div class="awb-folder-summary">'+
    '<span><strong>'+Number(r.validHerbs||0)+'</strong> raw materials imported</span>'+
    '<span><strong>'+Number(r.mappedReagents||0)+'/9</strong> reagents mapped</span>'+
    '<span><strong>'+Number(r.mappedPotions||0)+'/'+app.services.recipes.length+'</strong> recipe outputs linked</span>'+
    '<span><strong>'+Number(r.missingPotions||0)+'</strong> unlinked recipes</span>'+ 
    '<span><strong>'+issues.length+'</strong> notices</span></div>'+
-   '<div class="awb-bottom"><small>Refresh never deletes Items from any character inventory.</small>'+button('gm-refresh','Refresh from sources','class="awb-primary"')+'</div>'+
+   sourceFooter+
    '<h3>Last scan</h3><p class="awb-muted">'+esc(r.scannedAt||'No folder scan has been performed')+
    ' · Added '+(r.added?.length||0)+' · Changed '+(r.changed?.length||0)+' · Removed '+(r.removed?.length||0)+'</p>'+
    '<h3>Validation</h3>'+noteList(issues);
@@ -177,7 +184,7 @@ export function directoryView(app){
    '<label class="awb-gathering-switch"><span><strong>Drink Brewing On</strong><small>Enable drink brewing and its rule reference.</small></span><input type="checkbox" data-drink-brewing-enabled '+(drinkOn?'checked':'')+'></label>'+
   '<label class="awb-gathering-switch"><span><strong>Creature Harvesting On</strong><small>Enable creature harvesting and configuration without deleting materials.</small></span><input type="checkbox" data-creature-harvest-enabled '+(creatureOn?'checked':'')+'></label></div>';
  return '<section class="awb-panel awb-gm"><div class="awb-panel-heading"><div><h2>Alchemy world configuration</h2><p>World-wide sources and subsystem settings · GM-only</p></div>'+
-  button('gm-pending','Pending brews')+'</div>'+nav+
+  (['rules','recipes'].includes(kind)?button('gm-pending','Pending potion brews'):'')+'</div>'+nav+
   (kind==='general'?switches:'')+body+'</section>';
 }
 
@@ -216,14 +223,14 @@ export async function directoryAction(app,action,target){
  }
  if(['gm-clear-herbs','gm-clear-cooking','gm-clear-creatures','gm-clear-reagents','gm-clear-potions'].includes(action)){
   const key=action==='gm-clear-herbs'?'herbFolderId':action==='gm-clear-cooking'?'cookingFolderId':action==='gm-clear-creatures'?'creatureFolderId':action==='gm-clear-reagents'?'reagentFolderId':'potionFolderId';
-  app.directoryDraft={...normalizeDirectoryConfig(config(app)),[key]:''};
+  stageDirectory(app,{[key]:''});
   return true;
  }
  if(action==='gm-add-legacy-potions'){
   if(!itemPacks(game.packs).some(pack=>pack.collection==='dnd5e.items'))
    throw new Error('The SRD 5.1 Items compendium is not available.');
   const cfg=normalizeDirectoryConfig(config(app));
-  app.directoryDraft={...cfg,potionPackIds:[...new Set([...cfg.potionPackIds,'dnd5e.items'])]};
+  stageDirectory(app,{potionPackIds:[...new Set([...cfg.potionPackIds,'dnd5e.items'])]});
   return true; // Staged; GM must review Refresh from sources before applying.
  }
  if(['gm-pick-herb-packs','gm-pick-cooking-packs','gm-pick-creature-packs','gm-pick-reagent-packs','gm-pick-potion-packs'].includes(action)){
@@ -244,7 +251,7 @@ export async function directoryAction(app,action,target){
     {action:'cancel',label:'Cancel'}],rejectClose:false
   });
   if(!chosen)return true;
-  app.directoryDraft={...normalizeDirectoryConfig(config(app)),[key]:chosen};
+  stageDirectory(app,{[key]:chosen});
   return true;
  }
  if(['gm-pick-herbs','gm-pick-cooking','gm-pick-creatures','gm-pick-reagents','gm-pick-potions'].includes(action)){
@@ -259,18 +266,19 @@ export async function directoryAction(app,action,target){
    rejectClose:false
   });
   if(!choice)return true;
-  app.directoryDraft={...config(app),[key]:choice};
+  stageDirectory(app,{[key]:choice});
   // Source selections are staged until the GM reviews Refresh from sources.
   return true;
  }
+ if(action==='gm-discard-sources'){if(scopeOf(app)&&app.directoryDrafts)delete app.directoryDrafts[scopeOf(app)];return true;}
  if(action==='gm-refresh'){await refreshWithConfirmation(app);return true;}
  return false;
 }
 
 async function refreshWithConfirmation(app){
  const proposed=normalizeDirectoryConfig(config(app));
- if(!(hasSources(proposed,'herb')||hasSources(proposed,'creature'))||!hasSources(proposed,'reagent'))
-  throw new Error('Choose a source for herbs or creature materials, and a source for reagents.');
+ if(!(hasSources(proposed,'herb')||hasSources(proposed,'creature')||hasSources(proposed,'cooking'))||!hasSources(proposed,'reagent'))
+  throw new Error('Choose at least one raw-material source (herbs, cooking or creature materials) and a reagent source.');
  const scan=await app.services.previewDirectories(proposed),r=scan.report;
  const shortIssues=r.issues.slice(0,12).map(i=>'<li><strong>'+esc(i.name)+'</strong>: '+esc(i.problem)+'</li>').join('');
  const issueText=r.issues.length?'<h3>Validation notices ('+r.issues.length+')</h3><ul>'+shortIssues+'</ul>'+(r.issues.length>12?'<p>Additional issues will appear in GM validation.</p>':''):'<p>No validation notices.</p>';
@@ -289,6 +297,6 @@ async function refreshWithConfirmation(app){
  });
  if(!accepted)return;
  const result=await app.services.refreshDirectories(proposed);
- app.directoryDraft=null;app.mappingDraft=null;
+ if(scopeOf(app)&&app.directoryDrafts)delete app.directoryDrafts[scopeOf(app)];app.mappingDraft=null;
  app.notice={text:'Updated '+result.validHerbs+' herbs, '+result.mappedReagents+'/9 reagents and '+result.mappedPotions+'/'+app.services.recipes.length+' recipe output links ('+result.missingPotions+' unlinked).',kind:result.missingPotions?'warn':'good'};
 }

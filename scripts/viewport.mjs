@@ -1,5 +1,5 @@
 /** Preserve scroll and editing position across ApplicationV2 HTML replacements. */
-const SCROLLERS=['.awb-main','.awb-mapping-list','.awb-recipe-list','.awb-item-list','.awb-recipe-library-list','.awb-recipe-editor-panel'];
+const SCROLLERS=['.awb-main','.awb-mapping-list','.awb-recipe-list','.awb-item-list','.awb-recipe-library-list','.awb-recipe-editor-panel','.awb-cooking-reagent-list'];
 
 export function captureWorkbenchViewport(content,activeElement=null) {
   const scroll=Object.fromEntries(SCROLLERS.map(selector=>{
@@ -11,7 +11,7 @@ export function captureWorkbenchViewport(content,activeElement=null) {
   let selection=null;
   if(editing)try{selection={start:activeElement.selectionStart,end:activeElement.selectionEnd};}catch{}
   // Track editable recipe fields, not just the legacy UUID inputs.
-  const focusData=['recipeSearch','recipeName','recipeQty','recipeDc','recipeHours','recipeTestBatch','recipeFilter','recipeSort'];
+  const focusData=['recipeSearch','recipeName','recipeQty','recipeDc','recipeHours','recipeTestBatch','recipeFilter','recipeSort','search','cookingSearch','cookingName','cookingDescription','cookingQty','cookingBase','ruleField','drinkTier','drinkQty','gatherDc','gatherWeight'];
   const focusKey=focusData.find(key=>activeElement?.dataset?.[key]!==undefined)||null;
   const focusValue=focusKey?activeElement.dataset[focusKey]:null;
   if(focusKey && !selection)try{selection={start:activeElement.selectionStart,end:activeElement.selectionEnd};}catch{}

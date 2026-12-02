@@ -42,7 +42,7 @@ globalThis.game={
  items:{contents:[]},
  packs:[],
 };
-const {directoryView}=await import('../scripts/directory-ui.mjs');
+const {directoryView,directoryConfigFor,stageDirectory}=await import('../scripts/directory-ui.mjs');
 const {rulesView}=await import('../scripts/rules-ui.mjs');
 
 let persisted=defaultRules();
@@ -70,7 +70,7 @@ assert(!html.includes('Pick raw-material folder'),'directory content does not le
 
 app.gmKind='rules';html=directoryView(app);
 assert(html.includes('Potion Rules'));
-assert(html.includes('Optional Brewing Rules'));
+assert(!html.includes('Optional Brewing Rules'),'empty optional potion placeholder removed');
 assert(!html.includes('data-rule-field="gathering.findDC"'));
 assert(html.includes('data-rule-field="dc.common"'));
 assert(html.includes('data-action="gm-rules-save"'));
@@ -81,6 +81,22 @@ assert(html.includes('data-rule-toggle="potion-critical"'),'subsections individu
 app.services.gatheringEnabled=()=>true;
 app.gmKind='general';html=directoryView(app);
 assert(html.includes('data-gm-kind="gathering"'),'Gathering Rules appears when enabled');
+assert(!html.includes('Herb finding:'),'Gathering mechanics do not leak into General');
+assert(!html.includes('gm-pending'),'Potion jobs do not appear in General');
+app.gmKind='directories';html=directoryView(app);
+assert(!html.includes('gm-pick-cooking')&&!html.includes('gm-pick-creatures'),'Optional source controls do not leak into shared directories');
+stageDirectory(app,{herbFolderId:'staged-herbs'});
+app.gmKind='cooking';stageDirectory(app,{cookingFolderId:'staged-cooking'});
+assert.equal(directoryConfigFor(app).herbFolderId,'','Cooking saves do not include unsaved shared selections');
+assert.equal(directoryConfigFor(app).cookingFolderId,'staged-cooking');
+app.gmKind='directories';
+assert.equal(directoryConfigFor(app).herbFolderId,'staged-herbs');
+assert.equal(directoryConfigFor(app).cookingFolderId,'','Shared saves do not include unsaved Cooking selections');
+assert.throws(()=>stageDirectory(app,{creatureFolderId:'wrong-tab'}),/another tab/);
+app.services.cookingEnabled=()=>false;
+app.gmKind='cooking';html=directoryView(app);
+assert.equal(app.gmKind,'general','Disabled Cooking returns to General');
+assert(!html.includes('data-gm-kind="cooking"'));
 
 app.gmKind='gathering';html=rulesView(app,'gathering');
 assert(html.includes('data-rule-field="gathering.findDC"'));

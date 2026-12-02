@@ -60,11 +60,11 @@ export function rulesView(app,scope='potions'){
   field('Herbs at third threshold','Default 3 of the found herb.',numbers('gathering.yield3',r.gathering.yield3,{min:1,max:10}))+
   '</div>');
  const biomeSetup=sheet(app,'herb-biomes','Biome Configuration',
-  'Adjust Nature discovery DCs and the weighting of herbs within each rarity and biome on the Gathering setup tab.',
+  'Adjust Nature discovery DCs and herb weights in the biome controls below.',
   '<p class="awb-muted">Herb sources are configured in Directories and remain available to Prepare Herbs regardless of whether gathering is enabled.</p>'+
-  '<button type="button" data-gm-kind="gathering">Open biome gathering setup</button>');
+  '<button type="button" data-gm-kind="directories">Open shared herb source mappings</button>');
  const critical=sheet(app,'potion-critical','Critical Success',
-  'A natural d20 at or above the threshold triggers independent Alchemist’s Supplies follow-up checks. Each successful check can grant bonus potions.',
+  'A natural d20 at or above the threshold triggers independent follow-up checks using the selected recipe-approved brewing tool. Each successful check can grant bonus potions.',
   '<div class="awb-rule-fields">'+
   field('Natural d20 threshold','20 is the existing rule; 19 grants criticals on 19–20.',numbers('critical.naturalThreshold',r.critical.naturalThreshold,{min:2,max:20}))+
   field('Follow-up checks','0–2 independent native tool checks, not advantage.',numbers('critical.followUps',r.critical.followUps,{min:0,max:2}))+
@@ -88,9 +88,6 @@ export function rulesView(app,scope='potions'){
   'The highest ingredient tier selects this DC and duration. Individual recipes can override either.',
   '<div class="awb-rule-tiers"><div class="awb-rule-tier awb-rule-tier-header"><span>Tier</span><span>DC</span><span>Hours</span></div>'+tierTable+'</div>'+
   '<div class="awb-rule-fields">'+field('Maximum batch size','Maximum 100. Every batch still makes one brewing check and takes the same time as a single potion.',numbers('maxBatch',r.maxBatch,{min:1,max:100}))+'</div>');
- const optional=sheet(app,'potion-optional','Optional Brewing Rules',
-  'Reserved for optional potion-brewing mechanics to be defined in a future update.',
-  '<p class="awb-muted">No optional brewing mechanics are enabled or changed by this section yet.</p>');
  const drinkRules=sheet(app,'drink-brewing-rules','Drink Brewing Mechanics',
    'Independent of potion crafting; fixed rules based on Notion Brewing and agreed November 2026 changes.',
    '<div class="awb-rule-static">'+
@@ -111,18 +108,15 @@ export function rulesView(app,scope='potions'){
   '<p><strong>Yield:</strong> one generic creature tissue Item on a straight success; +1 per '+creatureCfg.marginStep+' over DC, capped by size. The material can be prepared into one chosen equal-tier reagent per unit.</p>'+
   '<p><strong>Source:</strong> drag an NPC Actor/Token or choose its type, CR and size manually. Linked creatures permit one attempt, including failures; GM Reset Harvest overrides this.</p>'+
   '<p><strong>Rarity:</strong> one silent d10000 per successful harvest; CR-based chances and DCs are editable under Creature Harvesting.</p>'+
-  '</div><button type="button" data-gm-kind="creature">Edit creature-type mappings, CR and size tables</button>');
+  '</div><p class="awb-muted">Edit creature-type mappings, CR and size tables below.</p>');
  const fundamentals=sheet(app,'general-fundamentals','Fixed Crafting Fundamentals',
   'These are core rules; changing them would require updates to the crafting and inventory pipelines.',
-  '<div class="awb-rule-static"><p><strong>Tool check:</strong> Intelligence + a recipe-approved, proficient brewing tool.</p>'+
-  '<p><strong>Dice:</strong> Initial and follow-up d20s use native D&D 5e checks. Brewing bonus, partial and percentile rolls appear in Foundry chat / Dice So Nice.</p>'+
-  (showGather?'<p><strong>Herb finding:</strong> Intelligence (Nature) locates one source-linked herb; weighted selection uses a silent d10000.</p>'+
-    '<p><strong>Herb gathering:</strong> Wisdom (Herbalism Kit) or Intelligence (Nature) with disadvantage; one attempted harvest per find.</p>':'')+
-  '<p><strong>Material preparation:</strong> 1 herb or creature tissue → 1 chosen reagent; no check.</p>'+
+  '<div class="awb-rule-static">'+
+  '<p><strong>Material preparation:</strong> 1 recognised raw material → 1 chosen reagent; no check.</p>'+
   '<p><strong>Reagent value:</strong> Common 1, Rare 3, Exotic 9; downgrades only, with unspent change returned. No check.</p>'+
-  '<p><strong>Timing:</strong> GM manages elapsed time; extra-time jobs are completed by GM action. No automatic calendar advancement.</p></div>');
+  '<p><strong>Timing:</strong> GM manages elapsed time. No automatic calendar advancement.</p></div>');
  const sections={
-  potions:brewing+critical+failure+optional,
+  potions:brewing+critical+failure,
   gathering:discovery+harvest+biomeSetup,
   drinks:drinkRules,
   creature:creatureRules,
@@ -157,7 +151,7 @@ export async function rulesEditorAction(app,action){
   await app.services.saveRules(valid);
   app.rulesDraft=app.gmKind==='gathering'?{...rulesClone(valid),dc:draft.dc,hours:draft.hours,maxBatch:draft.maxBatch,critical:draft.critical,failure:draft.failure}:
    {...rulesClone(valid),gathering:draft.gathering};app.rulesDirty=false;
-  app.notice={text:'World brewing rules saved and applied to future attempts.',kind:'good'};
+  app.notice={text:(app.gmKind==='gathering'?'Gathering':'Potion')+' rules saved and applied to future attempts.',kind:'good'};
   return true;
  }
  if(action==='gm-rules-reset'){
@@ -175,7 +169,7 @@ export async function rulesEditorAction(app,action){
     const draft=ensure(app);
     app.rulesDraft=app.gmKind==='gathering'?{...rulesClone(restored),dc:draft.dc,hours:draft.hours,maxBatch:draft.maxBatch,critical:draft.critical,failure:draft.failure}:
      {...rulesClone(restored),gathering:draft.gathering};app.rulesDirty=false;
-   app.notice={text:'Default global brewing rules restored.',kind:'good'};
+   app.notice={text:(app.gmKind==='gathering'?'Gathering':'Potion')+' defaults restored.',kind:'good'};
   }
   return true;
  }
