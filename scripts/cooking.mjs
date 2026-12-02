@@ -243,7 +243,7 @@ export function cookingInput(app,event){
  const el=event.target;
  if(el.matches?.('[data-cooking-choice]')){app.cookingChoice=el.dataset.cookingChoice;app.cookingBatch=1;app.cookingReagentQuantities={};app.cookingSelectedIds=null;void app.render();return true;}
  if(el.matches?.('[data-cooking-base]')){if(event.type==='change'){app.cookingBaseId=el.value||null;app.cookingReagentQuantities={};void app.render();}return true;}
- if(el.matches?.('[data-cooking-search]')){app.cookingSearch=el.value;void app.render();return true;}
+ if(el.matches?.('[data-cooking-search]')){app.cookingSearch=el.value;if(event.type==='input')void app.render();return true;}
  if(el.matches?.('[data-cooking-show-unavailable]')){app.cookingShowUnavailable=el.checked;void app.render();return true;}
  if(el.matches?.('[data-cooking-stack]')){app.cookingSelectedIds=[...app.element.querySelectorAll('[data-cooking-stack]:checked')].map(i=>i.dataset.cookingStack);void app.render();return true;}
  if(el.matches?.('[data-cooking-name]')){app.cookingName=el.value;return true;}
@@ -269,7 +269,7 @@ export async function cookingAction(app,action,target){
   const batch=app.cookingBatch||1,config=cookingSettings();
   if(custom&&!app.cookingBaseId)throw Error('Choose a base ingredient.');
   const confirm=await foundry.applications.api.DialogV2.confirm({
-   window:{title:'Confirm Cooking'},content:'<p>Spend ingredients and make a Wisdom (Cook’s Utensils) DC '+TIER_DC[tier]+' check? '+TIER_HOURS[tier]+' hours of cooking.</p>',
+   window:{title:'Confirm Cooking'},content:'<p>Spend ingredients and make a Wisdom (Cook’s Utensils) DC '+(recipe?.dcOverride??TIER_DC[tier])+' check? '+(recipe?.hoursOverride??TIER_HOURS[tier])+' hours of cooking.</p>',
    yes:{label:'Roll & Cook'},no:{label:'Cancel'},rejectClose:false});
   if(!confirm)return;
   const data=custom?{mode:'cookingCustom',tier,batch,baseId:app.cookingBaseId,selected:selectedInputs(app,tier,batch,config),
@@ -390,7 +390,7 @@ export async function cookingSeed(){return 0;} // Defaults now require explicit 
 
 export function cookingSetupView(app){
  if(!game.user?.isGM)return '<p>GM only.</p>';
- const cfg=cookingSettings(),catalog=cookingCatalog(),selected=catalog.find(r=>r.id===app.cookingEditId)||catalog[0];
+ const cfg=cookingSettings(),catalog=[...cookingCatalog()].sort((a,b)=>a.name.localeCompare(b.name)),selected=catalog.find(r=>r.id===app.cookingEditId)||catalog[0];
  app.cookingEditId=selected?.id||'';
  const folders=game.folders?.contents?.filter(f=>f.type==='Item')||[];
  const folderSelect=(key,label)=>'<label class="awb-field"><span>'+label+'</span><select data-cooking-folder="'+key+'">'+
@@ -401,16 +401,20 @@ export function cookingSetupView(app){
   '<button type="button" data-action="gm-cooking-remove-food" data-cooking-uuid="'+escape(row.uuid)+'" title="Remove source"><i class="fas fa-trash"></i></button></div>').join('');
  const options=catalog.map(r=>'<option value="'+escape(r.id)+'" '+(selected?.id===r.id?'selected':'')+'>'+escape(r.name)+' · '+escape(r.culture||'General')+'</option>').join('');
  const buffCount=cookingBuffItems().length;
+ const expanded=id=>(app.ruleSectionsDraft||app.services.ruleSections?.()||{})[id]===true?' open':'';
+ const section=(id,title)=>'<details class="awb-config-rollup" data-rule-section="'+id+'"'+expanded(id)+'><summary data-rule-toggle="'+id+'">'+title+'</summary><div class="awb-config-body">';
+ const close='</div></details>';
+ const reagentKeys=MEAL_TIERS.flatMap(t=>['curative','poisonous','reactive'].map(c=>t+'_'+c));
  return '<section class="awb-panel awb-gm"><div class="awb-panel-heading"><h2>Cooking Rules & Sources</h2><span class="awb-tag">'+catalog.length+' recipes · '+buffCount+' buffs</span></div>'+
  '<p class="awb-muted">Permission to view a mapped meal Item grants permission to cook it. Use standard World Item permissions; there are no actor learning flags.</p>'+
- '<div class="awb-choice-grid">'+folderSelect('mealFolderId','Finished Meals World Item folder')+folderSelect('buffFolderId','Cooking Buffs World Item folder')+'</div>'+
+ section('cooking-facility','Facility & meal / buff folders')+'<div class="awb-choice-grid">'+folderSelect('mealFolderId','Finished Meals World Item folder')+folderSelect('buffFolderId','Cooking Buffs World Item folder')+'</div>'+
  '<label class="awb-field"><span>Cooking facility capacity (planned portions)</span><input data-cooking-capacity type="number" min="1" max="1000" value="'+(cfg.capacity??10)+'"></label>'+
  '<button type="button" class="awb-primary" data-action="gm-cooking-save-config">Save folders and capacity</button>'+
- '<h3>Base Food Sources</h3><p class="awb-muted">Drop a World Item or Item compendium entry (for example Rations). Copy provenance identifies it in actor inventories, independent of the actor Item ID. One unit cannot pay for both food and reagents.</p>'+
+ close+section('cooking-food','Base food sources')+'<p class="awb-muted">Drop a World Item or Item compendium entry (for example Rations). Copy provenance identifies it in actor inventories, independent of the actor Item ID. One unit cannot pay for both food and reagents.</p>'+
  '<div class="awb-mapping-list">'+(base||'<p>No food sources mapped yet. Drag an Item below.</p>')+'</div>'+
  '<div class="awb-recipe-drop" data-cooking-drop="food"><i class="fas fa-bread-slice"></i> Drop base Food Item here — World or compendium</div>'+
  '<button type="button" data-action="gm-cooking-save-food">Save Food Supply values</button>'+
- '<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium in the Cooking source section above. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
+ close+section('cooking-imports','Import raw ingredients, meals & buffs')+'<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium in the Cooking source section above. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
  '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-import-general-ingredients">Import General Cooking Ingredients</button>'+
  '<button type="button" data-action="gm-cooking-import-wraeclast-ingredients">Import Wraeclast Cooking Ingredients</button></div>'+
  '<h3>Import sample Item libraries</h3>'+
@@ -419,7 +423,7 @@ export function cookingSetupView(app){
  '<button type="button" data-action="gm-cooking-buffs">Import Default Cooking Buffs</button></div>'+
  '<p class="awb-muted">Imports add missing entries and preserve existing customisations.</p>'+
  '<div class="awb-recipe-drop" data-cooking-drop="buff"><i class="fas fa-wand-magic-sparkles"></i> Drop a custom Buff Item to copy into the Cooking Buff folder</div>'+
- '<h3>Recipe output mapping and editor</h3>'+
+ close+section('cooking-recipes','Recipe editor & validation')+
  '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+options+'</select></label>'+
  (selected?'<div class="awb-recipe-editor"><h3>'+escape(selected.name)+'</h3>'+
  '<div class="awb-recipe-drop awb-recipe-output" data-cooking-drop="meal" data-item-uuid="'+escape(selected.outputUuid||'')+'">'+
@@ -429,12 +433,12 @@ export function cookingSetupView(app){
  '<div class="awb-choice-grid"><label>Tier <select data-cooking-field="tier">'+MEAL_TIERS.map(t=>'<option '+(t===selected.tier?'selected':'')+' value="'+t+'">'+t+'</option>').join('')+'</select></label>'+
  '<label>Portions <input type="number" min="1" max="100" data-cooking-field="portions" value="'+selected.portions+'"></label>'+
  '<label>Food Units <input type="number" min="1" max="100" data-cooking-field="foodUnits" value="'+(selected.foodUnits??selected.portions)+'"></label></div>'+
- '<label class="awb-field"><span>Required reagents (JSON)</span><textarea rows="4" data-cooking-field="cost">'+escape(JSON.stringify(selected.cost,null,2))+'</textarea></label>'+
+ '<h4>Required reagents per recipe</h4><div class="awb-rule-fields">'+reagentKeys.map(key=>'<label class="awb-rule-field"><span>'+escape(key.replace('_',' '))+'</span><input type="number" min="0" max="1000" step="1" data-cooking-cost="'+key+'" value="'+escape(selected.cost?.[key]??0)+'"></label>').join('')+'</div>'+
  '<label class="awb-field"><span>Effects (fixed)</span><textarea rows="3" data-cooking-field="effects">'+escape(selected.effects)+'</textarea></label>'+
  '<label><input type="checkbox" data-cooking-field="enabled" '+(selected.enabled!==false?'checked':'')+'> Enabled</label>'+
  '<div class="awb-bottom"><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">Save Recipe</button></div></div>':'<p>No recipes populated yet. Import Default Meals to begin.</p>')+
- '<p class="awb-muted">Reference recipes and experimental meals use the same Buff pool. Inspect the sample validation results using the button below.</p>'+
- '<button type="button" data-action="gm-cooking-validate">Validate sample recipe effects</button>'+
+ '<p class="awb-muted">Check whether reference recipes can be generated from the configured buff pool.</p>'+
+ '<button type="button" data-action="gm-cooking-validate">Validate sample recipe effects</button>'+close+
  '</section>';
 }
 
@@ -509,9 +513,9 @@ export async function cookingSetupAction(app,action,target){
   const current=cookingCatalog().find(r=>r.id===app.cookingEditId);
   if(!current)throw Error('Select recipe.');
   const fields=Object.fromEntries([...root.querySelectorAll('[data-cooking-field]')].map(el=>[el.dataset.cookingField,el.type==='checkbox'?el.checked:el.value]));
-  const cost=JSON.parse(fields.cost||'{}');
+  const cost={};for(const el of root.querySelectorAll('[data-cooking-cost]')){const n=Number(el.value);if(!Number.isSafeInteger(n)||n<0||n>1000)throw Error('Reagent quantities must be whole numbers from 0 to 1000.');if(n)cost[el.dataset.cookingCost]=n;}
   reagentPrice(cost);const portions=Number(fields.portions),foodUnits=Number(fields.foodUnits);
-  if(!MEAL_TIERS.includes(fields.tier)||!Number.isSafeInteger(portions)||portions<1||!Number.isSafeInteger(foodUnits)||foodUnits<1)throw Error('Invalid recipe values.');
+  if(!MEAL_TIERS.includes(fields.tier)||!Number.isSafeInteger(portions)||portions<1||portions>100||!Number.isSafeInteger(foodUnits)||foodUnits<1||foodUnits>100)throw Error('Invalid recipe values.');
   const updated={...current,name:root.querySelector('[data-cooking-edit="name"]')?.value.trim()||current.name,
    tier:fields.tier,portions,foodUnits,cost,effects:String(fields.effects||'').slice(0,5000),enabled:fields.enabled};
   await game.settings.set(MID,'cookingRecipes',cookingCatalog().map(x=>x.id===current.id?updated:x));

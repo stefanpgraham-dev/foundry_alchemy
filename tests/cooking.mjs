@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents,cookingBatchGroups} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
-import {mealRarity,mealDescription} from '../scripts/cooking-sources.mjs';
+import {mealRarity,mealDescription,folderItems} from '../scripts/cooking-sources.mjs';
 import {biomeTable,discoveryTable,linkBiomeRegistry} from '../scripts/gathering.mjs';
 
 const data=JSON.parse(readFileSync(new URL('../data/cooking-recipes.json',import.meta.url),'utf8'));
@@ -104,4 +104,6 @@ const flavor=mealDescription(data.recipes[0]);
 assert.match(flavor,/Imperial Azmeri/);
 assert.match(flavor,/Origin:/);
 
+globalThis.game={settings:{get:()=>({})},items:{contents:[{name:'Unfiled item'}]}};
+assert.deepEqual(folderItems('buffFolderId'),[],'Unconfigured cooking folders never scan unrelated root Items');
 console.log('Cooking data and allocation checks passed.');

@@ -195,7 +195,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     const cards=items.map(({recipe,max,qualification})=>{
       const rarity=recipeTier(recipe),selected=chosen?.recipe.id===recipe.id,canBrew=max>0&&qualification.ok;
       const artwork=this._templateImage(mapping.outputs?.[recipe.id]);
-      return `<button class="awb-recipe-card ${selected?'selected':''} ${canBrew?'':'disabled'}" type="button" data-recipe="${esc(recipe.id)}" >
+      return `<button class="awb-recipe-card ${selected?'selected':''} ${canBrew?'':'unavailable'}" type="button" data-recipe="${esc(recipe.id)}" >
         ${icon(artwork,recipe.name)}<span class="awb-recipe-content"><strong>${esc(recipe.name)}</strong><small>${titleCase(rarity)} · DC ${recipeDC(recipe,this.services.rules?.())} · ${esc(brewToolSummary(recipe))}</small></span>
         <span class="awb-max">${canBrew?`×${max}`:max?'Tool required':'Unavailable'}</span></button>`;
     }).join('');

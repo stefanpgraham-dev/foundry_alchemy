@@ -104,7 +104,9 @@ export async function performCreatureHarvest(actor,p,mappings,herbs){
   herbs.find(h=>h.materialType===type&&h.rarity===row.tier));
  if(materials.some(x=>!x))throw Error('Creature material templates are missing. GM: Generate/Update Material Items and refresh sources.');
  if(sourceDoc)await sourceDoc.setFlag(MID,'creatureHarvested',{by:actor.id,at:game.time.worldTime});
- const result=await nativeHarvestRoll(actor,dc,method);
+ let result;
+ try{result=await nativeHarvestRoll(actor,dc,method);}
+ catch(error){if(sourceDoc)await sourceDoc.unsetFlag(MID,'creatureHarvested');throw error;}
  const qty=creatureYield(result+bonus,dc,size,cfg);
  if(!qty){
   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p>Creature harvesting failed: '+esc(type)+'. Check '+result+(bonus?' ('+(result+bonus)+' modified)':'')+' vs DC '+dc+'. No material recovered.</p>'});

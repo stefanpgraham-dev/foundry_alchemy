@@ -150,7 +150,7 @@ export async function rulesEditorAction(app,action){
     critical:structuredClone(draft.critical),failure:structuredClone(draft.failure)});
   await app.services.saveRules(valid);
   app.rulesDraft=app.gmKind==='gathering'?{...rulesClone(valid),dc:draft.dc,hours:draft.hours,maxBatch:draft.maxBatch,critical:draft.critical,failure:draft.failure}:
-   {...rulesClone(valid),gathering:draft.gathering};app.rulesDirty=false;
+   {...rulesClone(valid),gathering:draft.gathering};app.rulesDirty=JSON.stringify(app.rulesDraft)!==JSON.stringify(app.services.rules());
   app.notice={text:(app.gmKind==='gathering'?'Gathering':'Potion')+' rules saved and applied to future attempts.',kind:'good'};
   return true;
  }
@@ -168,7 +168,7 @@ export async function rulesEditorAction(app,action){
     await app.services.saveRules(validateRules(restored));
     const draft=ensure(app);
     app.rulesDraft=app.gmKind==='gathering'?{...rulesClone(restored),dc:draft.dc,hours:draft.hours,maxBatch:draft.maxBatch,critical:draft.critical,failure:draft.failure}:
-     {...rulesClone(restored),gathering:draft.gathering};app.rulesDirty=false;
+     {...rulesClone(restored),gathering:draft.gathering};app.rulesDirty=JSON.stringify(app.rulesDraft)!==JSON.stringify(app.services.rules());
    app.notice={text:(app.gmKind==='gathering'?'Gathering':'Potion')+' defaults restored.',kind:'good'};
   }
   return true;

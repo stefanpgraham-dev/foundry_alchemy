@@ -59,7 +59,7 @@ export async function setFolder(field,id){
 }
 export function folderItems(field){
  const id=cookingConfig()[field];
- return game.items?.contents?.filter(x=>x.folder?.id===id)||[];
+ return id?game.items?.contents?.filter(x=>x.folder?.id===id)||[]:[];
 }
 const readData=async path=>{
  const response=await fetch('modules/'+MID+'/data/'+path);
@@ -168,7 +168,8 @@ export async function saveWorldMealRecipe(recipe,sourceUuid=''){
  const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img||'icons/consumables/food/bowl-stew-brown.webp',effects,
   system:{quantity:1,description:{value:'<p>'+esc(recipe.description||recipe.effects)+'</p>'}},
   flags:{[MID]:{cookingRecipe:recipe}}});
- await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);
+ try{await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);}
+ catch(error){try{await item.delete();}catch(rollback){console.error('Cooking recipe cleanup failed',rollback);}throw error;}
  return item;
 }
 
