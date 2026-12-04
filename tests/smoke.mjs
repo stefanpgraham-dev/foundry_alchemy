@@ -216,7 +216,7 @@ const editHtml=await editingPanel._renderHTML();
 check(editHtml.includes('data-recipe-drop="output"')&&editHtml.includes('data-recipe-drop="reagent"'),'recipe editor includes Item drop zones');
 check(editHtml.includes('data-action="gm-recipe-save"'),'GM can save edited recipes');
 check(editHtml.includes('data-recipe-tool="alchemist"')&&editHtml.includes('data-recipe-tool="herb"')&&editHtml.includes('data-recipe-tool="pois"'),'GM recipe setup permits all three tools');
-check(editHtml.includes('Import Missing Defaults')&&editHtml.includes('Export JSON'),'recipe library supports reimport and JSON export');
+check(editHtml.includes('Refresh from Module')&&editHtml.includes('Remove custom formulas')&&editHtml.includes('Export JSON'),'recipe library supports reimport and JSON export');
 const rulesPanel=new AlchemyWorkbench(actorCopied,uiServices);
 rulesPanel.tab='gm';rulesPanel.gmKind='rules';
 const rulesHtml=await rulesPanel._renderHTML();
