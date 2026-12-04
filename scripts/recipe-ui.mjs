@@ -104,7 +104,7 @@ export function recipeEditorView(app){
   '<img class="awb-art" src="'+esc(outputImage(app,r))+'" alt=""><span><strong>'+esc(r.name)+'</strong><small>'+
   label(recipeTier(r))+' · DC '+recipeDC(r,app.services.rules?.())+' · '+esc(brewingToolsForRecipe(r).map(brewToolLabel).join(' / '))+' · '+(r.enabled?'Enabled':'Disabled')+' · '+esc(outputStatus(app,r))+'</small></span>',
   'data-id="'+esc(r.id)+'" class="awb-recipe-library-card '+(app.recipeId===r.id?'selected':'')+'"')).join('')+'</div>'+
-  '<div class="awb-recipe-library-tools">'+btn('gm-recipe-import-missing','Import Missing Defaults')+
+  '<div class="awb-recipe-library-tools">'+'<label><input type="checkbox" data-recipe-remove-custom> Remove custom formulas</label>'+btn('gm-recipe-import-missing','Refresh from Module')+
   btn('gm-recipe-export','Export JSON')+
   '<label class="awb-recipe-import">Import JSON <input type="file" data-recipe-import accept=".json,application/json"></label>'+
   '<small>'+app.services.recipes.filter(r=>!r.outputUuid).length+' recipes unlinked · '+issueCount+' output warnings</small></div></section>'+
@@ -220,11 +220,11 @@ export async function recipeEditorAction(app,action,target){
   return true;
  }
  if(action==='gm-recipe-import-missing'){
-  const merged=importMissingDefaults(app.services.recipes,app.services.defaultRecipes);
-  if(merged.length===app.services.recipes.length){app.notice={text:'All default recipes are already present.',kind:'good'};return true;}
-  const yes=await foundry.applications.api.DialogV2.confirm({window:{title:'Import missing defaults'},
-   content:'Add '+(merged.length-app.services.recipes.length)+' missing recipes without changing existing formulas?',
-   yes:{label:'Import'},no:{label:'Cancel'},rejectClose:false});
+  const current=app.services.recipes,defaults=app.services.defaultRecipes,ids=new Set(defaults.map(r=>r.id));
+  const removeCustom=Boolean(app.element.querySelector('[data-recipe-remove-custom]')?.checked);
+  const removed=current.filter(r=>!ids.has(r.id)&&(r.source==='default'||removeCustom));
+  const merged=importMissingDefaults(current,defaults).filter(r=>!removed.some(d=>d.id===r.id)).map(r=>ids.has(r.id)&&r.source==='default'?restoreDefault(r,defaults):r);
+  const yes=await foundry.applications.api.DialogV2.confirm({window:{title:'Refresh module formulas'},content:'<p>Restore bundled formula definitions, preserving linked output Items and custom formulas unless removal was selected.</p>'+(removed.length?'<p>Remove '+removed.length+' formulas:</p><ul>'+removed.map(r=>'<li>'+esc(r.name)+'</li>').join('')+'</ul>':''),yes:{label:'Refresh'},no:{label:'Cancel'},rejectClose:false});
   if(yes)await app.services.saveRecipes(merged);
   return true;
  }

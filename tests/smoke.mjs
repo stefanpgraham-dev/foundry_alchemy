@@ -160,7 +160,7 @@ globalThis.fetch=async url=>{
 await import('../scripts/module.mjs');
 check(typeof hooks.init==='function'&&typeof hooks.ready==='function','Foundry startup hooks registered');
 await hooks.init();
-check(registered.length===17,'world rules, gathering, creature harvesting and drink controls, recipe, directory, catalogues, report, mappings and pending settings registered');
+check(registered.length===18,'world rules, gathering, creature harvesting and drink controls, recipe, directory, catalogues, report, mappings and pending settings registered');
 check(registered.some(x=>x.key==='creatureHarvestEnabled'&&x.config.scope==='world'&&x.config.default===true),'creature harvesting is on by default');
 check(registered.some(x=>x.key==='creatureHarvestConfig'&&x.config.scope==='world'),'creature harvesting type and yield configuration is world-scoped');
 check(registered.some(x=>x.key==='cookingEnabled'&&x.config.default===true),'cooking enabled for first pass');

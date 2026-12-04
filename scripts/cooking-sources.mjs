@@ -328,7 +328,7 @@ export async function refreshCookingCatalogue(kind,removeCustom,refreshDirectori
  const other=[cfg.mealFolderId,cfg.buffFolderId,dirs.herbFolderId,dirs.reagentFolderId,dirs.potionFolderId,dirs.creatureFolderId,dirs.cookingFolderId].filter(Boolean);
  if(other.filter(id=>id===folder.id).length>1)throw Error('Use a dedicated folder before refreshing this catalogue.');
  const result=await refreshCatalogue({folderId:folder.id,templates,identity:i=>identityFor(kind,i),managed:i=>{
-  const id=identityFor(kind,i);return Boolean(id&&(kind==='ingredients'?id.startsWith('cook-raw-')||id.startsWith('cook-default-'):kind==='meals'?id.startsWith('standard-')||id.startsWith('cook-')&&!i.getFlag?.(MID,'cookingRecipe')?.generated&&!id.startsWith('cook-custom-'):!id.startsWith('buff-custom-')));
+  const id=identityFor(kind,i);return Boolean(id&&(kind==='ingredients'?id.startsWith('cook-raw-')||id.startsWith('cook-default-'):kind==='meals'?id.startsWith('standard-')||id.startsWith('cook-')&&!i.getFlag?.(MID,'cookingRecipe')?.generated&&!id.startsWith('cook-custom-'):id.startsWith('buff-')&&!id.startsWith('buff-custom-')));
  },removeCustom,label:'Cooking '+kind,onUpdate:(item,patch)=>{
   if(!needsCookingIcon(item.img))delete patch.img;
   if(kind!=='ingredients'&&item.effects?.size){const custom=[...item.effects].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect'));if(custom.length)patch.effects=custom.map(e=>{const d=e.toObject();if(kind==='meals')d.duration={seconds:MEAL_DURATION[patch.flags[MID].cookingRecipe.tier]};return d;});}

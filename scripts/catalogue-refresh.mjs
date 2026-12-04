@@ -6,6 +6,7 @@ export async function refreshCatalogue({folderId,templates,identity,managed=iden
  if(!folder||folder.type!=='Item')throw Error('Configure a World Item folder first.');
  const existing=(game.items?.contents||[]).filter(i=>i.folder?.id===folderId&&!i.parent);
  const expected=new Map(templates.map(t=>[t.id,t.data]));
+ if(!expected.size)throw Error('No bundled templates available; refusing to clear the directory.');
  const kept=new Set(),updates=[],creates=[],deletes=[];
  for(const item of existing){
   const id=identity(item);
