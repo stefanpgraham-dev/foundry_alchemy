@@ -64,17 +64,24 @@ assert(!missing.herbs.some(x=>x.name==='Thornleaf'));
 assert(missing.report.removed.includes('Thornleaf'));
 // Cooking ingredients are independent source Items but use the same prepared reagents.
 const cookingFolder={id:'cooking',name:'Cooking Raw Materials',type:'Item',folder:null};
-const cook=item('cook','Glowcap','cooking','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
-cook.flags={'alchemy-workbench':{culinaryIngredientId:'cook-raw-glowcap',alchemyTier:'rare'}};
+const cook=item('cook','Cavecap','cooking','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
+cook.flags={'alchemy-workbench':{culinaryIngredientId:'cook-raw-cavecap',alchemyTier:'rare'}};
 const cookWorld={folders:{contents:[...folders,cookingFolder]},items:{contents:[...materials,earthtongue,cook]}};
 const separate=scanDirectories(cookWorld,{...config,cookingFolderId:'cooking'},{herbs:[],mappings:{reagents:{}}});
 assert.throws(()=>scanDirectories(cookWorld,{...config,cookingFolderId:'herbs'},{herbs:[],mappings:{reagents:{}}}),/separate/,'Herb and Cooking source folders cannot be the same');
 
-const gathered=separate.herbs.find(h=>h.name==='Glowcap');
+const gathered=separate.herbs.find(h=>h.name==='Cavecap');
 assert.ok(gathered,'Cooking raw Items are recognised by shared Prepare Reagents discovery');
 assert.equal(gathered.materialType,'cooking','Cooking source is explicitly classified outside the gathering pool');
 assert.deepEqual(gathered.reagents,['rare_reactive']);
 assert.equal(separate.herbs.find(h=>h.name==='Earthtongue').materialType,null);
 const oldLayout=scanDirectories(cookWorld,{...config,herbFolderId:'cooking',cookingFolderId:''},{herbs:[],mappings:{reagents:{}}});
-assert.equal(oldLayout.herbs.find(h=>h.name==='Glowcap').materialType,'cooking','Legacy imported Cooking Items stay excluded even in Herb folder');
+assert.equal(oldLayout.herbs.find(h=>h.name==='Cavecap').materialType,'cooking','Legacy imported Cooking Items stay excluded even in Herb folder');
+const herbGlowcap=item('herb-glow','Glowcap','herbs','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
+const cookingGlowcap=item('cook-glow','Glowcap','cooking','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
+cookingGlowcap.flags={'alchemy-workbench':{culinaryIngredientId:'cook-raw-glowcap'}};
+const glowWorld={folders:cookWorld.folders,items:{contents:[...cookWorld.items.contents,herbGlowcap,cookingGlowcap]}};
+const glowScan=scanDirectories(glowWorld,{...config,cookingFolderId:'cooking'},{herbs:[],mappings:{reagents:{}}});
+assert.deepEqual(glowScan.herbs.filter(h=>h.name==='Glowcap').map(h=>h.sourceUuid),['Item.herb-glow']);
+assert.equal(glowScan.herbs.find(h=>h.name==='Glowcap').materialType,null);
 console.log('Directory discovery, links, change detection and validation passed.');
