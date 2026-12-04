@@ -1,5 +1,5 @@
 /** Preserve scroll and editing position across ApplicationV2 HTML replacements. */
-const SCROLLERS=['.awb-main','.awb-mapping-list','.awb-recipe-list','.awb-item-list','.awb-recipe-library-list','.awb-recipe-editor-panel','.awb-cooking-reagent-list'];
+const SCROLLERS=['.awb-main','.awb-mapping-list','.awb-recipe-list','.awb-item-list','.awb-recipe-library-list','.awb-recipe-editor-panel','.awb-cooking-reagent-list','.awb-craft-detail-scroll'];
 
 export function captureWorkbenchViewport(content,activeElement=null) {
   const scroll=Object.fromEntries(SCROLLERS.map(selector=>{

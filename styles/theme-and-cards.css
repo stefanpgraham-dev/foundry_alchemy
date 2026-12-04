@@ -1379,3 +1379,25 @@ body.theme-light .awb-chat.awb-result,
 .awb-cooking-reagent-head small{opacity:.78;}
 .awb-cooking-reagent-head output{font-variant-numeric:tabular-nums;min-width:54px;text-align:right;font-weight:600;}
 .awb-cooking-reagent input[type="range"]{width:100%;margin:0;accent-color:var(--color-border-highlight,#bc894c);}
+
+/* Crafting workspaces: independently scroll the two panes, retaining actions. */
+.alchemy-workbench.awb-app .awb-main.awb-craft-main{overflow:hidden;display:flex;flex-direction:column}
+.alchemy-workbench.awb-app .awb-craft-main>.awb-brew-layout{flex:1;min-height:0;height:100%;align-items:stretch;overflow:hidden}
+.alchemy-workbench.awb-app .awb-craft-main .awb-browser,.alchemy-workbench.awb-app .awb-craft-main .awb-detail{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.alchemy-workbench.awb-app .awb-craft-main .awb-browser>*:not(.awb-recipe-list){flex:0 0 auto}
+.alchemy-workbench.awb-app .awb-main.awb-craft-main .awb-recipe-list{flex:1;min-height:0;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+.alchemy-workbench.awb-app .awb-craft-detail-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:4px}
+.alchemy-workbench.awb-app .awb-craft-footer{flex:0 0 auto;margin-top:8px;background:var(--awb-ui-panel);border-top:1px solid var(--awb-ui-border-subtle);position:relative}
+.alchemy-workbench.awb-app .awb-craft-footer small{display:block;white-space:normal}
+.alchemy-workbench.awb-app .awb-craft-footer .awb-batch-control{margin:4px 0}
+.alchemy-workbench.awb-app .awb-cooking-quantity{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.alchemy-workbench.awb-app .awb-cooking-quantity input{width:64px;min-width:44px;text-align:center}
+.alchemy-workbench.awb-app .awb-cooking-quantity button{width:30px;min-width:30px;flex:0 0 auto}
+@media(max-width:540px){
+ .alchemy-workbench.awb-app .awb-main.awb-craft-main{overflow-y:auto}
+ .alchemy-workbench.awb-app .awb-craft-main>.awb-brew-layout{height:auto;overflow:visible;flex:none}
+ .alchemy-workbench.awb-app .awb-craft-main .awb-browser{max-height:220px}
+ .alchemy-workbench.awb-app .awb-craft-main .awb-detail{min-height:400px;overflow:visible}
+ .alchemy-workbench.awb-app .awb-craft-detail-scroll{overflow:visible}
+ .alchemy-workbench.awb-app .awb-craft-footer{position:sticky;bottom:0;z-index:2}
+}

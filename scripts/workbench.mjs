@@ -168,7 +168,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
       </header>
       <nav class="awb-tabs" aria-label="Alchemy sections">${(this.tab==='gm'?[]:tabs).map(([id,fa,text])=>`<button type="button" data-tab="${id}" class="${this.tab===id?'active':''}" aria-current="${this.tab===id?'page':'false'}"><i class="fas ${fa}" aria-hidden="true"></i> ${esc(text)}</button>`).join('')}</nav>
       ${this.notice?message(this.notice.text,this.notice.kind):''}
-      <main class="awb-main">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='creature'?harvestView(this):this.tab==='drinks'?drinkView(this):this.tab==='cooking'?cookingView(this):this._gm()}</main>
+      <main class="awb-main ${['brew','cooking'].includes(this.tab)?'awb-craft-main':''}">${this.tab==='brew'?this._brew():this.tab==='extract'?this._extract():this.tab==='refine'?this._refine():this.tab==='inventory'?this._inventoryTab():this.tab==='gather'?gatherView(this):this.tab==='creature'?harvestView(this):this.tab==='drinks'?drinkView(this):this.tab==='cooking'?cookingView(this):this._gm()}</main>
     </div>`;
   }
   _toolOptions(qualification){
@@ -208,7 +208,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
         <label class="awb-switch"><input type="checkbox" data-show-unavailable ${this.showUnavailable?'checked':''}><span>Show recipes missing ingredients</span></label>
         <div class="awb-recipe-list">${cards||'<p class="awb-empty">No recipes match your search.</p>'}</div>
       </section>
-      <section class="awb-panel awb-detail">${accessNotice}${recipe?`
+      <section class="awb-panel awb-detail"><div class="awb-craft-detail-scroll">${accessNotice}${recipe?`
         <div class="awb-detail-head">${icon(this._templateImage(mapping.outputs?.[recipe.id]),recipe.name,'awb-featured')}<div><p class="awb-eyebrow">${esc(titleCase(tier))} formula</p><h2>${esc(recipe.name)}</h2><div class="awb-pills">${tag(`DC ${recipeDC(recipe,this.services.rules?.())}`)}${tag(`${recipeHours(recipe,this.services.rules?.())} hours`)}${tag(`Max ${chosen.max}`)}</div></div></div>
         <h3>Brewing tool</h3><label class="awb-brew-tool-selector"><span>Use one qualified kit</span>${this._toolOptions(eligibility)}</label><p class="awb-muted">Allowed: ${esc(brewToolSummary(recipe))}. The selected kit performs the initial and follow-up checks.</p>
         <h3>Ingredients per potion</h3><div class="awb-material-list">${Object.entries(recipe.cost).map(([k,q])=>marker(k,q)).join('')}</div>
@@ -219,8 +219,8 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
           <label class="awb-field"><span>Change denomination</span><select data-change><option value="highest" ${this.change==='highest'?'selected':''}>Highest available tier</option><option value="common" ${this.change==='common'?'selected':''}>Common reagents</option></select></label>
           <div class="awb-ingredient-picks">${this._inventory().map(x=>`<label><input type="checkbox" data-stack="${esc(x.id)}" ${this.selectedIds===null||this.selectedIds.includes(x.id)?'checked':''}> ${esc(x.item.name)} ×${x.quantity}</label>`).join('')}</div>
         </details>
-        <div class="awb-bottom"><div>${small('Reagents are consumed after the GM resolves the brew.')}<br>${small('Critical and partial yields use animated dice.')}</div><button class="awb-primary" type="button" data-action="brew" ${this.busy||!plan||!eligibility.ok?'disabled':''}><i class="fas fa-flask"></i> Brew ${this.batch} potion${this.batch===1?'':'s'}</button></div>
-      `:`<div class="awb-empty-state"><i class="fas fa-flask-vial"></i><h2>No potions currently craftable</h2><p>Prepare materials or obtain reagents first. Check Inventory to see what the module recognises.</p><button type="button" data-tab="inventory">Inspect inventory</button></div>`}</section>
+        </div><div class="awb-bottom awb-craft-footer"><div>${small('Reagents are consumed after the GM resolves the brew.')}<br>${small('Critical and partial yields use animated dice.')}</div><button class="awb-primary" type="button" data-action="brew" ${this.busy||!plan||!eligibility.ok?'disabled':''}><i class="fas fa-flask"></i> Brew ${this.batch} potion${this.batch===1?'':'s'}</button></div>
+      `:`<div class="awb-empty-state"><i class="fas fa-flask-vial"></i><h2>No potions currently craftable</h2><p>Prepare materials or obtain reagents first. Check Inventory to see what the module recognises.</p><button type="button" data-tab="inventory">Inspect inventory</button></div></div>`}</section>
     </div>`;
   }
   _extract(){
@@ -366,7 +366,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
        else if(action==='gather-roll'||action==='gather-find')await gatherAction(this,action);
        else if(action==='drink-brew')await drinkAction(this);
        else if(action==='drink-dose')await drinkDoseAction(this,target.dataset.drinkItem);
-       else if(action==='cooking-cook'||action==='cooking-custom'||action==='cooking-eat'||action==='cooking-batch-minus'||action==='cooking-batch-plus')await cookingAction(this,action,target);
+       else if(action==='cooking-cook'||action==='cooking-custom'||action==='cooking-eat'||action==='cooking-batch-minus'||action==='cooking-batch-plus'||action==='cooking-reagent-plus'||action==='cooking-reagent-minus')await cookingAction(this,action,target);
       else if(action==='brew')await this._doBrew();
       else if(action==='extract')await this._doExtract();
       else if(action==='refine')await this._doRefine();

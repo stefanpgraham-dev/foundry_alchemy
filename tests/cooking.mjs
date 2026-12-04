@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents,cookingBatchGroups} from '../scripts/cooking.mjs';
+import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents,cookingBatchGroups,allocateCookingReagents} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
 import {mealRarity,mealDescription,folderItems,mealTimingDescription,MEAL_ICON,needsCookingIcon} from '../scripts/cooking-sources.mjs';
 import {biomeTable,discoveryTable,linkBiomeRegistry} from '../scripts/gathering.mjs';
@@ -74,6 +74,8 @@ const pooled=groupCookingReagents([{item:herb,key:'common_curative',quantity:2},
 assert.equal(pooled.length,2,'Cooking groups reagent stacks by one of nine categories');
 assert.equal(pooled[0].available,5,'Combined slider has correct inventory maximum');
 assert.deepEqual(pooled[0].stacks.map(r=>r.quantity),[2,3]);
+assert.equal(allocateCookingReagents(pooled,{common_curative:2},2).reduce((n,r)=>n+r.quantity,0),4);
+assert.throws(()=>allocateCookingReagents(pooled,{common_curative:2},3),/Missing/,'Never silently reduce assigned reagents');
 assert.equal(cookingBatchGroups([{item:herb,key:'common_curative',quantity:2},{item:{...herb,id:'h2'},key:'common_curative',quantity:3}],2)[0].maxPerBatch,2);
 
 const result=rollBuffs(buffData.buffs,'rare',{common_curative:3,common_reactive:3},()=>0.2);

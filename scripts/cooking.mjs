@@ -2,13 +2,13 @@
 // Everything that moves inventory, teaches knowledge or applies meal effects runs on the GM.
 import {findMatchedInventory,getQty,identity} from './inventory.mjs';
 import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,MEAL_TIERS,validateBuffCatalog} from './cooking-generator.mjs';
-import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid,importCookingIngredients} from './cooking-sources.mjs';
+import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid,importCookingIngredients,MEAL_ICON,MEAL_DURATION,MEAL_EAT_TIME,mealTimingDescription,needsCookingIcon,repairCookingIcons,removeRetiredCookingTemplates} from './cooking-sources.mjs';
 const MID='alchemy-workbench';
 const PRICE={common:15,rare:125,exotic:400};
 const TIER_DC={common:10,rare:15,exotic:20};
 const TIER_HOURS={common:0.5,rare:2,exotic:8};
-const TIER_EAT={common:60,rare:600,exotic:3600};
-const TIER_DURATION={common:3600,rare:28800,exotic:86400};
+const TIER_EAT=MEAL_EAT_TIME;
+const TIER_DURATION=MEAL_DURATION;
 const escape=value=>foundry.utils.escapeHTML(String(value??''));
 export function cookingEnabled(){return game.settings.get(MID,'cookingEnabled')===true;}
 export function cookingSettings(){return cookingConfig();}
@@ -108,10 +108,10 @@ export function planCustomCooking(actor,tier,selections,mappings,herbs,config=co
 }
 // Reagent sliders are per recipe, reserving the actual batch's base food first.
 function selectionRows(app,tier,batch,config){
- if(!app.cookingBaseId)return [];
+ if(!app.cookingBaseId)return regRows(app.actor,app.services.mappings(),app.services.herbs);
  let food;
  try{const portions=RECIPE_PORTIONS[tier];food=planCooking(app.actor,{tier,portions,foodUnits:portions,cost:{}},batch,app.services.mappings(),app.services.herbs,config,null,app.cookingBaseId);}
- catch{return [];}
+ catch{food={consume:[]};}
  const reserved=new Map(food.consume.map(x=>[x.id,x.quantity]));
  return regRows(app.actor,app.services.mappings(),app.services.herbs)
  .map(r=>({...r,quantity:Math.max(0,r.quantity-(reserved.get(r.item.id)||0))})).filter(r=>r.quantity>0);
@@ -129,152 +129,105 @@ export function groupCookingReagents(rows){
   group.stacks.push({id:row.item.id,quantity:Number(row.quantity)});
  }
  const tiers={common:0,rare:1,exotic:2};
- return [...groups.values()].sort((a,b)=>(tiers[a.key.split('_')[0]]-tiers[b.key.split('_')[0]])||a.key.localeCompare(b.key));
+ return [...groups.values()].sort((a,b)=>a.key.split('_')[1].localeCompare(b.key.split('_')[1])||(tiers[a.key.split('_')[0]]-tiers[b.key.split('_')[0]]));
 }
 // Allocate total batch quantities over actual stacks. A per-recipe unit may
 // span stacks, so the GM validates totals and derives the per-recipe cost.
-const selectedInputs=(app,tier,batch,config)=>{
- const values=app.cookingReagentQuantities||{};
- return cookingBatchGroups(selectionRows(app,tier,batch,config),batch).flatMap(group=>{
-  let remaining=Math.min(group.maxPerBatch,Math.max(0,Math.floor(Number(values[group.key])||0)))*batch;
-  const selections=[];
-  for(const stack of group.stacks){
-   const quantity=Math.min(remaining,stack.quantity);
-   if(quantity>0)selections.push({id:stack.id,key:group.key,quantity});
-   remaining-=quantity;
-  }
-  return selections;
- });
-};
+export function allocateCookingReagents(groups,values,batch){
+ const selections=[];
+ for(const [key,raw] of Object.entries(values||{})){
+  const qty=Number(raw);if(!Number.isSafeInteger(qty)||qty<0||qty>1000)throw Error('Invalid reagent quantity for '+key.replace('_',' ')+'.');
+  if(!qty)continue;
+  const group=groups.find(g=>g.key===key);
+  let remaining=qty*batch;
+  if(!group||remaining>group.available)throw Error('Missing '+(remaining-(group?.available||0))+' '+key.replace('_',' ')+' reagents for this batch.');
+  for(const stack of group.stacks){const quantity=Math.min(remaining,stack.quantity);if(quantity>0)selections.push({id:stack.id,key,quantity});remaining-=quantity;}
+ }
+ return selections;
+}
+const selectedInputs=(app,tier,batch,config)=>allocateCookingReagents(groupCookingReagents(selectionRows(app,tier,batch,config)),app.cookingReagentQuantities,batch);
+const pretty=s=>String(s).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 export function cookingView(app){
- const actor=app.actor,config=cookingSettings(),list=cookingRecipesFor(actor);
- const batch=Number(app.cookingBatch)||1,images=x=>worldItemFromUuid(x?.outputUuid)?.img||'icons/consumables/food/bowl-stew-brown.webp';
- const searchable=String(app.cookingSearch||'').toLowerCase();
- const customCards=MEAL_TIERS.map(t=>({id:'custom:'+t,name:'Experimental '+t[0].toUpperCase()+t.slice(1)+' Meal',tier:t,custom:true}));
+ const actor=app.actor,config=cookingSettings(),list=cookingRecipesFor(actor),map=app.services.mappings(),herbs=app.services.herbs;
+ const batch=Number(app.cookingBatch)||1,images=x=>{const img=worldItemFromUuid(x?.outputUuid)?.img;return needsCookingIcon(img)?MEAL_ICON:img;};
+ const searchable=String(app.cookingSearch||'').toLowerCase(),tool=toolEligible(actor),qual=tool.carried&&tool.proficient;
  const visibleRecipes=list.filter(r=>{
   if(app.cookingShowUnavailable===true)return true;
-  try{planCooking(actor,r,1,app.services.mappings(),app.services.herbs,config);return toolEligible(actor).carried&&toolEligible(actor).proficient;}catch{return false;}
+  try{planCooking(actor,r,1,map,herbs,config);return qual;}catch{return false;}
  });
- let chosenId=app.cookingChoice||visibleRecipes[0]?.id||'custom:common';
- if(!chosenId.startsWith('custom:')&&!visibleRecipes.some(r=>r.id===chosenId))chosenId=visibleRecipes[0]?.id||'custom:common';
+ let chosenId=app.cookingChoice||visibleRecipes[0]?.id||'custom';
+ if(chosenId.startsWith('custom:')){app.cookingTier=chosenId.slice(7);chosenId='custom';}
+ if(chosenId!=='custom'&&!visibleRecipes.some(r=>r.id===chosenId))chosenId=visibleRecipes[0]?.id||'custom';
  app.cookingChoice=chosenId;
- const custom=chosenId.startsWith('custom:'),tier=custom?chosenId.slice(7):list.find(x=>x.id===chosenId)?.tier||'common';
- const recipe=custom?null:list.find(x=>x.id===chosenId);
- const cards=[...customCards,...visibleRecipes]
- .filter(r=>(r.name+' '+(r.culture||'')).toLowerCase().includes(searchable)).map(r=>{
-  const isCustom=Boolean(r.custom),chosen=r.id===chosenId;
-  const image=isCustom?'icons/skills/trades/cooking-pot-meal-orange.webp':images(r);
-  return '<button class="awb-recipe-card '+(chosen?'selected':'')+'" type="button" data-cooking-choice="'+escape(r.id)+'"'+
-  ' data-item-uuid="'+escape(r.outputUuid||'')+'"><img class="awb-art" src="'+escape(image)+'" alt="">'+
-  '<span class="awb-recipe-content"><strong>'+escape(r.name)+'</strong><small>'+escape(r.culture||'Procedural cooking')+' · '+escape(r.tier)+'</small></span></button>';
- }).join('');
+ const custom=chosenId==='custom',recipe=custom?null:list.find(x=>x.id===chosenId);
+ const tier=custom?(MEAL_TIERS.includes(app.cookingTier)?app.cookingTier:'common'):recipe.tier;
+ const amount=custom?RECIPE_PORTIONS[tier]:recipe.portions,foodUnits=recipe?.foodUnits??amount,dc=recipe?.dcOverride??TIER_DC[tier],hours=recipe?.hoursOverride??TIER_HOURS[tier];
+ const foodRows=inventoryRows(actor,config),baseRow=foodRows.find(r=>r.item.id===app.cookingBaseId),foodOwned=baseRow?baseRow.units*baseRow.quantity:0;
+ const cards=[{id:'custom',name:'Experimental Cooking',tier:'Choose meal tier',custom:true},...visibleRecipes].filter(r=>(r.name+' '+(r.culture||'')).toLowerCase().includes(searchable)).map(r=>
+ '<button class="awb-recipe-card '+(r.id===chosenId?'selected':'')+'" type="button" data-cooking-choice="'+escape(r.id)+'" data-item-uuid="'+escape(r.outputUuid||'')+'"><img class="awb-art" src="'+escape(r.custom?MEAL_ICON:images(r))+'" alt=""><span class="awb-recipe-content"><strong>'+escape(r.name)+'</strong><small>'+escape(r.custom?'Build your own meal':(r.culture||'General')+' · '+pretty(r.tier))+'</small></span></button>').join('');
  let plan=null,problem='';
- if(recipe)try{plan=planCooking(actor,recipe,batch,app.services.mappings(),app.services.herbs,config,app.cookingSelectedIds??null);}catch(e){problem=e.message;}
- if(custom)try{
-   if(!app.cookingBaseId)throw Error('Choose a base ingredient from your inventory.');
-   plan=planCustomCooking(actor,tier,selectedInputs(app,tier,batch,config),app.services.mappings(),app.services.herbs,config,batch,app.cookingBaseId);
-   if(!Object.keys(plan.cost).length&&tier!=='common')throw Error('Add at least one prepared reagent to cook a Rare or Exotic experimental meal.');
+ try{
+  if(!app.cookingBaseId)throw Error('Choose a base ingredient.');
+  if(custom){
+   plan=planCustomCooking(actor,tier,selectedInputs(app,tier,batch,config),map,herbs,config,batch,app.cookingBaseId);
+   if(!Object.keys(plan.cost).length&&tier!=='common')throw Error('Rare and Exotic meals require at least one prepared reagent per recipe.');
    if(!eligibleBuffs(cookingBuffItems(),tier,plan.cost).some(b=>b.power<=plan.budget+1e-8))throw Error('No legal meal effects for these reagents. Change the mix or ask the GM to check cooking buffs.');
+  }else plan=planCooking(actor,recipe,batch,map,herbs,config,app.cookingSelectedIds??null,app.cookingBaseId);
  }catch(e){problem=e.message;plan=null;}
- const amount=custom?RECIPE_PORTIONS[tier]:recipe?.portions||0;
- const tool=toolEligible(actor),qual=tool.carried&&tool.proficient;
- const ready=[...actor.items].filter(it=>it.getFlag?.(MID,'cookingMeal')&&getQty(it)>0);
- const groups=custom?cookingBatchGroups(selectionRows(app,tier,batch,config),batch):[];
- if(custom){
-  app.cookingReagentQuantities=Object.fromEntries(groups.map(g=>[g.key,Math.min(g.maxPerBatch,Math.max(0,Math.floor(Number(app.cookingReagentQuantities?.[g.key])||0)))]));
- }
+ const values=app.cookingReagentQuantities||{},groups=custom?groupCookingReagents(selectionRows(app,tier,batch,config)):[];
+ if(custom)for(const [key,qty] of Object.entries(values))if(qty>0&&!groups.some(g=>g.key===key))groups.push({key,available:0,stacks:[]});
  const stackOptions=groups.map(group=>{
-  const qty=app.cookingReagentQuantities[group.key]||0;
-  const title=group.key.replace('_',' '),available=group.maxPerBatch;
-  const representative=group.stacks[0],sourceItem=actor.items.get(representative?.id);
-  return '<div class="awb-cooking-reagent" data-item-uuid="'+escape(sourceItem?.uuid||'')+'">'+
-   '<img src="'+escape(sourceItem?.img||'icons/consumables/potions/potion-bottle-corked-red.webp')+'" alt="" class="awb-art">'+
-   '<div class="awb-cooking-reagent-body"><div class="awb-cooking-reagent-head"><strong>'+escape(title)+'</strong>'+
-   '<small>'+group.available+' available · per batch of '+batch+'</small><output data-cooking-qty-output="'+escape(group.key)+'">'+qty+' / '+available+'</output></div>'+
-   '<input aria-label="Use '+escape(title)+'" type="range" min="0" max="'+available+'" step="1" data-cooking-qty="'+escape(group.key)+'" value="'+qty+'"></div></div>';
+  const qty=Number(values[group.key])||0,title=pretty(group.key),available=group.available,total=qty*batch,sourceItem=actor.items.get(group.stacks[0]?.id),key=escape(group.key);
+  return '<div class="awb-cooking-reagent" data-item-uuid="'+escape(sourceItem?.uuid||'')+'"><img src="'+escape(sourceItem?.img||'icons/consumables/potions/potion-bottle-corked-red.webp')+'" alt="" class="awb-art"><div class="awb-cooking-reagent-body"><div class="awb-cooking-reagent-head"><strong>'+escape(title)+'</strong><small class="'+(total>available?'awb-text-warning':'')+'">'+total+' required / '+available+' available</small></div><div class="awb-cooking-quantity"><button type="button" data-action="cooking-reagent-minus" data-cooking-key="'+key+'" '+(qty<=0?'disabled':'')+'>−</button><input aria-label="'+escape(title)+' per recipe" type="number" min="0" max="1000" step="1" data-cooking-qty="'+key+'" value="'+qty+'"><button type="button" data-action="cooking-reagent-plus" data-cooking-key="'+key+'" '+((qty+1)*batch>available||qty>=1000?'disabled':'')+'>+</button><small>per recipe</small></div></div></div>';
  }).join('');
- const foodRows=inventoryRows(actor,config);
- const baseRow=foodRows.find(r=>r.item.id===app.cookingBaseId);
- const foodOwned=baseRow?baseRow.units*baseRow.quantity:0;
- const baseControl='<label class="awb-field"><span>Base ingredient</span><select data-cooking-base>'+
-  '<option value="">Choose base food from inventory</option>'+
-  foodRows.map(r=>'<option value="'+escape(r.item.id)+'" '+(r.item.id===app.cookingBaseId?'selected':'')+'>'+escape(r.item.name)+' · '+r.quantity+' items / '+(r.quantity*r.units)+' food units</option>').join('')+'</select></label>';
- const ingredientSummary=plan?'<div class="awb-summary">'+
-   '<div class="awb-summary-row"><span>Consumed</span><strong>'+escape(plan.consume.map(x=>actor.items.get(x.id)?.name+' ×'+x.quantity).join(', '))+'</strong></div>'+
-   '<div class="awb-summary-row"><span>Ingredient value</span><strong>'+plan.totalValue.toFixed(2)+' gp</strong></div></div>':
-   '<p class="awb-alert awb-alert-warn">'+escape(problem||'Insufficient ingredients')+'</p>';
- const selectedImage=custom?'icons/skills/trades/cooking-pot-meal-orange.webp':images(recipe);
- const detail=custom?'<div class="awb-detail-head"><img class="awb-art awb-featured" src="'+escape(selectedImage)+'"><div><p class="awb-eyebrow">Experimental '+escape(tier)+'</p><h2>Experimental Meal</h2>'+
-   '<div class="awb-pills"><span class="awb-tag">DC '+TIER_DC[tier]+'</span><span class="awb-tag">'+TIER_HOURS[tier]+' hours</span><span class="awb-tag">'+amount+' portions per batch</span></div></div></div>'+
-   '<p class="awb-muted">Choose your base food and prepared reagents to influence the possible benefits of your meal.</p>'+baseControl+
-   '<label class="awb-field"><span>Optional meal name</span><input data-cooking-name maxlength="100" value="'+escape(app.cookingName||'')+'" placeholder="Generated name if blank"></label>'+
-   '<label class="awb-field"><span>Optional flavour description</span><textarea data-cooking-description rows="2">'+escape(app.cookingDescription||'')+'</textarea></label>'+
-   '<h3>Prepared reagents per recipe</h3><div class="awb-cooking-reagent-list">'+(stackOptions||'<p>'+(!baseRow?'Select base food first.':foodOwned<amount*batch?'Insufficient base food for this batch.':'No prepared reagents available for this batch.')+'</p>')+'</div>'+
-   '<h3>Requirements</h3><div class="awb-summary">'+
-   '<div class="awb-summary-row"><span>Base Food</span><strong>'+amount*batch+' units required · '+foodOwned+' available</strong></div>'+
-   '<div class="awb-summary-row"><span>Prepared reagents</span><strong>'+(tier==='common'?'Optional':'At least one per recipe ('+batch+' total)')+'</strong></div>'+
-   '</div>':
-  '<div class="awb-detail-head"><img class="awb-art awb-featured" data-item-uuid="'+escape(recipe?.outputUuid||'')+'" src="'+escape(selectedImage)+'"><div><p class="awb-eyebrow">'+escape(tier)+' formula</p><h2>'+escape(recipe?.name||'')+'</h2>'+
-   '<div class="awb-pills"><span class="awb-tag">DC '+(recipe?.dcOverride??TIER_DC[tier])+'</span><span class="awb-tag">'+(recipe?.hoursOverride??TIER_HOURS[tier])+' hours</span><span class="awb-tag">'+amount+' portions per batch</span></div></div></div>'+
-  '<p>'+escape(recipe?.effects||'')+'</p><h3>Ingredients per recipe</h3><div class="awb-material-list">'+
-  Object.entries(recipe?.cost||{}).map(([k,q])=>'<span class="awb-material">'+escape(k.replace('_',' '))+' ×'+q+'</span>').join('')+
-  '</div><p>Food Supplies: '+(recipe?.foodUnits??amount)+' units per recipe.</p>';
- return '<div class="awb-brew-layout"><section class="awb-panel awb-browser"><div class="awb-panel-heading"><h2>Cooking recipes</h2><span class="awb-tag">'+list.length+' visible</span></div>'+
- '<label class="awb-search-wrap"><i class="fas fa-search"></i><input data-cooking-search placeholder="Search recipes…" value="'+escape(app.cookingSearch||'')+'"></label>'+
- '<label class="awb-switch"><input data-cooking-show-unavailable type="checkbox" '+(app.cookingShowUnavailable===true?'checked':'')+'><span>Show recipes missing ingredients</span></label>'+
- '<div class="awb-recipe-list">'+cards+'</div></section>'+
- '<section class="awb-panel awb-detail">'+detail+
- '<div class="awb-batch-control"><div><strong>Batch size</strong><small>One check for the whole batch · '+amount*batch+' portions</small></div><div class="awb-stepper">'+
- '<button type="button" data-action="cooking-batch-minus" '+(batch<=1?'disabled':'')+'>−</button><output>'+batch+'</output><button type="button" data-action="cooking-batch-plus" '+(batch>=100||(Number(config.capacity??10)>0&&(batch+1)*amount>Number(config.capacity??10))?'disabled':'')+'>+</button></div></div>'+
- '<h3>Ingredients</h3>'+ingredientSummary+
- (!custom?'<details class="awb-advanced"><summary>Advanced allocation options</summary><div class="awb-ingredient-picks">'+
- [...new Map([...inventoryRows(actor,config).map(r=>[r.item.id,r.item]),...regRows(actor,app.services.mappings(),app.services.herbs).map(r=>[r.item.id,r.item])])].map(([,item])=>
-  '<label data-item-uuid="'+escape(item.uuid)+'"><input type="checkbox" data-cooking-stack="'+escape(item.id)+'" '+(app.cookingSelectedIds===null||app.cookingSelectedIds===undefined||app.cookingSelectedIds.includes(item.id)?'checked':'')+'> '+escape(item.name)+' ×'+getQty(item)+'</label>').join('')+
- '</div></details>':'')+
+ const baseControl='<label class="awb-field"><span>Base ingredient</span><select data-cooking-base><option value="">Choose base food from inventory</option>'+foodRows.map(r=>'<option value="'+escape(r.item.id)+'" '+(r.item.id===app.cookingBaseId?'selected':'')+'>'+escape(r.item.name)+' · '+r.quantity+' items / '+(r.quantity*r.units)+' food units</option>').join('')+'</select></label>';
+ const requirements='<div class="awb-summary"><div class="awb-summary-row"><span>Planned output</span><strong>'+amount*batch+' portions / '+(config.capacity??10)+' capacity</strong></div><div class="awb-summary-row"><span>Base food</span><strong class="'+(foodOwned<foodUnits*batch?'awb-text-warning':'')+'">'+foodUnits*batch+' units required / '+foodOwned+' available</strong></div></div>';
+ const summary=plan?'<div class="awb-summary"><div class="awb-summary-row"><span>Consumed</span><strong>'+escape(plan.consume.map(x=>actor.items.get(x.id)?.name+' ×'+x.quantity).join(', '))+'</strong></div><div class="awb-summary-row"><span>Ingredient value</span><strong>'+plan.totalValue.toFixed(2)+' gp</strong></div></div>':'<p class="awb-alert awb-alert-warn">'+escape(problem||'Insufficient ingredients')+'</p>';
+ const tierPicker=custom?'<label class="awb-field"><span>Meal tier</span><select data-cooking-tier>'+MEAL_TIERS.map(t=>'<option value="'+t+'" '+(tier===t?'selected':'')+'>'+pretty(t)+' · '+RECIPE_PORTIONS[t]+' portions per recipe</option>').join('')+'</select></label>':'';
+ const recipeDetail=custom?'<h3>Recipe reagents</h3><p class="awb-muted">Assign reagents per recipe. The total required scales with batch size. '+(tier==='common'?'Reagents are optional.':'At least one prepared reagent per recipe is required.')+'</p><div class="awb-cooking-reagent-list">'+(stackOptions||'<p>No prepared reagents available.</p>')+'</div><p class="awb-muted">Selected reagent properties influence possible effects; the actual effects are determined by the cooking result.</p><label class="awb-field"><span>Optional meal name</span><input data-cooking-name maxlength="100" value="'+escape(app.cookingName||'')+'" placeholder="Generated name if blank"></label><label class="awb-field"><span>Optional flavour description</span><textarea data-cooking-description rows="2">'+escape(app.cookingDescription||'')+'</textarea></label>':
+ '<p>'+escape(recipe.effects||'')+'</p><h3>Recipe requirements</h3><div class="awb-material-list">'+Object.entries(recipe.cost||{}).map(([k,q])=>'<span class="awb-material">'+escape(pretty(k))+' ×'+q*batch+' ('+q+' per recipe)</span>').join('')+'</div><p class="awb-muted">Higher-tier reagents of the same category may substitute under the usual rules.</p><details class="awb-advanced"><summary>Advanced allocation options</summary><div class="awb-ingredient-picks">'+regRows(actor,map,herbs).map(r=>'<label data-item-uuid="'+escape(r.item.uuid)+'"><input type="checkbox" data-cooking-stack="'+escape(r.item.id)+'" '+(app.cookingSelectedIds==null||app.cookingSelectedIds.includes(r.item.id)?'checked':'')+'> '+escape(r.item.name)+' ×'+r.quantity+'</label>').join('')+'</div></details>';
+ const ready=[...actor.items].filter(it=>it.getFlag?.(MID,'cookingMeal')&&getQty(it)>0);
+ const batchControl='<div class="awb-batch-control"><div><strong>Batch size</strong><small>'+amount+' portions per recipe · one check</small></div><div class="awb-stepper"><button type="button" data-action="cooking-batch-minus" '+(batch<=1?'disabled':'')+'>−</button><output>'+batch+'</output><button type="button" data-action="cooking-batch-plus" '+(batch>=100||(Number(config.capacity??10)>0&&(batch+1)*amount>Number(config.capacity??10))?'disabled':'')+'>+</button></div></div>';
+ return '<div class="awb-brew-layout"><section class="awb-panel awb-browser"><div class="awb-panel-heading"><h2>Cooking recipes</h2><span class="awb-tag">'+visibleRecipes.length+' recipes</span></div><label class="awb-search-wrap"><i class="fas fa-search"></i><input data-cooking-search placeholder="Search recipes…" value="'+escape(app.cookingSearch||'')+'"></label><label class="awb-switch"><input data-cooking-show-unavailable type="checkbox" '+(app.cookingShowUnavailable===true?'checked':'')+'><span>Show recipes missing ingredients</span></label><div class="awb-recipe-list">'+(cards||'<p>No matching recipes.</p>')+'</div></section>'+
+ '<section class="awb-panel awb-detail"><div class="awb-craft-detail-scroll"><div class="awb-detail-head"><img class="awb-art awb-featured" src="'+escape(custom?MEAL_ICON:images(recipe))+'" alt=""><div><p class="awb-eyebrow">'+escape(pretty(tier))+'</p><h2>'+escape(custom?'Experimental Meal':recipe.name)+'</h2><div class="awb-pills"><span class="awb-tag">DC '+dc+'</span><span class="awb-tag">'+hours+' hours</span><span class="awb-tag">'+amount+' portions per recipe</span></div></div></div>'+tierPicker+baseControl+requirements+recipeDetail+'<h3>Ingredient expenditure</h3>'+summary+
  (!qual?'<p class="awb-alert awb-alert-warn">Carried Cook’s Utensils and proficiency required.</p>':'')+
- '<div class="awb-bottom"><small>Preparation: '+(recipe?.hoursOverride??TIER_HOURS[tier])+' hours</small>'+
- '<button type="button" class="awb-primary" data-action="'+(custom?'cooking-custom':'cooking-cook')+'" '+(!plan||!qual?'disabled':'')+'>'+
- '<i class="fas fa-utensils"></i> '+((custom?'Experiment · ':'Cook ')+amount*batch+' portions')+'</button></div>'+
- '<h3>Prepared meals</h3><div class="awb-mapping-list">'+(ready.map(it=>'<div class="awb-mapping-card" data-item-uuid="'+escape(it.uuid)+'"><strong>'+escape(it.name)+'</strong><small>×'+getQty(it)+'</small>'+
- '<button type="button" data-action="cooking-eat" data-cooking-item="'+escape(it.id)+'">Eat Portion</button></div>').join('')||'<p>No meals prepared.</p>')+'</div>'+
- '</section></div>';
+ '<details class="awb-advanced"><summary>Prepared meals ('+ready.length+')</summary><div class="awb-mapping-list">'+(ready.map(it=>'<div class="awb-mapping-card" data-item-uuid="'+escape(it.uuid)+'"><strong>'+escape(it.name)+'</strong><small>×'+getQty(it)+'</small><button type="button" data-action="cooking-eat" data-cooking-item="'+escape(it.id)+'">Eat Portion</button></div>').join('')||'<p>No meals prepared.</p>')+'</div></details></div>'+
+ '<div class="awb-craft-footer">'+batchControl+'<div class="awb-bottom"><div><strong>'+amount*batch+' portions · DC '+dc+'</strong><small>Preparation: '+hours+' hours</small><small>'+(!plan?escape(problem):!qual?'Cook’s Utensils required':'Ingredients ready')+'</small></div><button type="button" class="awb-primary" data-action="'+(custom?'cooking-custom':'cooking-cook')+'" '+(!plan||!qual||app.busy?'disabled':'')+'><i class="fas fa-utensils"></i> Cook '+amount*batch+' portions</button></div></div></section></div>';
 }
 export function cookingInput(app,event){
  const el=event.target;
  if(el.matches?.('[data-cooking-choice]')){app.cookingChoice=el.dataset.cookingChoice;app.cookingBatch=1;app.cookingReagentQuantities={};app.cookingSelectedIds=null;void app.render();return true;}
- if(el.matches?.('[data-cooking-base]')){if(event.type==='change'){app.cookingBaseId=el.value||null;app.cookingReagentQuantities={};void app.render();}return true;}
+ if(el.matches?.('[data-cooking-base]')){if(event.type==='change'){app.cookingBaseId=el.value||null;void app.render();}return true;}
+ if(el.matches?.('[data-cooking-tier]')){if(event.type==='change'){app.cookingTier=el.value;void app.render();}return true;}
  if(el.matches?.('[data-cooking-search]')){app.cookingSearch=el.value;if(event.type==='input')void app.render();return true;}
  if(el.matches?.('[data-cooking-show-unavailable]')){app.cookingShowUnavailable=el.checked;void app.render();return true;}
  if(el.matches?.('[data-cooking-stack]')){app.cookingSelectedIds=[...app.element.querySelectorAll('[data-cooking-stack]:checked')].map(i=>i.dataset.cookingStack);void app.render();return true;}
  if(el.matches?.('[data-cooking-name]')){app.cookingName=el.value;return true;}
  if(el.matches?.('[data-cooking-description]')){app.cookingDescription=el.value;return true;}
  if(el.matches?.('[data-cooking-qty]')){
-  const key=el.dataset.cookingQty;app.cookingReagentQuantities??={};
-  app.cookingReagentQuantities[key]=Math.max(0,Math.min(Number(el.max)||0,Math.floor(Number(el.value)||0)));
-  const out=app.element?.querySelector('[data-cooking-qty-output="'+key+'"]');
-  if(out)out.textContent=app.cookingReagentQuantities[key]+' / '+el.max;
-  if(event.type==='change')void app.render();
+  if(event.type==='change'){const n=Number(el.value);app.cookingReagentQuantities??={};app.cookingReagentQuantities[el.dataset.cookingQty]=Number.isSafeInteger(n)&&n>=0&&n<=1000?n:0;void app.render();}
   return true;
  }
  return false;
 }
 export async function cookingAction(app,action,target){
+ if(action==='cooking-reagent-plus'||action==='cooking-reagent-minus'){const key=target.dataset.cookingKey;app.cookingReagentQuantities??={};app.cookingReagentQuantities[key]=Math.max(0,Math.min(1000,(Number(app.cookingReagentQuantities[key])||0)+(action.endsWith('plus')?1:-1)));return;}
  if(action==='cooking-batch-plus'||action==='cooking-batch-minus'){
   app.cookingBatch=Math.max(1,Math.min(100,(app.cookingBatch||1)+(action.endsWith('plus')?1:-1)));return;
  }
  if(action==='cooking-cook'||action==='cooking-custom'){
   const custom=action==='cooking-custom',recipe=cookingCatalog().find(r=>r.id===app.cookingChoice);
   if(!custom&&!recipe)throw Error('Choose a visible recipe.');
-  const tier=custom?app.cookingChoice.slice(7):recipe.tier;
+  const tier=custom?(app.cookingTier||'common'):recipe.tier;
   const batch=app.cookingBatch||1,config=cookingSettings();
-  if(custom&&!app.cookingBaseId)throw Error('Choose a base ingredient.');
+  if(!app.cookingBaseId)throw Error('Choose a base ingredient.');
   const confirm=await foundry.applications.api.DialogV2.confirm({
    window:{title:'Confirm Cooking'},content:'<p>Spend ingredients and make a Wisdom (Cook’s Utensils) DC '+(recipe?.dcOverride??TIER_DC[tier])+' check? '+(recipe?.hoursOverride??TIER_HOURS[tier])+' hours of cooking.</p>',
    yes:{label:'Roll & Cook'},no:{label:'Cancel'},rejectClose:false});
   if(!confirm)return;
   const data=custom?{mode:'cookingCustom',tier,batch,baseId:app.cookingBaseId,selected:selectedInputs(app,tier,batch,config),
       name:app.cookingName||'',description:app.cookingDescription||''}:
-      {mode:'cookingCook',recipeId:recipe.id,batch,selectedIds:app.cookingSelectedIds??null};
+      {mode:'cookingCook',recipeId:recipe.id,batch,baseId:app.cookingBaseId,selectedIds:app.cookingSelectedIds??null};
   app.notice={text:await app.services.submit({...data,actorId:app.actor.id}),kind:'good'};
   if(custom){app.cookingReagentQuantities={};app.cookingName='';app.cookingDescription='';}
  }
@@ -289,9 +242,10 @@ async function spend(actor,consumed){
 
 function mealItem(recipe,qty,value,quality,source=null){
  const each=Math.round(value/Math.max(1,qty)*100)/100;
- const data=source?.toObject?.()||{name:recipe.name,type:'consumable',img:'icons/consumables/food/bowl-stew-brown.webp',system:{description:{value:''}},effects:[]};
+ const data=source?.toObject?.()||{name:recipe.name,type:'consumable',img:MEAL_ICON,system:{description:{value:''}},effects:[]};
  delete data._id;delete data.folder;delete data.ownership;delete data.sort;
  data.name=recipe.name+(quality==='mundane'?' (Ordinary)':'');
+ if(needsCookingIcon(data.img))data.img=MEAL_ICON;
  data.system??={};data.system.quantity=qty;
  data.system.price={value:each,denomination:'gp'};
  data.system.rarity=recipe.tier==='exotic'?'veryRare':recipe.tier==='rare'?'rare':'common';
@@ -300,9 +254,8 @@ function mealItem(recipe,qty,value,quality,source=null){
  delete data.flags[MID].cookingRecipe;
  data.flags[MID].cookingMeal={recipeId:recipe.id,tier:recipe.tier,effects:recipe.effects,
   duration:TIER_DURATION[recipe.tier],eatTime:TIER_EAT[recipe.tier],mundane:quality==='mundane'};
- const old=data.system.description?.value||'';
- data.system.description={value:old+'<p><b>Cooking result:</b> '+escape(quality==='mundane'?'Ordinary edible food without magical effects.':recipe.effects)+'</p>'+
- '<p>Eating time: '+TIER_EAT[recipe.tier]/60+' minutes.</p>'};
+ const flavor=recipe.description||recipe.flavor||'';
+ data.system.description={value:(flavor?'<p>'+escape(flavor)+'</p>':'')+mealTimingDescription(recipe,{mundane:quality==='mundane'})};
  return data;
 }
 const toolEligible=actor=>{
@@ -336,7 +289,7 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
     flags:{[MID]:{cookingActive:true,description:effectText}}});
    await actor.createEmbeddedDocuments('ActiveEffect',configured);
   }
-  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking meal:</strong> '+escape(item.name)+'. Eating requires '+meal.eatTime/60+' minutes. '+(meal.mundane?'Ordinary food.':'Benefits: '+escape(meal.effects))+'</p>'});
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'<p><strong>Cooking meal:</strong> '+escape(item.name)+'.</p>'+mealTimingDescription(meal,{mundane:meal.mundane})});
   return 'Meal consumed.';
  }
  if(!cookingEnabled())throw Error('Cooking is disabled in GM Setup.');
@@ -349,8 +302,8 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
   if(!source||!(sender?.isGM||source.testUserPermission(sender,'OBSERVER')))throw Error('You do not have permission to view this recipe Item.');
  }
  const q=toolEligible(actor);if(!q.carried||!q.proficient)throw Error('Carried Cook’s Utensils and proficiency required.');
- if(custom&&(typeof p.baseId!=='string'||!p.baseId))throw Error('Choose a base ingredient.');
- const plan=custom?planCustomCooking(actor,tier,p.selected,mappings,herbs,cookingSettings(),batch,p.baseId):planCooking(actor,recipe,batch,mappings,herbs,cookingSettings(),p.selectedIds??null);
+ if(typeof p.baseId!=='string'||!p.baseId)throw Error('Choose a base ingredient.');
+ const plan=custom?planCustomCooking(actor,tier,p.selected,mappings,herbs,cookingSettings(),batch,p.baseId):planCooking(actor,recipe,batch,mappings,herbs,cookingSettings(),p.selectedIds??null,p.baseId);
  if(custom&&!Object.keys(plan.cost).length&&tier!=='common')throw Error('Rare and Exotic experiments require prepared reagents.');
  if(custom&&!eligibleBuffs(cookingBuffItems(),tier,plan.cost).some(b=>b.power<=plan.budget+1e-8))throw Error('No legal buffs for the selected materials. Change the reagent mix.');
  const actual=custom?{tier,portions:RECIPE_PORTIONS[tier],foodUnits:RECIPE_PORTIONS[tier],cost:plan.cost,name:'Experimental Meal',effects:''}:recipe;
@@ -417,6 +370,7 @@ export function cookingSetupView(app){
  close+section('cooking-imports','Import raw ingredients, meals & buffs')+'<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium in the Cooking source section above. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
  '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-import-general-ingredients">Import General Cooking Ingredients</button>'+
  '<button type="button" data-action="gm-cooking-import-wraeclast-ingredients">Import Wraeclast Cooking Ingredients</button></div>'+
+ '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-repair-icons">Repair missing Cooking icons</button><button type="button" data-action="gm-cooking-cleanup-glowcap">Remove duplicate Cooking Glowcap templates</button></div>'+
  '<h3>Import sample Item libraries</h3>'+
  '<div class="awb-recipe-toolbar"><button type="button" data-action="gm-cooking-defaults">Import Default Meals</button>'+
  '<button type="button" data-action="gm-cooking-wraeclast">Import 54 Wraeclast Meals (optional)</button>'+
@@ -475,6 +429,8 @@ export async function cookingSetupDrop(app,event){
 export async function cookingSetupAction(app,action,target){
  if(!game.user.isGM)throw Error('GM only.');
  const root=app.element;
+ if(action==='gm-cooking-repair-icons')return repairCookingIcons();
+ if(action==='gm-cooking-cleanup-glowcap')return removeRetiredCookingTemplates(app.services.refreshDirectories);
  if(action==='gm-cooking-save-config'){
   const cfg=cookingSettings(),capacity=Number(root.querySelector('[data-cooking-capacity]')?.value);
   if(!Number.isSafeInteger(capacity)||capacity<1||capacity>1000)throw Error('Invalid cooking facility capacity.');
