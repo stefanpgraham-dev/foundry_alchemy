@@ -317,6 +317,7 @@ export function scanDirectories(world,config,previous={},sources={}){
  const prepared=[];
  const uniquePlants=new Map(plants.filter(item=>item?.uuid).map(item=>[item.uuid,item]));
  for(const item of uniquePlants.values()){
+  if(item.flags?.['alchemy-workbench']?.culinaryIngredientId==='cook-raw-glowcap'||(cookingUuids.has(item.uuid)&&String(item.name).trim().toLowerCase()==='glowcap'))continue;
   const found=new Set(),broken=[],links=descriptionLinks(item.system?.description?.value);
   for(const link of links){
    const referenced=references.get(link.uuid);

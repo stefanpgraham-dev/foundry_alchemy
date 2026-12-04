@@ -1,5 +1,36 @@
 // World-facing Cooking Item sources and population utilities.
 const MID='alchemy-workbench';
+export const MEAL_ICON='icons/consumables/food/bowl-stew-brown.webp';
+export const MEAL_DURATION={common:3600,rare:28800,exotic:86400};
+export const MEAL_EAT_TIME={common:60,rare:600,exotic:3600};
+export const durationLabel=s=>s>=3600?(s/3600)+' hour'+(s===3600?'':'s'):(s/60)+' minute'+(s===60?'':'s');
+export const retiredCulinaryId=id=>id==='cook-raw-glowcap';
+const legacyIcons=new Set(['icons/consumables/food/herbs-bundle-brown.webp','icons/skills/trades/cooking-pot-meal-orange.webp','icons/svg/item-bag.svg','icons/svg/mystery-man.svg','icons/svg/unknown.svg']);
+export const needsCookingIcon=img=>!img||legacyIcons.has(img);
+const iconCache=new Map();
+async function iconExists(path){
+ if(!iconCache.has(path))iconCache.set(path,(async()=>{try{const r=await fetch(path,{method:'HEAD'});return r.ok&&(!r.headers?.get('content-type')||r.headers.get('content-type').startsWith('image/'));}catch{return false;}})());
+ return iconCache.get(path);
+}
+export async function ingredientIcon(name){
+ const n=String(name).toLowerCase(),folder='icons/consumables/food/';
+ const candidates=/honey|nectar|syrup|resin|brine|sauce|oil|vinegar|distillate|extract|tonic|essence|bitters|garum|culture|wort/.test(n)?['jar-honey-yellow.webp','bottle-oil-yellow.webp','bowl-liquid-brown.webp']:
+ /fungus|cap|truffle|spore|mycelium|mushroom/.test(n)?['mushroom-brown.webp','mushrooms-brown.webp','mushroom-red.webp']:
+ /fig|berry|date|lime|olive|fruit/.test(n)?['berries-red.webp','fruit-apple-red.webp','apple-red.webp']:
+ /grain|barley|malt|yeast/.test(n)?['bread-loaf-brown.webp']:
+ /pepper|spice|saffron|cumin/.test(n)?['pepper-red.webp','spice-bag-brown.webp']:['herbs-green.webp','vegetable-carrot-orange.webp','bread-loaf-brown.webp'];
+ for(const name of candidates)if(await iconExists(folder+name))return folder+name;
+ return MEAL_ICON;
+}
+export function mealTimingDescription(recipe,{mundane=false}={}){
+ const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean);
+ const instant=parts.filter(x=>/^regain\b.*\bHP\b/i.test(x));
+ const ongoing=parts.filter(x=>!instant.includes(x));
+ return (mundane?'<p><strong>Effects:</strong> None (ordinary food).</p>':
+  (ongoing.length?'<p><strong>Effects:</strong> '+esc(ongoing.join('; '))+'</p><p><strong>Effect duration:</strong> '+durationLabel(MEAL_DURATION[recipe.tier])+'.</p>':'')+
+  (instant.length?'<p><strong>Instantaneous on consumption:</strong> '+esc(instant.join('; '))+'.</p>':''))+
+  '<p><strong>Eating time:</strong> '+durationLabel(MEAL_EAT_TIME[recipe.tier])+'.</p>';
+}
 const esc=s=>foundry.utils.escapeHTML(String(s??''));
 export const SOURCE_KEYS=['foodSources','mealFolderId','buffFolderId'];
 export const cookingConfig=()=>game.settings.get(MID,'cookingConfig')||{};
@@ -109,7 +140,7 @@ export function mealFlavor(recipe){
 export function mealDescription(recipe){
  return '<p>'+esc(mealFlavor(recipe))+'</p>'+
   '<p><strong>Origin:</strong> '+esc(recipe.culture||'General')+'</p>'+
-  '<p><strong>Effects:</strong> '+esc(recipe.effects||'None')+'</p>';
+  mealTimingDescription(recipe);
 }
 export async function populateMeals(mode='default'){
  if(!game.user?.isGM)throw Error('GM only.');
@@ -131,13 +162,14 @@ export async function populateMeals(mode='default'){
     if(item.system?.rarity!==mealRarity(recipe.tier))change['system.rarity']=mealRarity(recipe.tier);
     const text=String(item.system?.description?.value||'').trim();
     if(!text||text==='<p>'+esc(recipe.effects)+'</p>')change['system.description.value']=mealDescription(recipe);
+    if(needsCookingIcon(item.img))change.img=MEAL_ICON;
     if(Object.keys(change).length){await item.update(change);amended++;}
    }
    if(!saved?.outputUuid||saved.outputUuid!==item.uuid)updates.push({...recipe,...saved,outputUuid:item.uuid});
    else skipped.push(recipe.id);
   }else{
    templates.push({name:recipe.name,type:'consumable',folder,
-    img:'icons/consumables/food/bowl-stew-brown.webp',
+    img:MEAL_ICON,
     system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
     flags:{[MID]:{cookingRecipe:recipe}}});
    positions.push(recipe);
@@ -165,8 +197,8 @@ export async function saveWorldMealRecipe(recipe,sourceUuid=''){
  const chosen=new Set(recipe.buffIds||[]);
  const sourceBuffs=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
  const effects=sourceBuffs.flatMap(b=>[...(b.effects||[])].map(effect=>{const data=effect.toObject?effect.toObject():structuredClone(effect);delete data._id;return data;}));
- const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img||'icons/consumables/food/bowl-stew-brown.webp',effects,
-  system:{quantity:1,description:{value:'<p>'+esc(recipe.description||recipe.effects)+'</p>'}},
+ const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img&&!needsCookingIcon(doc.img)?doc.img:MEAL_ICON,effects,
+  system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
   flags:{[MID]:{cookingRecipe:recipe}}});
  try{await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);}
  catch(error){try{await item.delete();}catch(rollback){console.error('Cooking recipe cleanup failed',rollback);}throw error;}
@@ -202,24 +234,25 @@ export async function importCookingIngredients(mode,refreshDirectories){
  // Migrate ONLY previous module-imported culinary Items; never move actual herbs
  // based on their name, and preserve original Item IDs and ownership.
  const all=game.items.contents;
- const legacy=all.filter(i=>i.getFlag?.(MID,'culinaryIngredientId')&&i.folder?.id!==folder.id);
+ const legacy=all.filter(i=>i.getFlag?.(MID,'culinaryIngredientId')&&!retiredCulinaryId(i.getFlag(MID,'culinaryIngredientId'))&&i.folder?.id!==folder.id);
  for(const doc of legacy)await doc.update({folder:folder.id});
  const migrated=legacy.length;
  const existing=new Set(all.map(i=>i.getFlag?.(MID,'culinaryIngredientId')).filter(Boolean));
  const queued=new Set();
- const docs=raws.filter(r=>{
+ const pending=raws.filter(r=>{
   if(existing.has(r.id)||all.some(i=>i.folder?.id===folder.id&&i.name===r.name)||queued.has(r.name))return false;
   queued.add(r.name);return true;
- }).map(r=>{
+ });
+ const docs=await Promise.all(pending.map(async r=>{
   const links=r.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('');
-  return {name:r.name,type:'loot',folder:folder.id,img:'icons/consumables/food/herbs-bundle-brown.webp',
+  return {name:r.name,type:'loot',folder:folder.id,img:await ingredientIcon(r.name),
    system:{quantity:1,rarity:r.rarity==='exotic'?'veryRare':r.rarity,
     price:{value:r.value,denomination:'gp'},
     description:{value:'<p>'+esc(r.description)+'</p><p><strong>Native origin:</strong> '+esc(r.cultures.join(', '))+'</p>'+
     '<p><strong>Prepare into one of:</strong></p><ul>'+links+'</ul><p>Use Prepare Reagents before cooking.</p>'}},
    flags:{[MID]:{culinaryIngredientId:r.id,culinaryCultures:r.cultures,alchemyTier:r.rarity}}
   };
- });
+ }));
  if(docs.length)await Item.createDocuments(docs);
  // The Cooking folder is independent from the Herb folder but joins the same
  // reagent preparation scan. Refresh is persisted as part of source discovery.
@@ -227,3 +260,35 @@ export async function importCookingIngredients(mode,refreshDirectories){
  return {created:docs.length,migrated,skipped:raws.length-docs.length,total:raws.length,folder:folder.name};
 }
 
+
+export async function repairCookingIcons(){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const updates=[];
+ for(const item of game.items?.contents||[]){
+  const raw=item.getFlag?.(MID,'culinaryIngredientId'),meal=item.getFlag?.(MID,'cookingRecipe');
+  if((!raw&&!meal)||retiredCulinaryId(raw)||!needsCookingIcon(item.img))continue;
+  updates.push({_id:item.id,img:raw?await ingredientIcon(item.name):MEAL_ICON});
+ }
+ if(updates.length)await Item.updateDocuments(updates);
+ let actorCount=0;
+ for(const actor of game.actors?.contents||[]){
+  const changes=[];
+  for(const item of actor.items||[]){
+   const raw=item.getFlag?.(MID,'culinaryIngredientId'),meal=item.getFlag?.(MID,'cookingMeal');
+   if((!raw&&!meal)||retiredCulinaryId(raw)||!needsCookingIcon(item.img))continue;
+   changes.push({_id:item.id,img:raw?await ingredientIcon(item.name):MEAL_ICON});
+  }
+  if(changes.length){await actor.updateEmbeddedDocuments('Item',changes);actorCount+=changes.length;}
+ }
+ return 'Updated '+updates.length+' World Items and '+actorCount+' inventory Items. Custom artwork preserved.';
+}
+export async function removeRetiredCookingTemplates(refreshDirectories){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const duplicates=(game.items?.contents||[]).filter(i=>retiredCulinaryId(i.getFlag?.(MID,'culinaryIngredientId')));
+ if(!duplicates.length)return 'No retired Cooking Glowcap templates found.';
+ const ok=await foundry.applications.api.DialogV2.confirm({window:{title:'Remove duplicate Cooking Glowcap'},content:'<p>Delete '+duplicates.length+' module-imported Cooking Glowcap World Item template(s)? Herb templates and character inventory Items are not deleted.</p>',yes:{label:'Remove duplicates'},no:{label:'Cancel'},rejectClose:false});
+ if(!ok)return 'No templates removed.';
+ await Item.deleteDocuments(duplicates.map(i=>i.id));
+ await refreshDirectories(game.settings.get(MID,'directoryConfig'));
+ return 'Removed '+duplicates.length+' duplicate Cooking Glowcap templates. Herb sources retained.';
+}

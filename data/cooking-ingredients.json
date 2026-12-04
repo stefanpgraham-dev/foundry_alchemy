@@ -423,19 +423,6 @@
       "description": "A regional culinary ingredient associated with Stygian — Subterranean. Underground cultivated fungi, cave fish, fermented cultures, roots, mineral-oven cooking."
     },
     {
-      "id": "cook-raw-glowcap",
-      "name": "Glowcap",
-      "cultures": [
-        "Stygian — Subterranean"
-      ],
-      "reagents": [
-        "rare_reactive"
-      ],
-      "rarity": "rare",
-      "value": 125,
-      "description": "A regional culinary ingredient associated with Stygian — Subterranean. Underground cultivated fungi, cave fish, fermented cultures, roots, mineral-oven cooking."
-    },
-    {
       "id": "cook-raw-wild-root",
       "name": "Wild Root",
       "cultures": [
