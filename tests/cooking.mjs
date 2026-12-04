@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents,cookingBatchGroups,allocateCookingReagents} from '../scripts/cooking.mjs';
 import {validateBuffCatalog,rollBuffs,eligibleBuffs,validateExperimentalCost,rollExperimentalBuffs} from '../scripts/cooking-generator.mjs';
-import {mealRarity,mealDescription,folderItems,mealTimingDescription,MEAL_ICON,needsCookingIcon} from '../scripts/cooking-sources.mjs';
+import {mealRarity,mealDescription,folderItems,mealTimingDescription,MEAL_ICON,needsCookingIcon,buffEffect,buffChanges} from '../scripts/cooking-sources.mjs';
 import {biomeTable,discoveryTable,linkBiomeRegistry} from '../scripts/gathering.mjs';
 
 const data=JSON.parse(readFileSync(new URL('../data/cooking-recipes.json',import.meta.url),'utf8'));
@@ -113,6 +113,10 @@ assert.match(mealTimingDescription({tier:'rare',effects:'+1 to Strength checks; 
 assert.ok(!culinary.ingredients.some(i=>i.name.toLowerCase()==='glowcap'));
 assert.ok(needsCookingIcon('icons/skills/trades/cooking-pot-meal-orange.webp'));
 assert.ok(!needsCookingIcon(MEAL_ICON));
+assert.equal(buffEffect('+5 ft Speed','rare').duration.seconds,28800);
+assert.equal(buffEffect('+5 ft Speed','exotic').changes[0].value,'5');
+assert.equal(buffEffect('Regain 2d8 HP','rare'),null);
+assert.equal(buffChanges('resistance to Poison damage')[0].key,'system.traits.dr.value');
 
 globalThis.game={settings:{get:()=>({})},items:{contents:[{name:'Unfiled item'}]}};
 assert.deepEqual(folderItems('buffFolderId'),[],'Unconfigured cooking folders never scan unrelated root Items');

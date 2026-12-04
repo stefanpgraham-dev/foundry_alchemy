@@ -47,7 +47,7 @@ export async function createCreatureTemplates(refreshDirectories,removeCustom=fa
  const cfg=creatureConfig(),source=game.settings.get(MID,'directoryConfig')||{};
  const folder=game.folders?.get(source.creatureFolderId);
  if(folder&&[source.herbFolderId,source.cookingFolderId,source.reagentFolderId,source.potionFolderId].includes(folder.id))throw Error('Configure a dedicated Creature Material folder before refreshing.');
- if(!folder||folder.type!=='Item')throw Error('Configure a Creature Material source folder (or existing Herb source folder) before generating creature materials.');
+ if(!folder||folder.type!=='Item')throw Error('Configure a dedicated Creature Material World Item folder before refreshing.');
  const map=game.settings.get(MID,'mappings')||{};
  for(const tier of ['common','rare','exotic'])for(const category of CATEGORIES){
   if(!await template(map.reagents?.[tier+'_'+category]))throw Error('Map all nine reagent Items and refresh sources before generating tissue templates.');

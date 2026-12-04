@@ -99,7 +99,7 @@ export function gatherSetupView(app){
   '<p class="awb-muted">0 removes a herb from the table. Discovery checks determine rarity; weights only change odds between herbs of that rarity.</p>'+
   '<div class="awb-gather-weights">'+(weightRows||'<p class="awb-empty">No linked herbs in this biome yet.</p>')+'</div></div></details>'+
   '<div class="awb-bottom"><div><strong>New regional plants ('+newHerbs.length+')</strong><p class="awb-muted">'+esc(missing.map(h=>h.name).join(', ')||'All proposed herb names are present in the linked catalogue.')+'</p>'+
-  '<p class="awb-muted">Import creates World Items with reagent UUID links, pictures and descriptions. It never replaces existing Items. Refresh herb sources after importing.</p></div>'+
+  '<p class="awb-muted">Refresh updates bundled herb templates in place, restores missing herbs and preserves unrelated custom Items unless removal is selected.</p></div>'+
   '<label><input type="checkbox" data-herb-remove-custom> Remove custom items from directory</label>'+button('gm-gather-import','Refresh from Module','awb-primary')+'</div>'+
   
   '<div class="awb-bottom"><div><strong>Bundled botanical artwork</strong>'+

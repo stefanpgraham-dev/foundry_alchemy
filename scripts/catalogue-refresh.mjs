@@ -11,7 +11,7 @@ export async function refreshCatalogue({folderId,templates,identity,managed=iden
   const id=identity(item);
   if(expected.has(id)&&!kept.has(id)){
    kept.add(id);updates.push([item,expected.get(id)]);
-  }else if((id&&expected.has(id))||managed(item)||removeCustom)deletes.push(item);
+  }else if(managed(item)||removeCustom)deletes.push(item);
  }
  for(const [id,data] of expected)if(!kept.has(id))creates.push(data);
  if(deletes.length){

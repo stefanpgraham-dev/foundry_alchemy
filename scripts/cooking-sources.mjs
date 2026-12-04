@@ -276,7 +276,7 @@ export function buffChanges(text){
  else if((m=s.match(/^immunity to (Poisoned|Frightened)$/i)))add('system.traits.ci.value',m[1].toLowerCase());
  else if((m=s.match(/^Maximum(?: and current|\/current) HP \+(\d+)$/i)))add('system.attributes.hp.bonuses.overall',m[1]);
  else if((m=s.match(/^Advantage on (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) sav(?:es|ing throws)$/i)))add('flags.midi-qol.advantage.ability.save.'+ability[m[1]],1);
- else if(/^Advantage on Initiative(?: rolls)?$/i.test(s))add('flags.midi-qol.advantage.ability.check.init',1);
+ else if(/^Advantage on Initiative(?: rolls)?$/i.test(s))add('flags.dnd5e.initiativeAdv',1,5);
  return out;
 }
 export function buffEffect(text,tier,img=MEAL_ICON){
@@ -288,7 +288,7 @@ export function buffEffect(text,tier,img=MEAL_ICON){
 export function recipeEffects(recipe,source=null){
  const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean);
  const chosen=new Set(recipe.buffIds||[]);
- const mapped=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
+ const mapped=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id)||parts.includes(b.getFlag?.(MID,'cookingBuff')?.name));
  const effects=[];
  for(const part of parts){
   const item=mapped.find(b=>b.getFlag?.(MID,'cookingBuff')?.name===part);

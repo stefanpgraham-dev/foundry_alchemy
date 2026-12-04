@@ -315,7 +315,7 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
  if(typeof p.baseId!=='string'||!p.baseId)throw Error('Choose a base ingredient.');
  const plan=custom?planCustomCooking(actor,tier,p.selected,mappings,herbs,cookingSettings(),batch,p.baseId):planCooking(actor,recipe,batch,mappings,herbs,cookingSettings(),p.selectedIds??null,p.baseId);
  if(custom&&!Object.keys(plan.cost).length&&tier!=='common')throw Error('Rare and Exotic experiments require prepared reagents.');
- const experimentalResult=custom?rollExperimentalBuffs(cookingBuffItems(),tier,plan.cost):null;
+ if(custom)rollExperimentalBuffs(cookingBuffItems(),tier,plan.cost,()=>0.5);
  const actual=custom?{tier,portions:RECIPE_PORTIONS[tier],foodUnits:RECIPE_PORTIONS[tier],cost:plan.cost,name:'Experimental Meal',effects:''}:recipe;
  if(typeof actor.rollToolCheck!=='function')throw Error('Native dnd5e tool check unavailable.');
  const result=await actor.rollToolCheck({tool:'cook',ability:'wis',target:plan.dc},{configure:false},
@@ -329,7 +329,7 @@ export async function performCookingAction(actor,p,mappings,herbs,senderId){
  if(custom&&quality==='success'){
   const pool=cookingBuffItems();
   if(!pool.length)throw Error('Populate Cooking Buff Items in GM Setup first.');
-  const result=experimentalResult;
+  const result=rollExperimentalBuffs(pool,tier,plan.cost);
   output={...actual,id:'cook-custom-'+foundry.utils.randomID(14),name:String(p.name||'').trim().slice(0,100)||'Experimental '+tier+' Meal',
    description:String(p.description||'').trim().slice(0,1000),effects:result.effects,buffIds:result.buffs.map(x=>x.id),generated:true};
  }
