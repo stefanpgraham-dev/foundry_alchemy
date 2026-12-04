@@ -52,7 +52,7 @@ assert(harvest.includes("new Roll('1d10000').evaluate()"),'silent rarity distrib
 assert(!harvest.includes("die.toMessage("),'no animated rarity roll');
 assert(harvest.includes("sourceDoc.setFlag(MID,'creatureHarvested'"),'one harvest attempt per linked source');
 assert(harvest.includes("kind:'herb'"),'creature materials flow through shared herb inventory templates');
-assert(harvest.includes("Item.createDocuments(create)"),'GM can generate missing raw material templates');
+assert(harvest.includes("await refreshCatalogue(")&&fs.readFileSync(path.join(root,"scripts/catalogue-refresh.mjs"),"utf8").includes("Item.createDocuments(creates)"),'GM can generate missing raw material templates');
 assert(harvest.includes("@UUID["),'generated template descriptions map reagent UUIDs');
 assert(directory.includes("materialKind==='creature'")&&directory.includes('creatureType'),'scanner identifies creature material');
 assert(directory.includes('selected.creatureFolderId'),'scanner includes configured creature materials folder');
