@@ -1,3 +1,5 @@
+import {refreshCatalogue,refreshSummary} from './catalogue-refresh.mjs';
+import {migrateCookingDurations} from './cooking-sources.mjs';
 import {KEYS, TIERS, COLOURS, DC, HOURS,recipeTier,percentageYield,chanceSucceeds,classifyHerbs,assertQty} from './engine.mjs';
 import {MID,getQty,normal,setting,findMatchedInventory,findHerbs,markActorInventory,planBrew,planExtract,planDowngrade,applyInventory,changeOutputs,template,outputData} from './inventory.mjs';
 import {AlchemyWorkbench} from './workbench.mjs';
@@ -98,7 +100,7 @@ function workbench(actor){
   get herbRegistry(){return herbRegistry;},gatherConfig,saveGatherConfig,gatheringEnabled,setGatheringEnabled,brewingEnabled,setDrinkBrewingEnabled,cookingEnabled,
    creatureEnabled:()=>game.settings.get(MID,'creatureHarvestEnabled')!==false,
    setCreatureEnabled:async enabled=>{if(!game.user.isGM)throw Error('GM only.');await game.settings.set(MID,'creatureHarvestEnabled',Boolean(enabled));},
-   creatureConfig,saveCreatureConfig,harvestEligibility,createCreatureTemplates:()=>createCreatureTemplates(refreshDirectories),
+   creatureConfig,saveCreatureConfig,harvestEligibility,createCreatureTemplates:(removeCustom=false)=>createCreatureTemplates(refreshDirectories,removeCustom),
    ruleSections,saveRuleSections,herbalismEligibility,natureEligibility,importGatherHerbs,updateHerbArtwork,
   directories:()=>game.settings.get(MID,'directoryConfig'),
   directoryReport:()=>game.settings.get(MID,'directoryReport'),
@@ -348,42 +350,19 @@ async function updateHerbArtwork({overwriteCustom=false}={}){
   unbundled:plan.unbundled.length,available:herbRegistry.herbs.filter(h=>Boolean(h.img)).length};
 }
 /** Explicit and idempotent world import; never overwrite a GM’s Items. */
-async function importGatherHerbs(){
- if(!game.user.isGM)throw Error('Only the GM may import new herb templates.');
- const choices=(herbRegistry.herbs||[]).filter(h=>h.new);
- if(!choices.length)throw Error('No additional biome herbs are defined.');
- const map=setting();
- const needed=new Set(choices.flatMap(h=>h.reagents));
- const missing=[...needed].filter(key=>!map.reagents?.[key]);
- if(missing.length)throw Error('Map the nine reagent Items before importing herbs: '+missing.join(', '));
- for(const key of needed)if(!await template(map.reagents[key]))throw Error('Linked reagent Item is unavailable: '+key);
+async function importGatherHerbs(removeCustom=false){
+ if(!game.user.isGM)throw Error('GM only.');
+ const choices=herbRegistry.herbs||[],map=setting(),needed=new Set(choices.flatMap(h=>h.reagents));
+ if(!choices.length)throw Error('Bundled herb registry is empty.');
+ for(const key of needed)if(!await template(map.reagents?.[key]))throw Error('Map shared reagent first: '+key);
  const sourceConfig=normalizeDirectoryConfig(game.settings.get(MID,'directoryConfig'));
  let folderId=sourceConfig.herbFolderId;
- if(!folderId){
-  const existing=game.folders.contents.find(f=>f.type==='Item'&&f.name==='Alchemy Biome Herbs');
-  const folder=existing||await Folder.create({name:'Alchemy Biome Herbs',type:'Item'});
-  folderId=folder.id;
- }
- const existingNames=new Set([
-  ...game.items.contents.map(it=>normal(it.name)),
-  ...herbs.map(h=>normal(h.name))
- ]);
- let added=0;
- for(const h of choices){
-  if(existingNames.has(normal(h.name)))continue;
-  const refs=h.reagents.map(key=>'<li>@UUID['+map.reagents[key]+']{'+key.replaceAll('_',' ')+'}</li>').join('');
-  const description='<p>'+esc(h.description)+'</p><p><strong>Known environments:</strong> '+
-   esc(h.biomes.join(', '))+'</p><p><strong>Reagent properties (choose one per herb):</strong></p><ul>'+refs+'</ul>';
-  await Item.create({
-   name:h.name,type:'loot',img:h.img,folder:folderId,
-   system:{quantity:1,rarity:h.rarity==='exotic'?'veryRare':h.rarity,description:{value:description}},
-   flags:{[MID]:{biomeSeedId:normal(h.name),alchemyTier:h.rarity,biomes:h.biomes,gatherWeight:1}}
-  });
-  existingNames.add(normal(h.name));added++;
- }
- await refreshDirectories({...sourceConfig,herbFolderId:folderId});
- return added+' new biome herb Item'+(added===1?'':'s')+' imported and herb sources refreshed. '+
-  (choices.length-added)+' already present or previously imported.';
+ if(!folderId){const existing=game.folders.contents.find(f=>f.type==='Item'&&f.name==='Alchemy Biome Herbs');folderId=(existing||await Folder.create({name:'Alchemy Biome Herbs',type:'Item'})).id;}
+ if([sourceConfig.creatureFolderId,sourceConfig.cookingFolderId,sourceConfig.reagentFolderId,sourceConfig.potionFolderId].includes(folderId))throw Error('Use a dedicated herb directory.');
+ const templates=choices.map(h=>({id:normal(h.name),data:{name:h.name,type:'loot',folder:folderId,img:h.img||'icons/consumables/food/bowl-stew-brown.webp',system:{quantity:1,rarity:h.rarity==='exotic'?'veryRare':h.rarity,description:{value:'<p>'+esc(h.description)+'</p><p><strong>Known environments:</strong> '+esc(h.biomes.join(', '))+'</p><p><strong>Reagent properties:</strong></p><ul>'+h.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replaceAll('_',' ')+'}</li>').join('')+'</ul>'}},flags:{[MID]:{biomeSeedId:normal(h.name),alchemyTier:h.rarity,biomes:h.biomes,gatherWeight:1}}}}));
+ const result=await refreshCatalogue({folderId,templates,identity:i=>i.getFlag?.(MID,'biomeSeedId')||normal(i.name),managed:i=>Boolean(i.getFlag?.(MID,'biomeSeedId')),removeCustom,label:'herbs',onUpdate:(item,patch)=>{if(item.img&&!item.img.startsWith('icons/svg/')&&!patch.img.startsWith('modules/'))delete patch.img;}});
+ if(!result.cancelled)await refreshDirectories({...sourceConfig,herbFolderId:folderId});
+ return refreshSummary(result);
 }
 async function pendingDialog(){
  if(!game.user.isGM)throw new Error('GM access required.');
@@ -720,6 +699,7 @@ Hooks.once('init',()=>{
   game.settings.register(MID,'cookingEnabled',{name:'Cooking On',scope:'world',config:false,type:Boolean,default:true});
   game.settings.register(MID,'cookingConfig',{name:'Cooking Rules and Food Mappings',scope:'world',config:false,type:Object,default:{capacity:10,foodSources:[],mealFolderId:'',buffFolderId:''}});
   game.settings.register(MID,'cookingRecipes',{name:'World Cooking Recipes',scope:'world',config:false,type:Array,default:[]});
+ game.settings.register(MID,'cookingDurationMigration',{scope:'world',config:false,type:Number,default:0});
  game.settings.register(MID,'ruleSections',{name:'Collapsed alchemy rule panels',scope:'client',config:false,type:Object,default:{}});
   game.settings.register(MID,'mappings',{name:'Alchemy item mappings',scope:'world',config:false,type:Object,default:blankMappings()});
  game.settings.register(MID,'directoryConfig',{name:'Alchemy item folders',scope:'world',config:false,type:Object,default:defaultDirectoryConfig()});
@@ -791,6 +771,7 @@ Hooks.once('ready',async()=>{
    }
   }
   herbs=enrichHerbs(game.settings.get(MID,'herbCatalog')||[]);
+  if(game.user.isGM&&game.settings.get(MID,'cookingDurationMigration')!==1){try{await migrateCookingDurations();await game.settings.set(MID,'cookingDurationMigration',1);}catch(error){console.warn(MID+': cooking duration migration incomplete',error);}}
   game.socket.on(SOCKET,onSocket);
   ui.notifications.info('Alchemy Workbench ready. Open from any owned character sheet, or via the module API.',{permanent:false});
  }catch(err){notifyError(err);}

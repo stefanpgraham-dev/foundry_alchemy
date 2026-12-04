@@ -100,7 +100,7 @@ export function gatherSetupView(app){
   '<div class="awb-gather-weights">'+(weightRows||'<p class="awb-empty">No linked herbs in this biome yet.</p>')+'</div></div></details>'+
   '<div class="awb-bottom"><div><strong>New regional plants ('+newHerbs.length+')</strong><p class="awb-muted">'+esc(missing.map(h=>h.name).join(', ')||'All proposed herb names are present in the linked catalogue.')+'</p>'+
   '<p class="awb-muted">Import creates World Items with reagent UUID links, pictures and descriptions. It never replaces existing Items. Refresh herb sources after importing.</p></div>'+
-  button('gm-gather-import','Install missing biome herbs','awb-primary')+'</div>'+
+  '<label><input type="checkbox" data-herb-remove-custom> Remove custom items from directory</label>'+button('gm-gather-import','Refresh from Module','awb-primary')+'</div>'+
   
   '<div class="awb-bottom"><div><strong>Bundled botanical artwork</strong>'+
   '<p class="awb-muted">The 23 new regional herb paintings are included locally as JPEGs. The original 43 Notion images have not been bundled; existing custom art is preserved. These controls only modify World Items, never compendium entries.</p></div>'+
@@ -177,13 +177,7 @@ export async function gatherAction(app,action){
   return true;
  }
  if(action==='gm-gather-import'){
-  const confirmed=await foundry.applications.api.DialogV2.confirm({
-   window:{title:'Import new biome herbs'},
-   content:'Import the suggested 23 endemic herbs as World Items? Existing named Items will not be replaced. Reagent mappings must be configured first. The module will add a herb World folder source if needed.',
-   yes:{label:'Import missing herbs'},no:{label:'Cancel'},rejectClose:false
-  });
-  if(!confirmed)return true;
-  const result=await app.services.importGatherHerbs();
+  const result=await app.services.importGatherHerbs(Boolean(app.element.querySelector('[data-herb-remove-custom]')?.checked));
   app.notice={text:result,kind:'good'};return true;
  }
  return false;

@@ -94,6 +94,50 @@ export function rollBuffs(buffItems,tier,cost,random=Math.random){
  return {buffs:selected,cost:{...cost},reagentValue:reagentPrice(cost),
   effects:selected.map(b=>b.name).join('; '),remainingPower:budget};
 }
+// One reagent unit in the recipe buys one roll in its category and rarity.
+export function validateExperimentalCost(tier,cost){
+ if(!MEAL_TIERS.includes(tier))throw Error('Invalid meal tier.');
+ reagentPrice(cost);
+ const categories=new Set();let count=0;
+ for(const [key,q] of Object.entries(cost)){
+  const category=key.split('_')[1];
+  if(categories.has(category))throw Error('Choose only one reagent rarity per '+category+' category.');
+  categories.add(category);count+=Number(q);
+ }
+ if(count>MAX_EFFECTS[tier])throw Error('This meal supports at most '+MAX_EFFECTS[tier]+' reagent rolls per recipe.');
+ if(!count&&tier!=='common')throw Error('Rare and Exotic meals require prepared reagents.');
+ return count;
+}
+export function experimentalPool(buffItems,tier,key){
+ const [rarity,category]=key.split('_');
+ return buffItems.map(normalizeBuff).filter(Boolean).filter(b=>b.weight>0&&b.rarities.includes(tier)&&b.affinities.includes(category)
+  &&(RARITY_SCORE[b.minReagentTier]??0)<=RARITY_SCORE[rarity]
+  &&b.power<=REAGENT_PRICE[rarity]/15+1e-8
+  &&(tier==='exotic'||!/immun(?:ity|e) to (?:frightened|poisoned|charmed)/i.test(b.name)));
+}
+export function rollExperimentalBuffs(buffItems,tier,cost,random=Math.random){
+ const count=validateExperimentalCost(tier,cost);
+ if(!count)return rollBuffs(buffItems,tier,cost,random);
+ const selected=[];
+ // Most restrictive tables first to improve compatible completion.
+ const slots=Object.entries(cost).flatMap(([key,q])=>Array.from({length:q},()=>({key,pool:experimentalPool(buffItems,tier,key)}))).sort((a,b)=>a.pool.length-b.pool.length);
+ // Search compatible assignments with weighted random ordering; never silently
+ // charge reagents for a roll which cannot produce a compatible effect.
+ let attempts=0;
+ function choose(index){
+  if(index===slots.length)return true;
+  if(++attempts>50000)return false;
+  const choices=slots[index].pool.filter(b=>!selected.some(s=>s.id===b.id)&&selected.every(s=>compatibleBuffs(s,b)));
+  while(choices.length){
+   let roll=random()*choices.reduce((n,b)=>n+b.weight,0);
+   const i=choices.findIndex(b=>(roll-=b.weight)<0),chosen=choices.splice(i<0?choices.length-1:i,1)[0];
+   selected.push(chosen);if(choose(index+1))return true;selected.pop();
+  }
+  return false;
+ }
+ if(!choose(0))throw Error('Not enough compatible meal effects for this reagent mix. Reduce quantities or change reagent category.');
+ return {buffs:selected,cost:{...cost},reagentValue:reagentPrice(cost),effects:selected.map(b=>b.name).join('; '),remainingPower:reagentPrice(cost)/15-selected.reduce((n,b)=>n+b.power,0)};
+}
 export function validateBuffCatalog(recipes,buffs){
  return recipes.map(recipe=>({id:recipe.id,name:recipe.name,...sampleLegal(recipe,buffs)})).filter(r=>!r.legal);
 }

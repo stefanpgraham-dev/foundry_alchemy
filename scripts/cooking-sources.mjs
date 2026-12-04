@@ -1,3 +1,4 @@
+import {refreshCatalogue,refreshSummary} from './catalogue-refresh.mjs';
 // World-facing Cooking Item sources and population utilities.
 const MID='alchemy-workbench';
 export const MEAL_ICON='icons/consumables/food/bowl-stew-brown.webp';
@@ -22,8 +23,9 @@ export async function ingredientIcon(name){
  for(const name of candidates)if(await iconExists(folder+name))return folder+name;
  return MEAL_ICON;
 }
+const stripMealDuration=s=>String(s).replace(/ for (?:1|8|24) hours?\b/gi,'').replace(/\s*\(rebalanced draft\)/gi,'');
 export function mealTimingDescription(recipe,{mundane=false}={}){
- const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean);
+ const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean).map(stripMealDuration);
  const instant=parts.filter(x=>/^regain\b.*\bHP\b/i.test(x));
  const ongoing=parts.filter(x=>!instant.includes(x));
  return (mundane?'<p><strong>Effects:</strong> None (ordinary food).</p>':
@@ -196,7 +198,7 @@ export async function saveWorldMealRecipe(recipe,sourceUuid=''){
  const doc=sourceUuid?await documentFromUuid(sourceUuid):null;
  const chosen=new Set(recipe.buffIds||[]);
  const sourceBuffs=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
- const effects=sourceBuffs.flatMap(b=>[...(b.effects||[])].map(effect=>{const data=effect.toObject?effect.toObject():structuredClone(effect);delete data._id;return data;}));
+ const effects=recipeEffects(recipe,doc);
  const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img&&!needsCookingIcon(doc.img)?doc.img:MEAL_ICON,effects,
   system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
   flags:{[MID]:{cookingRecipe:recipe}}});
@@ -261,34 +263,96 @@ export async function importCookingIngredients(mode,refreshDirectories){
 }
 
 
-export async function repairCookingIcons(){
- if(!game.user?.isGM)throw Error('GM only.');
- const updates=[];
- for(const item of game.items?.contents||[]){
-  const raw=item.getFlag?.(MID,'culinaryIngredientId'),meal=item.getFlag?.(MID,'cookingRecipe');
-  if((!raw&&!meal)||retiredCulinaryId(raw)||!needsCookingIcon(item.img))continue;
-  updates.push({_id:item.id,img:raw?await ingredientIcon(item.name):MEAL_ICON});
- }
- if(updates.length)await Item.updateDocuments(updates);
- let actorCount=0;
- for(const actor of game.actors?.contents||[]){
-  const changes=[];
-  for(const item of actor.items||[]){
-   const raw=item.getFlag?.(MID,'culinaryIngredientId'),meal=item.getFlag?.(MID,'cookingMeal');
-   if((!raw&&!meal)||retiredCulinaryId(raw)||!needsCookingIcon(item.img))continue;
-   changes.push({_id:item.id,img:raw?await ingredientIcon(item.name):MEAL_ICON});
-  }
-  if(changes.length){await actor.updateEmbeddedDocuments('Item',changes);actorCount+=changes.length;}
- }
- return 'Updated '+updates.length+' World Items and '+actorCount+' inventory Items. Custom artwork preserved.';
+const ability={Strength:'str',Dexterity:'dex',Constitution:'con',Intelligence:'int',Wisdom:'wis',Charisma:'cha'};
+const skills={Athletics:'ath',Stealth:'ste',Survival:'sur',Perception:'prc',Insight:'ins'};
+export function buffChanges(text){
+ const s=stripMealDuration(text),out=[],add=(key,value,mode=2)=>out.push({key,value:String(value),mode,priority:20});
+ let m;
+ if((m=s.match(/^\+(\d+) on (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) ability checks$/i)))add('system.abilities.'+ability[m[2]]+'.bonuses.check',m[1]);
+ else if(/^\+\d+ on /.test(s)&&!/(while|in darkness)/i.test(s)){
+  const n=s.match(/^\+(\d+)/)[1];for(const x of s.matchAll(/\((Athletics|Stealth|Survival|Perception|Insight)\)/g))add('system.skills.'+skills[x[1]]+'.bonuses.check',n);
+ }else if((m=s.match(/^\+(\d+) ft Speed$/i)))add('system.attributes.movement.walk',m[1]);
+ else if((m=s.match(/^resistance to (Poison|Cold) damage$/i)))add('system.traits.dr.value',m[1].toLowerCase());
+ else if((m=s.match(/^immunity to (Poisoned|Frightened)$/i)))add('system.traits.ci.value',m[1].toLowerCase());
+ else if((m=s.match(/^Maximum(?: and current|\/current) HP \+(\d+)$/i)))add('system.attributes.hp.bonuses.overall',m[1]);
+ else if((m=s.match(/^Advantage on (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) sav(?:es|ing throws)$/i)))add('flags.midi-qol.advantage.ability.save.'+ability[m[1]],1);
+ else if(/^Advantage on Initiative(?: rolls)?$/i.test(s))add('flags.midi-qol.advantage.ability.check.init',1);
+ return out;
 }
-export async function removeRetiredCookingTemplates(refreshDirectories){
+export function buffEffect(text,tier,img=MEAL_ICON){
+ const name=stripMealDuration(text);
+ if(/^regain\b.*\bHP\b/i.test(name)||/^\+\d+ temporary HP/i.test(name))return null;
+ const changes=buffChanges(name);
+ return {name,img,disabled:false,transfer:false,duration:{seconds:MEAL_DURATION[tier]},changes,flags:{[MID]:{cookingBuffEffect:true,manual:!changes.length,description:name}}};
+}
+export function recipeEffects(recipe,source=null){
+ const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean);
+ const chosen=new Set(recipe.buffIds||[]);
+ const mapped=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
+ const effects=[];
+ for(const part of parts){
+  const item=mapped.find(b=>b.getFlag?.(MID,'cookingBuff')?.name===part);
+  const existing=[...(item?.effects||[])].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect'));
+  if(existing.length){for(const effect of existing){const d=effect.toObject?effect.toObject():structuredClone(effect);delete d._id;d.transfer=false;d.duration={seconds:MEAL_DURATION[recipe.tier]};effects.push(d);}}
+  else {const effect=buffEffect(part,recipe.tier,item?.img||MEAL_ICON);if(effect)effects.push(effect);}
+ }
+ // Preserve explicitly hand-authored automation on mapped meals, replacing only
+ // the module-generated effects with current definitions.
+ const custom=[...(source?.effects||[])].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect')).map(e=>{const d=e.toObject?e.toObject():structuredClone(e);delete d._id;d.transfer=false;d.duration={seconds:MEAL_DURATION[recipe.tier]};return d;});
+ return custom.length?custom:effects;
+}
+const identityFor=(kind,item)=>kind==='ingredients'?item.getFlag?.(MID,'culinaryIngredientId'):item.getFlag?.(MID,kind==='meals'?'cookingRecipe':'cookingBuff')?.id;
+export async function refreshCookingCatalogue(kind,removeCustom,refreshDirectories){
  if(!game.user?.isGM)throw Error('GM only.');
- const duplicates=(game.items?.contents||[]).filter(i=>retiredCulinaryId(i.getFlag?.(MID,'culinaryIngredientId')));
- if(!duplicates.length)return 'No retired Cooking Glowcap templates found.';
- const ok=await foundry.applications.api.DialogV2.confirm({window:{title:'Remove duplicate Cooking Glowcap'},content:'<p>Delete '+duplicates.length+' module-imported Cooking Glowcap World Item template(s)? Herb templates and character inventory Items are not deleted.</p>',yes:{label:'Remove duplicates'},no:{label:'Cancel'},rejectClose:false});
- if(!ok)return 'No templates removed.';
- await Item.deleteDocuments(duplicates.map(i=>i.id));
- await refreshDirectories(game.settings.get(MID,'directoryConfig'));
- return 'Removed '+duplicates.length+' duplicate Cooking Glowcap templates. Herb sources retained.';
+ if(!['ingredients','meals','buffs'].includes(kind))throw Error('Unknown Cooking catalogue.');
+ let folder,templates=[];
+ if(kind==='ingredients'){
+  const config=game.settings.get(MID,'directoryConfig')||{},map=game.settings.get(MID,'mappings');
+  const raws=[...STANDARD_CULINARY_MATERIALS,...(await readData('cooking-ingredients.json')).ingredients];
+  const missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
+  if(missing.length)throw Error('Map shared reagents first: '+missing.join(', '));
+  folder=game.folders.get(config.cookingFolderId);
+  if(!folder){folder=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});}
+  if(folder.id===config.herbFolderId||folder.id===config.creatureFolderId||folder.id===config.reagentFolderId||folder.id===config.potionFolderId)throw Error('Use a dedicated Cooking Ingredients folder.');
+  for(const r of raws)templates.push({id:r.id,data:{name:r.name,type:'loot',folder:folder.id,img:await ingredientIcon(r.name),system:{quantity:1,rarity:mealRarity(r.rarity),price:{value:r.value,denomination:'gp'},description:{value:'<p>'+esc(r.description)+'</p><p><strong>Native origin:</strong> '+esc(r.cultures.join(', '))+'</p><p><strong>Prepare into one of:</strong></p><ul>'+r.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('')+'</ul>'}},flags:{[MID]:{culinaryIngredientId:r.id,culinaryCultures:r.cultures,alchemyTier:r.rarity}}}});
+ }else if(kind==='buffs'){
+  folder=game.folders.get(await ensureFolder('buffFolderId','Cooking Buffs'));
+  const {buffs}=await readData('cooking-buffs.json');
+  templates=buffs.map(b=>{const tier=b.rarities?.[0]||'common',effect=buffEffect(b.name,tier);return {id:b.id,data:{name:stripMealDuration(b.name),type:'feat',folder:folder.id,img:'icons/magic/life/heart-hand-gold-green.webp',system:{description:{value:'<p>'+esc(stripMealDuration(b.description))+'</p><p>Duration depends on meal rarity: Common 1 hour; Rare 8 hours; Exotic 24 hours. Healing is instantaneous.</p>'}},effects:effect?[effect]:[],flags:{[MID]:{cookingBuff:b}}}};});
+ }else{
+  folder=game.folders.get(await ensureFolder('mealFolderId','Cooking Meals'));
+  const samples=[...DEFAULT_RECIPES,...(await readData('cooking-recipes.json')).recipes];
+  templates=samples.map(r=>{const recipe={...r,culture:r.culture||'General',foodUnits:r.foodUnits??r.portions,enabled:true,flavor:mealFlavor(r)};return {id:r.id,data:{name:r.name,type:'consumable',folder:folder.id,img:MEAL_ICON,system:{quantity:1,rarity:mealRarity(r.tier),description:{value:mealDescription(recipe)}},effects:recipeEffects(recipe),flags:{[MID]:{cookingRecipe:recipe}}}};});
+ }
+ const cfg=cookingConfig(),dirs=game.settings.get(MID,'directoryConfig')||{};
+ const other=[cfg.mealFolderId,cfg.buffFolderId,dirs.herbFolderId,dirs.reagentFolderId,dirs.potionFolderId,dirs.creatureFolderId,dirs.cookingFolderId].filter(Boolean);
+ if(other.filter(id=>id===folder.id).length>1)throw Error('Use a dedicated folder before refreshing this catalogue.');
+ const result=await refreshCatalogue({folderId:folder.id,templates,identity:i=>identityFor(kind,i),managed:i=>{
+  const id=identityFor(kind,i);return Boolean(id&&(kind==='ingredients'?id.startsWith('cook-raw-')||id.startsWith('cook-default-'):kind==='meals'?id.startsWith('standard-')||id.startsWith('cook-')&&!i.getFlag?.(MID,'cookingRecipe')?.generated&&!id.startsWith('cook-custom-'):!id.startsWith('buff-custom-')));
+ },removeCustom,label:'Cooking '+kind,onUpdate:(item,patch)=>{
+  if(!needsCookingIcon(item.img))delete patch.img;
+  if(kind!=='ingredients'&&item.effects?.size){const custom=[...item.effects].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect'));if(custom.length)patch.effects=custom.map(e=>{const d=e.toObject();if(kind==='meals')d.duration={seconds:MEAL_DURATION[patch.flags[MID].cookingRecipe.tier]};return d;});}
+ }});
+ if(result.cancelled)return refreshSummary(result);
+ if(kind==='ingredients')await refreshDirectories({...dirs,cookingFolderId:folder.id});
+ if(kind==='meals'){
+  const existing=cookingRecipes(),removed=new Set(result.deleted.map(i=>i.uuid)),saved=new Map([...result.updated,...result.created].map(item=>{const r=recipeFromItem(item);return [r.id,r];}));
+  await game.settings.set(MID,'cookingRecipes',[...existing.filter(r=>!removed.has(r.outputUuid)&&!saved.has(r.id)),...saved.values()]);
+ }
+ return refreshSummary(result);
+}
+export async function migrateCookingDurations(){
+ if(!game.user?.isGM)return;
+ for(const item of game.items?.contents||[]){
+  const recipe=item.getFlag?.(MID,'cookingRecipe'),buff=item.getFlag?.(MID,'cookingBuff');
+  if(recipe){
+   const description=String(item.system?.description?.value||'');
+   const patch={effects:recipeEffects(recipe,item)};
+   if(!/Effect duration:|Instantaneous on consumption:/i.test(description))patch['system.description.value']=description+'<p><strong>Effect duration:</strong> '+durationLabel(MEAL_DURATION[recipe.tier])+'.</p><p><strong>Eating time:</strong> '+durationLabel(MEAL_EAT_TIME[recipe.tier])+'.</p>';
+   await item.update(patch);
+  }else if(buff){
+   const effect=buffEffect(buff.name,buff.rarities?.[0]||'common',item.img);
+   if(!item.effects?.size&&effect)await item.update({effects:[effect],'system.description.value':String(item.system?.description?.value||'')+'<p>Duration: Common 1 hour; Rare 8 hours; Exotic 24 hours. Set on the finished meal.</p>'});
+  }
+ }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cookingReagentValue,planCooking,planCustomCooking,unitsFor,groupCookingReagents,cookingBatchGroups,allocateCookingReagents} from '../scripts/cooking.mjs';
-import {validateBuffCatalog,rollBuffs,eligibleBuffs} from '../scripts/cooking-generator.mjs';
+import {validateBuffCatalog,rollBuffs,eligibleBuffs,validateExperimentalCost,rollExperimentalBuffs} from '../scripts/cooking-generator.mjs';
 import {mealRarity,mealDescription,folderItems,mealTimingDescription,MEAL_ICON,needsCookingIcon} from '../scripts/cooking-sources.mjs';
 import {biomeTable,discoveryTable,linkBiomeRegistry} from '../scripts/gathering.mjs';
 
@@ -78,6 +78,9 @@ assert.equal(allocateCookingReagents(pooled,{common_curative:2},2).reduce((n,r)=
 assert.throws(()=>allocateCookingReagents(pooled,{common_curative:2},3),/Missing/,'Never silently reduce assigned reagents');
 assert.equal(cookingBatchGroups([{item:herb,key:'common_curative',quantity:2},{item:{...herb,id:'h2'},key:'common_curative',quantity:3}],2)[0].maxPerBatch,2);
 
+assert.throws(()=>validateExperimentalCost('rare',{common_curative:1,rare_curative:1}),/one reagent rarity/);
+assert.throws(()=>validateExperimentalCost('common',{common_curative:3}),/at most/);
+assert.equal(rollExperimentalBuffs(buffData.buffs,'common',{common_curative:2},()=>0.2).buffs.length,2);
 const result=rollBuffs(buffData.buffs,'rare',{common_curative:3,common_reactive:3},()=>0.2);
 assert.ok(result.buffs.length>0);
 assert.throws(()=>rollBuffs([], 'rare',{common_curative:1}),/No legal/);

@@ -1,3 +1,4 @@
+import {refreshCatalogue,refreshSummary} from './catalogue-refresh.mjs';
 /* GM-authoritative monster harvesting and shared raw-material Item template output. */
 import {CREATURE_TYPES,CATEGORIES,SIZES,defaultCreatureConfig,validateCreatureConfig,checkCreature,creatureRarity,creatureYield,materialName,materialKey} from './creature-engine.mjs';
 import {applyInventory,template} from './inventory.mjs';
@@ -41,16 +42,17 @@ export async function saveCreatureConfig(data){
  const valid=validateCreatureConfig(data);
  await game.settings.set(MID,'creatureHarvestConfig',valid);return valid;
 }
-export async function createCreatureTemplates(refreshDirectories){
+export async function createCreatureTemplates(refreshDirectories,removeCustom=false){
  if(!game.user?.isGM)throw Error('GM only.');
  const cfg=creatureConfig(),source=game.settings.get(MID,'directoryConfig')||{};
- const folder=game.folders?.get(source.creatureFolderId||source.herbFolderId);
+ const folder=game.folders?.get(source.creatureFolderId);
+ if(folder&&[source.herbFolderId,source.cookingFolderId,source.reagentFolderId,source.potionFolderId].includes(folder.id))throw Error('Configure a dedicated Creature Material folder before refreshing.');
  if(!folder||folder.type!=='Item')throw Error('Configure a Creature Material source folder (or existing Herb source folder) before generating creature materials.');
  const map=game.settings.get(MID,'mappings')||{};
  for(const tier of ['common','rare','exotic'])for(const category of CATEGORIES){
   if(!await template(map.reagents?.[tier+'_'+category]))throw Error('Map all nine reagent Items and refresh sources before generating tissue templates.');
  }
- const existing=[...(game.items?.contents||[])],updates=[],create=[];
+ const templates=[];
  for(const type of CREATURE_TYPES){
   if(!cfg.enabledTypes[type]||!cfg.properties[type]?.length)continue;
   for(const tier of ['common','rare','exotic']){
@@ -62,17 +64,13 @@ export async function createCreatureTemplates(refreshDirectories){
    const data={name,type:'loot',img:'icons/commodities/biological/organ-heart-red.webp',folder:folder.id,
     system:{quantity:1,rarity:tier==='exotic'?'veryRare':tier,description:{value:description}},
     flags:{[MID]:{alchemyTier:tier,materialKind:'creature',creatureType:type,materialKey:materialKey(type,tier)}}};
-   const prior=existing.find(item=>item.folder?.id===folder.id&&item.getFlag?.(MID,'materialKey')===materialKey(type,tier));
-   const custom=existing.find(item=>item.folder?.id===folder.id&&item.name===name&&!item.getFlag?.(MID,'materialKey'));
-   if(prior)updates.push({_id:prior.id,'system.description.value':description,'flags.alchemy-workbench.alchemyTier':tier,
-    'flags.alchemy-workbench.creatureType':type,'flags.alchemy-workbench.materialKind':'creature'});
-   else if(!custom)create.push(data); // Respect hand-authored material templates.
+   templates.push({id:materialKey(type,tier),data});
   }
  }
- if(updates.length)await Item.updateDocuments(updates);
- if(create.length)await Item.createDocuments(create);
- await refreshDirectories(source);
- return 'Creature templates refreshed: '+create.length+' created, '+updates.length+' updated. Use Prepare Materials to convert the Items.';
+ const names=new Map(templates.map(t=>[t.data.name,t.id]));
+ const result=await refreshCatalogue({folderId:folder.id,templates,identity:i=>i.getFlag?.(MID,'materialKey')||names.get(i.name),managed:i=>Boolean(i.getFlag?.(MID,'materialKind')==='creature'),removeCustom,label:'creature materials'});
+ if(!result.cancelled)await refreshDirectories(source);
+ return refreshSummary(result);
 }
 export async function performCreatureHarvest(actor,p,mappings,herbs){
  if(game.settings.get(MID,'creatureHarvestEnabled')===false)throw Error('Creature harvesting is disabled.');

@@ -82,7 +82,7 @@ export function creatureSetupView(app){
  '<label class="awb-rule-field">Roll margin for next unit <input type="number" data-creature-step min="1" max="20" value="'+c.marginStep+'"></label></div></details>'+
  '<details class="awb-config-rollup" data-rule-section="creature-rarity"'+expanded('creature-rarity')+'><summary data-rule-toggle="creature-rarity">CR &amp; Rarity · '+c.crBands.length+' bands</summary><div class="awb-config-body"><p class="awb-muted">Probabilities must total 100% for each row.</p><div class="awb-mapping-list">'+bands+'</div></div></details>'+
  '<details class="awb-config-rollup" data-rule-section="creature-materials"'+expanded('creature-materials')+'><summary data-rule-toggle="creature-materials">Material Generation</summary><div class="awb-config-body"><p>Generates generic creature tissue Items in the configured source folder. World Items and compendium sources remain usable for preparation.</p>'+
- '<button type="button" data-action="gm-creature-templates">Generate/Update Material Items</button></div></details>'+
+ '<label><input type="checkbox" data-creature-remove-custom> Remove custom items from directory</label><button type="button" data-action="gm-creature-templates">Refresh from Module</button></div></details>'+
  '<div class="awb-bottom">'+
  '<button type="button" class="awb-primary" data-action="gm-creature-save">Save Creature Rules</button></div></section>';
 }
@@ -104,7 +104,7 @@ export async function creatureAction(app,action){
  if(action==='gm-creature-templates'){
   if(app.creatureConfigDraft)await app.services.saveCreatureConfig(validateCreatureConfig(snapshot(app)));
   app.creatureConfigDraft=null;
-  app.notice={text:await app.services.createCreatureTemplates(),kind:'good'};return true;
+  app.notice={text:await app.services.createCreatureTemplates(Boolean(app.element.querySelector('[data-creature-remove-custom]')?.checked)),kind:'good'};return true;
  }
  return false;
 }
