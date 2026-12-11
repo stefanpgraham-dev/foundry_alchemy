@@ -78,7 +78,8 @@ export function playerHarvestSource(doc,user,activeSceneId){
  if(!doc||doc.documentName!=='Token'||doc.parent?.id!==sceneId||doc.hidden||!sceneId||doc.actor?.type!=='npc')
   throw Error('Target a visible NPC token on your current scene.');
  const npc=doc.actor,hp=npc.system?.attributes?.hp;
- const defeated=Boolean(npc.statuses?.has?.('dead')||npc.statuses?.has?.('defeated')||
+ const defeatedCombatant=Boolean(globalThis.game?.combats?.contents?.some(c=>c.scene?.id===sceneId&&Array.from(c.combatants||[]).some(b=>b.tokenId===doc.id&&b.defeated)));
+ const defeated=Boolean(defeatedCombatant||npc.statuses?.has?.('dead')||npc.statuses?.has?.('defeated')||
   (Number(hp?.max)>0&&hp?.value!=null&&Number(hp.value)<=0));
  if(!defeated)throw Error('The target must be defeated before harvesting. Ask the GM for exceptions.');
  const details=npc.system?.details||{};
@@ -96,7 +97,10 @@ export async function performCreatureHarvest(actor,p,mappings,herbs,sender=game.
  const sourceUuid=p.sourceUuid?String(p.sourceUuid):null;
  const sourceDoc=sourceUuid?await fromUuid(sourceUuid):null;
  if(sourceUuid&&!sourceDoc)throw Error('The creature source is no longer available.');
- if(sourceDoc&&(!['Actor','Token'].includes(sourceDoc.documentName)||!(sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.actor)?.system||!(sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.actor)?.type|| (sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.actor).type!=='npc'))throw Error('A valid NPC Actor or Token is required.');
+ if(sourceDoc){
+  const npc=sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.documentName==='Token'?sourceDoc.actor:null;
+  if(!npc?.system||npc.type!=='npc')throw Error('A valid NPC Actor or Token is required.');
+ }
  const details=sender.isGM?{type:String(p.type),cr:Number(p.cr),size:String(p.size),bonus:Number(p.bonus||0)}:playerHarvestSource(sourceDoc,sender,game.scenes?.active?.id);
  // Lock the resolved source UUID, not the requesting character, so two
  // players cannot harvest the same corpse concurrently.
@@ -122,7 +126,7 @@ async function resolveCreatureHarvest(actor,p,mappings,herbs,sourceDoc,details){
  const expected=['common','rare','exotic'].map(tier=>({tier,name:materialName(type,tier)}));
  const materials=expected.map(row=>herbs.find(h=>h.name===row.name&&h.rarity===row.tier&&h.materialType===type)||
   herbs.find(h=>h.materialType===type&&h.rarity===row.tier));
- if(materials.some(x=>!x))throw Error('Creature material templates are missing. GM: Generate/Update Material Items and refresh sources.');
+ if(materials.some(x=>!x))throw Error('Creature material templates are missing. GM: Refresh from Module in Creature Harvesting setup.');
  if(sourceDoc)await sourceDoc.setFlag(MID,'creatureHarvested',{by:actor.id,at:game.time.worldTime});
  let result;
  try{result=await nativeHarvestRoll(actor,dc,method);}
