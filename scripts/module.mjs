@@ -501,8 +501,7 @@ async function performAction(p,senderId){
    return resetCreatureHarvest(p.sourceUuid);
   }
   if(p.mode==='creatureHarvest'){
-   if(!game.users.get(senderId)?.isGM)throw Error('Creature harvesting is GM-authorised.');
-   return performCreatureHarvest(actor,p,map,herbs);
+   return performCreatureHarvest(actor,p,map,herbs,game.users.get(senderId));
   }
   if(p.mode==='cookingCook'||p.mode==='cookingEat'||p.mode==='cookingCustom')return performCookingAction(actor,p,map,herbs,senderId);
   if(p.mode==='drinkBrew')return performDrinkBrew(actor,p,map);
@@ -745,6 +744,18 @@ Hooks.once('init',()=>{
    }
   }
  });
+ // Recipe access follows Item ownership, not actor inventory. Re-render
+ // open Cooking windows when World Item access or source details change.
+ const refreshCookingWindows=item=>{
+  if(item?.parent||item?.pack)return;
+  if(!cookingCatalog().some(r=>r.outputUuid===item?.uuid))return;
+  for(const app of openWorkbenches)if(app?.rendered&&app.tab==='cooking')
+   void app.render({force:true}).catch(error=>console.warn(MID+': Cooking permission refresh failed',error));
+ };
+ Hooks.on('updateItem',refreshCookingWindows);
+ Hooks.on('createItem',refreshCookingWindows);
+ Hooks.on('deleteItem',refreshCookingWindows);
+ Hooks.on('updateCompendium',()=>{for(const app of openWorkbenches)if(app?.rendered&&app.tab==='cooking')void app.render({force:true}).catch(error=>console.warn(MID+': Cooking source refresh failed',error));});
  Hooks.on('createItem',async item=>{
   if(!game.user.isGM || !item?.parent || item.parent.documentName!=='Actor'||!herbs.length)return;
   try{await markActorInventory(item.parent,setting(),herbs);}catch(err){console.warn(`${MID}: automatic item classification failed`,err);}

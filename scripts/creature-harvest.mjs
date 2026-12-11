@@ -72,23 +72,45 @@ export async function createCreatureTemplates(refreshDirectories,removeCustom=fa
  if(!result.cancelled)await refreshDirectories(source);
  return refreshSummary(result);
 }
-export async function performCreatureHarvest(actor,p,mappings,herbs){
+// Player requests use a real scene Token and authoritative NPC statistics.
+export function playerHarvestSource(doc,user,activeSceneId){
+ const sceneId=user?.viewedScene?.id||user?.viewedScene||activeSceneId;
+ if(!doc||doc.documentName!=='Token'||doc.parent?.id!==sceneId||doc.hidden||!sceneId||doc.actor?.type!=='npc')
+  throw Error('Target a visible NPC token on your current scene.');
+ const npc=doc.actor,hp=npc.system?.attributes?.hp;
+ const defeated=Boolean(npc.statuses?.has?.('dead')||npc.statuses?.has?.('defeated')||
+  (Number(hp?.max)>0&&hp?.value!=null&&Number(hp.value)<=0));
+ if(!defeated)throw Error('The target must be defeated before harvesting. Ask the GM for exceptions.');
+ const details=npc.system?.details||{};
+ const type=String(details.type?.value||details.type||'').toLowerCase();
+ const cr=Number(details.cr?.value??details.cr??details.challengeRating);
+ const size=String(npc.system?.traits?.size||details.size||'');
+ if(!CREATURE_TYPES.includes(type)||!SIZES.includes(size)||!Number.isFinite(cr))
+  throw Error('The creature needs a valid type, challenge rating and size. Ask the GM to harvest it manually.');
+ return {type,cr,size,bonus:0};
+}
+const harvestingSources=new Set();
+export async function performCreatureHarvest(actor,p,mappings,herbs,sender=game.user){
  if(game.settings.get(MID,'creatureHarvestEnabled')===false)throw Error('Creature harvesting is disabled.');
- const cfg=creatureConfig();
+ if(!sender)throw Error('Unknown harvesting user.');
  const sourceUuid=p.sourceUuid?String(p.sourceUuid):null;
- let sourceDoc=null;
- if(sourceUuid){
-  sourceDoc=await fromUuid(sourceUuid);
-  const target=sourceDoc?.documentName==='Actor'?sourceDoc:sourceDoc?.actor;
-  if(!target||target.type!=='npc')throw Error('A valid NPC Actor or Token is required.');
-  if(sourceDoc.getFlag?.(MID,'creatureHarvested'))throw Error('This creature was already harvested. GM can clear its harvesting flag.');
-  // The GM may correct a custom Wraeclast creature's type, CR or size
-  // after dragging. This action is GM-authorised in the socket dispatcher.
-  if(!sourceDoc.uuid||!target.system)throw Error('Incomplete creature source.');
- }
- const type=String(p.type),cr=Number(p.cr),size=String(p.size);
+ const sourceDoc=sourceUuid?await fromUuid(sourceUuid):null;
+ if(sourceUuid&&!sourceDoc)throw Error('The creature source is no longer available.');
+ if(sourceDoc&&(!['Actor','Token'].includes(sourceDoc.documentName)||!(sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.actor)?.system||!(sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.actor)?.type|| (sourceDoc.documentName==='Actor'?sourceDoc:sourceDoc.actor).type!=='npc'))throw Error('A valid NPC Actor or Token is required.');
+ const details=sender.isGM?{type:String(p.type),cr:Number(p.cr),size:String(p.size),bonus:Number(p.bonus||0)}:playerHarvestSource(sourceDoc,sender,game.scenes?.active?.id);
+ // Lock the resolved source UUID, not the requesting character, so two
+ // players cannot harvest the same corpse concurrently.
+ const key=sourceDoc?.uuid;
+ if(key&&harvestingSources.has(key))throw Error('This creature is already being harvested.');
+ if(key)harvestingSources.add(key);
+ try{
+  if(sourceDoc?.getFlag?.(MID,'creatureHarvested'))throw Error('This creature was already harvested. Ask the GM to reset it if appropriate.');
+  return await resolveCreatureHarvest(actor,p,mappings,herbs,sourceDoc,details);
+ }finally{if(key)harvestingSources.delete(key);}
+}
+async function resolveCreatureHarvest(actor,p,mappings,herbs,sourceDoc,details){
+ const cfg=creatureConfig(),{type,cr,size,bonus}=details;
  const band=checkCreature(type,cr,size,cfg);
- const bonus=Number(p.bonus||0);
  if(!Number.isInteger(bonus)||Math.abs(bonus)>20)throw Error('Situational bonus must be from -20 to +20.');
  const method=String(p.method||'tool');if(!['tool','med','sur'].includes(method))throw Error('Choose a valid harvesting method.');
  const dc=Math.max(1,band.dc);
@@ -125,6 +147,7 @@ export async function resetCreatureHarvest(sourceUuid){
  const doc=await fromUuid(String(sourceUuid));
  const actor=doc?.documentName==='Actor'?doc:doc?.actor;
  if(!actor||actor.type!=='npc')throw Error('Invalid NPC source.');
+ if(harvestingSources.has(doc.uuid))throw Error('A harvest is in progress.');
  await doc.unsetFlag(MID,'creatureHarvested');
  return actor.name+' is eligible for another harvesting attempt.';
 }

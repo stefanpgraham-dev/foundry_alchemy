@@ -157,7 +157,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
      if(!harvestOn&&this.tab==='creature')this.tab='brew';
     const tabs=[['brew','fa-flask','Brew Potions'],['extract','fa-leaf','Prepare Materials'],['refine','fa-arrows-down-to-line','Refine Reagents'],['inventory','fa-boxes-stacked','Inventory']];
     if(gatherOn)tabs.push(['gather','fa-seedling','Gather Herbs']);
-     if(harvestOn&&game.user.isGM)tabs.push(['creature','fa-drumstick-bite','Harvest Creatures']);
+     if(harvestOn)tabs.push(['creature','fa-drumstick-bite','Harvest Creatures']);
      if(drinkOn)tabs.push(['drinks','fa-beer-mug-empty','Brew Drinks']);
      if(cookingOn)tabs.push(['cooking','fa-utensils','Cook Meals']);
     // GM Setup is accessed from the ApplicationV2 title-bar controls.
@@ -341,7 +341,7 @@ export class AlchemyWorkbench extends foundry.applications.api.ApplicationV2 {
     }
     if(target.dataset.tab){
       if(target.dataset.tab==='gather'&&this.services.gatheringEnabled?.()===false)return;
-       if(target.dataset.tab==='creature'&&(!game.user.isGM||this.services.creatureEnabled?.()===false))return;
+       if(target.dataset.tab==='creature'&&this.services.creatureEnabled?.()===false)return;
        if(target.dataset.tab==='drinks'&&this.services.brewingEnabled?.()===false)return;
        if(target.dataset.tab==='cooking'&&this.services.cookingEnabled?.()!==true)return;
       this.tab=target.dataset.tab;this._previousTab=this.tab;this.notice=null;await this.render();return;

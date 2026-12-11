@@ -121,3 +121,30 @@ assert.equal(buffChanges('resistance to Poison damage')[0].key,'system.traits.dr
 globalThis.game={settings:{get:()=>({})},items:{contents:[{name:'Unfiled item'}]}};
 assert.deepEqual(folderItems('buffFolderId'),[],'Unconfigured cooking folders never scan unrelated root Items');
 console.log('Cooking data and allocation checks passed.');
+
+const {visibleRecipe,prepareCookingVisibility,discoveredRecipeOwnership}=await import('../scripts/cooking-sources.mjs');
+const {cookingRecipesFor,canCookRecipe,cookingView}=await import('../scripts/cooking.mjs');
+const observer={id:'u',isGM:false},otherUser={id:'v',isGM:false};
+const recipes=[{...meal,id:'allowed',name:'Known Stew',outputUuid:'Item.allowed',effects:'+1 temporary HP'},
+ {...meal,id:'hidden',name:'Secret Stew',outputUuid:'Item.hidden',effects:'+1 temporary HP'},
+ {...meal,id:'limited',name:'Limited Stew',outputUuid:'Item.limited',effects:'+1 temporary HP'},
+ {...meal,id:'disabled',name:'Disabled Stew',enabled:false,outputUuid:'Item.allowed'}];
+let allowed=true;
+const docs={allowed:{img:MEAL_ICON,testUserPermission:(u,level)=>u.id==='u'&&allowed&&level==='OBSERVER'},hidden:{testUserPermission:()=>false},limited:{testUserPermission:(u,level)=>level==='LIMITED'}};
+globalThis.game={user:observer,settings:{get:(mid,key)=>key==='cookingRecipes'?recipes:key==='cookingConfig'?cfg:{}},items:{get:id=>docs[id]}};
+assert.deepEqual(cookingRecipesFor(null).map(r=>r.id),['allowed']);
+assert.equal(visibleRecipe(recipes[0],otherUser),false);
+assert.deepEqual(discoveredRecipeOwnership(observer),{default:0,u:2});
+assert.equal(discoveredRecipeOwnership({id:'gm',isGM:true}),undefined);
+assert.equal(canCookRecipe(actor([ration,herb]),meal,mappings,[],cfg,true),true);
+assert.equal(canCookRecipe(actor([]),meal,mappings,[],cfg,true),false);
+assert.equal(canCookRecipe(actor([ration,herb]),meal,mappings,[],cfg,false),false);
+const emptyItems=[];emptyItems.get=()=>null;
+const view={actor:{items:emptyItems,system:{tools:{}}},services:{mappings:()=>mappings,herbs:[]}};
+assert.match(cookingView(view),/Known Stew/);
+assert.match(cookingView(view),/Requirements not met/);
+assert.doesNotMatch(cookingView(view),/Secret Stew|Limited Stew|Disabled Stew/);
+view.cookingCraftableOnly=true;
+assert.doesNotMatch(cookingView(view),/Known Stew/);
+view.cookingCraftableOnly=false;allowed=false;
+assert.doesNotMatch(cookingView(view),/Known Stew/);

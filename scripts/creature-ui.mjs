@@ -6,7 +6,21 @@ const caps={tiny:'Tiny',sm:'Small',med:'Medium',lg:'Large',huge:'Huge',grg:'Garg
 const title=x=>x[0].toUpperCase()+x.slice(1);
 const options=(choices,current)=>choices.map(([k,v])=>'<option value="'+esc(k)+'" '+(String(current)===String(k)?'selected':'')+'>'+esc(v)+'</option>').join('');
 const snapshot=app=>app.creatureConfigDraft||structuredClone(app.services.creatureConfig());
+const harvestMethods=[['tool','Intelligence (Monster Harvesting Tools)','validTool'],['med','Medicine (disadvantage)','med'],['sur','Survival (disadvantage)','sur']];
+export function playerHarvestView(app){
+ const tool=app.services.harvestEligibility?.(app.actor)||{},source=app.harvestSource;
+ const methods=harvestMethods.filter(([, ,key])=>tool[key]);
+ if(!methods.some(([id])=>id===app.harvestMethod))app.harvestMethod=methods[0]?.[0]||'tool';
+ return '<section class="awb-panel"><div class="awb-panel-heading"><h2>Creature Harvesting</h2></div>'+
+ '<p class="awb-muted">Target one defeated creature on your current scene, then select Use Target. The GM resolves its harvesting difficulty and material properties. One attempt per creature.</p>'+
+ '<div class="awb-recipe-drop"><strong>'+esc(source?.name||'No creature selected')+'</strong><small>Target a visible defeated NPC token</small></div>'+
+ '<div class="awb-recipe-toolbar"><button type="button" data-action="creature-target">Use Target</button><button type="button" data-action="creature-clear">Clear creature</button></div>'+
+ '<label class="awb-field">Harvesting method<select data-creature-method '+(!methods.length?'disabled':'')+'>'+options(methods.map(([id,label])=>[id,label]),app.harvestMethod)+'</select></label>'+
+ (!methods.length?'<p class="awb-alert awb-alert-warn">Carry proficient Monster Harvesting Tools, or have Medicine or Survival proficiency.</p>':'')+
+ '<div class="awb-bottom"><button type="button" class="awb-primary" data-action="creature-harvest" '+(!source?.uuid||!methods.length?'disabled':'')+'>Harvest Creature</button></div></section>';
+}
 export function harvestView(app){
+ if(!game.user.isGM)return playerHarvestView(app);
  const cfg=app.services.creatureConfig(),src=app.harvestSource||{};
  const type=app.harvestType||src.type||'monstrosity',cr=app.harvestCR??src.cr??1,size=app.harvestSize||src.size||'med';
  const band=creatureBand(cr,cfg),props=cfg.properties[type]||[];
@@ -31,6 +45,7 @@ export function harvestView(app){
 }
 export function creatureInput(app,event){
  const el=event.target;if(!el?.dataset)return false;
+ if(!game.user.isGM&&!el.hasAttribute('data-creature-method'))return false;
  if(el.hasAttribute('data-creature-type')){app.harvestType=el.value;return true;}
  if(el.hasAttribute('data-creature-cr')){app.harvestCR=Number(el.value);return true;}
  if(el.hasAttribute('data-creature-size')){app.harvestSize=el.value;return true;}
@@ -87,11 +102,26 @@ export function creatureSetupView(app){
  '<button type="button" class="awb-primary" data-action="gm-creature-save">Save Creature Rules</button></div></section>';
 }
 export async function creatureAction(app,action){
+ if(action.startsWith('gm-creature-')&&!game.user.isGM)throw Error('GM only.');
+ if(action==='creature-target'){
+  const targets=Array.from(game.user.targets||[]);
+  if(targets.length!==1)throw Error('Target exactly one defeated creature on the scene.');
+  const token=targets[0],doc=token.document;
+  if(!doc?.uuid||doc.hidden||token.visible===false)throw Error('Target a visible creature on the scene.');
+  app.harvestSource={uuid:doc.uuid,name:doc.name||token.name||'Targeted creature'};
+  return true;
+ }
  if(action==='creature-clear'){app.harvestSource=null;app.harvestType='monstrosity';app.harvestCR=1;app.harvestSize='med';return true;}
  if(action==='creature-reset'){
+  if(!game.user.isGM)throw Error('GM only.');
   app.notice={text:await app.services.submit({mode:'creatureReset',actorId:app.actor.id,sourceUuid:app.harvestSource?.uuid}),kind:'good'};return true;
  }
  if(action==='creature-harvest'){
+  if(!game.user.isGM){
+   if(!app.harvestSource?.uuid)throw Error('Select a defeated target first.');
+   app.notice={text:await app.services.submit({mode:'creatureHarvest',actorId:app.actor.id,sourceUuid:app.harvestSource.uuid,method:app.harvestMethod||'tool'}),kind:'good'};
+   app.harvestSource=null;return true;
+  }
   const p={mode:'creatureHarvest',actorId:app.actor.id,sourceUuid:app.harvestSource?.uuid||null,
    type:app.harvestType||app.harvestSource?.type||'monstrosity',cr:app.harvestCR??app.harvestSource?.cr??1,
    size:app.harvestSize||app.harvestSource?.size||'med',method:app.harvestMethod||'tool',bonus:app.harvestBonus||0};

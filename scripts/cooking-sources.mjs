@@ -192,14 +192,18 @@ export async function linkMealOutput(recipeId,uuid){
  if(!recipe)throw Error('Recipe is not in the catalogue.');
  await game.settings.set(MID,'cookingRecipes',recipes.map(r=>r.id===recipeId?{...r,outputUuid:doc.uuid}:r));
 }
-export async function saveWorldMealRecipe(recipe,sourceUuid=''){
+export function discoveredRecipeOwnership(user){
+ return user&&!user.isGM?{default:0,[user.id]:2}:undefined;
+}
+export async function saveWorldMealRecipe(recipe,sourceUuid='',discoverer=null){
  if(!game.user?.isGM)throw Error('Only a GM may save custom recipes.');
  const folder=await ensureFolder('mealFolderId','Cooking Meals');
  const doc=sourceUuid?await documentFromUuid(sourceUuid):null;
  const chosen=new Set(recipe.buffIds||[]);
  const sourceBuffs=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
  const effects=recipeEffects(recipe,doc);
- const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img&&!needsCookingIcon(doc.img)?doc.img:MEAL_ICON,effects,
+ const ownership=discoveredRecipeOwnership(discoverer);
+ const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img&&!needsCookingIcon(doc.img)?doc.img:MEAL_ICON,effects,...(ownership?{ownership}:{}),
   system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
   flags:{[MID]:{cookingRecipe:recipe}}});
  try{await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);}

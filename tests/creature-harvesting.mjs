@@ -65,3 +65,25 @@ assert(workbench.includes("['creature','fa-drumstick-bite','Harvest Creatures']"
 assert(module.includes("mode==='creatureHarvest'"),'GM authoritative creature harvesting socket');
 assert(module.includes("mode==='creatureReset'"),'GM reset token or actor');
 console.log('Creature harvesting type mapping, rarity, capped yields and Foundry wiring checks passed.');
+
+const {playerHarvestSource}=await import('../scripts/creature-harvest.mjs');
+const {playerHarvestView,creatureAction}=await import('../scripts/creature-ui.mjs');
+const npc={type:'npc',system:{details:{type:{value:'dragon'},cr:8},traits:{size:'lg'},attributes:{hp:{value:0,max:100}}}};
+const corpse={documentName:'Token',uuid:'Scene.s.Token.t',parent:{id:'s'},hidden:false,actor:npc};
+const player={id:'player',isGM:false,viewedScene:'s'};
+assert.deepEqual(playerHarvestSource(corpse,player,'other'),{type:'dragon',cr:8,size:'lg',bonus:0});
+assert.throws(()=>playerHarvestSource({...corpse,hidden:true},player,'s'),/visible NPC/);
+assert.throws(()=>playerHarvestSource({...corpse,parent:{id:'other'}},player,'s'),/current scene/);
+assert.throws(()=>playerHarvestSource({...corpse,documentName:'Actor'},player,'s'),/visible NPC/);
+assert.throws(()=>playerHarvestSource(null,player,'s'),/visible NPC/);
+assert.throws(()=>playerHarvestSource({...corpse,actor:{...npc,system:{...npc.system,attributes:{hp:{value:10,max:100}}}}},player,'s'),/defeated/);
+globalThis.game={user:{...player,targets:new Set([{document:{uuid:corpse.uuid,name:'Dragon'}}])}};
+globalThis.foundry={utils:{escapeHTML:String}};
+const requests=[],app={actor:{id:'hero'},services:{harvestEligibility:()=>({med:true}),submit:async p=>{requests.push(p);return 'Harvested';}}};
+assert.match(playerHarvestView(app),/Use Target/);
+assert.doesNotMatch(playerHarvestView(app),/Challenge Rating|Reset Harvest|Situational bonus/);
+await creatureAction(app,'creature-target');
+await creatureAction(app,'creature-harvest');
+assert.deepEqual(requests,[{mode:'creatureHarvest',actorId:'hero',sourceUuid:corpse.uuid,method:'med'}]);
+await assert.rejects(()=>creatureAction(app,'creature-reset'),/GM only/);
+assert(!workbench.includes('if(harvestOn&&game.user.isGM)'));
