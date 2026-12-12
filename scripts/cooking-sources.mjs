@@ -2,6 +2,10 @@ import {refreshCatalogue,refreshSummary} from './catalogue-refresh.mjs';
 // World-facing Cooking Item sources and population utilities.
 const MID='alchemy-workbench';
 export const MEAL_ICON='icons/consumables/food/bowl-stew-brown.webp';
+export const MEAL_ICONS=Object.freeze(Object.fromEntries(['common','rare','exotic'].map(t=>[t,'modules/'+MID+'/assets/cooking/'+t+'.svg'])));
+export const mealIcon=tier=>MEAL_ICONS[tier]||MEAL_ICONS.common;
+export const isBundledMeal=r=>Boolean(r?.id&&!r.generated&&!r.id.startsWith('cook-custom-')&&(r.id.startsWith('cook-')||r.id.startsWith('standard-')));
+export const mealGroup=r=>!isBundledMeal(r)?'Custom':r.id.startsWith('standard-')?'General':'Wraeclast';
 export const MEAL_DURATION={common:3600,rare:28800,exotic:86400};
 export const MEAL_EAT_TIME={common:60,rare:600,exotic:3600};
 export const durationLabel=s=>s>=3600?(s/3600)+' hour'+(s===3600?'':'s'):(s/60)+' minute'+(s===60?'':'s');
@@ -23,9 +27,18 @@ export async function ingredientIcon(name){
  for(const name of candidates)if(await iconExists(folder+name))return folder+name;
  return MEAL_ICON;
 }
-const stripMealDuration=s=>String(s).replace(/ for (?:1|8|24) hours?\b/gi,'').replace(/\s*\(rebalanced draft\)/gi,'');
+// Explicit effect durations can be shorter than the whole meal.
+export function effectDuration(text,tier){
+ const cap=String(text).match(/\bfor (\d+) (minutes?|hours?)(?: after finishing)?\b/i);
+ return cap?Math.min(MEAL_DURATION[tier],Number(cap[1])*(cap[2].toLowerCase().startsWith('hour')?3600:60)):MEAL_DURATION[tier];
+}
+const stripMealDuration=(s,tier)=>String(s).replace(/ for (\d+) hours?\b(?! after finishing)/gi,(m,n)=>Number(n)*3600===MEAL_DURATION[tier]?'':m).replace(/\s*\(rebalanced draft\)/gi,'');
+export function mealEffectDuration(effect,tier){
+ const cap=Number(effect?.flags?.[MID]?.cookingDurationCap??effect?.getFlag?.(MID,'cookingDurationCap'));
+ return cap>0?Math.min(cap,MEAL_DURATION[tier]):MEAL_DURATION[tier];
+}
 export function mealTimingDescription(recipe,{mundane=false}={}){
- const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean).map(stripMealDuration);
+ const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>stripMealDuration(x,recipe.tier));
  const instant=parts.filter(x=>/^regain\b.*\bHP\b/i.test(x));
  const ongoing=parts.filter(x=>!instant.includes(x));
  return (mundane?'<p><strong>Effects:</strong> None (ordinary food).</p>':
@@ -113,10 +126,10 @@ export async function populateBuffs(){
  if(docs.length)await Item.createDocuments(docs);
  return docs.length;
 }
-const DEFAULT_RECIPES=[
+export const DEFAULT_RECIPES=[
  {id:'standard-bread-and-broth',name:'Bread and Broth',tier:'common',portions:1,cost:{},effects:'+1 temporary HP for 1 hour'},
  {id:'standard-herbed-stew',name:'Herbed Stew',tier:'common',portions:1,cost:{common_curative:1},effects:'+3 temporary HP; +1 on Wisdom ability checks'},
- {id:'standard-roast-game',name:'Roast Game',tier:'rare',portions:2,cost:{common_curative:2,common_reactive:1},effects:'+8 temporary HP; +1 on Wisdom ability checks'},
+ {id:'standard-roast-game',name:'Roast Game (General)',tier:'rare',portions:2,cost:{common_curative:2,common_reactive:1},effects:'+8 temporary HP; +1 on Wisdom ability checks'},
  {id:'standard-fishermans-supper',name:"Fisherman's Supper",tier:'rare',portions:2,cost:{common_reactive:3,common_curative:1},effects:'+8 temporary HP; Swimming Speed equal to walking Speed; +1 on Strength (Athletics) checks while swimming'},
  {id:'standard-festival-feast',name:'Festival Feast',tier:'exotic',portions:5,cost:{rare_curative:2,common_reactive:8},effects:'Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom ability checks'},
  {id:'standard-woodland-banquet',name:'Woodland Banquet',tier:'exotic',portions:5,cost:{rare_reactive:2,common_curative:8},effects:'Maximum/current HP +10; resistance to Poison damage; +2 on Wisdom (Survival) and Dexterity (Stealth) checks; ignore nonmagical plant-based difficult terrain'}
@@ -144,52 +157,14 @@ export function mealDescription(recipe){
   '<p><strong>Origin:</strong> '+esc(recipe.culture||'General')+'</p>'+
   mealTimingDescription(recipe);
 }
-export async function populateMeals(mode='default'){
- if(!game.user?.isGM)throw Error('GM only.');
- const folder=await ensureFolder('mealFolderId','Cooking Meals');
- const catalog=cookingRecipes();
- const samples=mode==='wraeclast'?(await readData('cooking-recipes.json')).recipes:DEFAULT_RECIPES;
- const existing=game.items?.contents||[];
- const templates=[],positions=[],updates=[],skipped=[];let amended=0;
- for(const source of samples){
-  const recipe={...source,culture:source.culture||'General',foodUnits:source.foodUnits??source.portions,enabled:true,flavor:mealFlavor(source)};
-  const saved=catalog.find(r=>r.id===recipe.id);
-  const current=saved?.outputUuid?await documentFromUuid(saved.outputUuid):null;
-  const inFolder=existing.find(item=>item.folder?.id===folder&&item.getFlag?.(MID,'cookingRecipe')?.id===recipe.id);
-  const item=current||inFolder;
-  if(item){
-   // Repair the legacy v0.9.0 bare-effects Item without overwriting later GM descriptions.
-   if(item.uuid.startsWith('Item.')){
-    const change={};
-    if(item.system?.rarity!==mealRarity(recipe.tier))change['system.rarity']=mealRarity(recipe.tier);
-    const text=String(item.system?.description?.value||'').trim();
-    if(!text||text==='<p>'+esc(recipe.effects)+'</p>')change['system.description.value']=mealDescription(recipe);
-    if(needsCookingIcon(item.img))change.img=MEAL_ICON;
-    if(Object.keys(change).length){await item.update(change);amended++;}
-   }
-   if(!saved?.outputUuid||saved.outputUuid!==item.uuid)updates.push({...recipe,...saved,outputUuid:item.uuid});
-   else skipped.push(recipe.id);
-  }else{
-   templates.push({name:recipe.name,type:'consumable',folder,
-    img:MEAL_ICON,
-    system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
-    flags:{[MID]:{cookingRecipe:recipe}}});
-   positions.push(recipe);
-  }
- }
- const docs=templates.length?await Item.createDocuments(templates):[];
- const made=docs.map((doc,i)=>({...positions[i],outputUuid:doc.uuid}));
- const changes=new Map([...updates,...made].map(r=>[r.id,r]));
- if(changes.size)await game.settings.set(MID,'cookingRecipes',
-  [...catalog.filter(r=>!changes.has(r.id)),...changes.values()]);
- return {created:made.length,relinked:updates.length,amended,skipped:skipped.length,total:samples.length,folder:game.folders.get(folder)?.name||'Cooking Meals'};
-}
+export async function populateMeals(){return refreshMealCatalogue(false);}
 export async function linkMealOutput(recipeId,uuid){
  if(!game.user?.isGM)throw Error('Only a GM may map output Items.');
  const doc=await documentFromUuid(uuid);
  if(!doc)throw Error('Drop a World Item or compendium Item.');
  const recipes=cookingRecipes(),recipe=recipes.find(r=>r.id===recipeId);
  if(!recipe)throw Error('Recipe is not in the catalogue.');
+ if(isBundledMeal(recipe))throw Error('Duplicate the bundled recipe as Custom before changing its output.');
  await game.settings.set(MID,'cookingRecipes',recipes.map(r=>r.id===recipeId?{...r,outputUuid:doc.uuid}:r));
 }
 export function discoveredRecipeOwnership(user){
@@ -197,13 +172,13 @@ export function discoveredRecipeOwnership(user){
 }
 export async function saveWorldMealRecipe(recipe,sourceUuid='',discoverer=null){
  if(!game.user?.isGM)throw Error('Only a GM may save custom recipes.');
- const folder=await ensureFolder('mealFolderId','Cooking Meals');
+ const folder=(await ensureMealFolders()).Custom;
  const doc=sourceUuid?await documentFromUuid(sourceUuid):null;
  const chosen=new Set(recipe.buffIds||[]);
  const sourceBuffs=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id));
  const effects=recipeEffects(recipe,doc);
  const ownership=discoveredRecipeOwnership(discoverer);
- const item=await Item.create({name:recipe.name,type:'consumable',folder,img:doc?.img&&!needsCookingIcon(doc.img)?doc.img:MEAL_ICON,effects,...(ownership?{ownership}:{}),
+ const item=await Item.create({name:recipe.name,type:'consumable',folder,img:mealIcon(recipe.tier),effects,...(ownership?{ownership}:{}),
   system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)}},
   flags:{[MID]:{cookingRecipe:recipe}}});
  try{await game.settings.set(MID,'cookingRecipes',[...cookingRecipes(),{...recipe,outputUuid:item.uuid}]);}
@@ -284,10 +259,10 @@ export function buffChanges(text){
  return out;
 }
 export function buffEffect(text,tier,img=MEAL_ICON){
- const name=stripMealDuration(text);
+ const name=stripMealDuration(text,tier);
  if(/^regain\b.*\bHP\b/i.test(name)||/^\+\d+ temporary HP/i.test(name))return null;
  const changes=buffChanges(name);
- return {name,img,disabled:false,transfer:false,duration:{seconds:MEAL_DURATION[tier]},changes,flags:{[MID]:{cookingBuffEffect:true,manual:!changes.length,description:name}}};
+ return {name,img,disabled:false,transfer:false,duration:{seconds:effectDuration(text,tier)},changes,flags:{[MID]:{cookingBuffEffect:true,cookingDurationCap:effectDuration(text,tier)<MEAL_DURATION[tier]?effectDuration(text,tier):null,manual:!changes.length,description:name}}};
 }
 export function recipeEffects(recipe,source=null){
  const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean);
@@ -297,18 +272,112 @@ export function recipeEffects(recipe,source=null){
  for(const part of parts){
   const item=mapped.find(b=>b.getFlag?.(MID,'cookingBuff')?.name===part);
   const existing=[...(item?.effects||[])].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect'));
-  if(existing.length){for(const effect of existing){const d=effect.toObject?effect.toObject():structuredClone(effect);delete d._id;d.transfer=false;d.duration={seconds:MEAL_DURATION[recipe.tier]};effects.push(d);}}
+  if(existing.length){for(const effect of existing){const d=effect.toObject?effect.toObject():structuredClone(effect);delete d._id;d.transfer=false;d.duration={seconds:effectDuration(part,recipe.tier)};d.flags??={};d.flags[MID]={...(d.flags[MID]||{}),cookingDurationCap:effectDuration(part,recipe.tier)<MEAL_DURATION[recipe.tier]?effectDuration(part,recipe.tier):null};effects.push(d);}}
   else {const effect=buffEffect(part,recipe.tier,item?.img||MEAL_ICON);if(effect)effects.push(effect);}
  }
  // Preserve explicitly hand-authored automation on mapped meals, replacing only
  // the module-generated effects with current definitions.
- const custom=[...(source?.effects||[])].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect')).map(e=>{const d=e.toObject?e.toObject():structuredClone(e);delete d._id;d.transfer=false;d.duration={seconds:MEAL_DURATION[recipe.tier]};return d;});
+ const custom=[...(source?.effects||[])].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect')).map(e=>{const d=e.toObject?e.toObject():structuredClone(e);delete d._id;d.transfer=false;d.duration={seconds:mealEffectDuration(d,recipe.tier)};return d;});
  return custom.length?custom:effects;
+}
+// The selected meal folder is a dedicated root, with three direct children.
+export async function ensureMealFolders(){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const root=await ensureFolder('mealFolderId','Cooking Meals');
+ const cfg=cookingConfig(),dirs=game.settings.get(MID,'directoryConfig')||{};
+ if([cfg.buffFolderId,dirs.herbFolderId,dirs.reagentFolderId,dirs.potionFolderId,dirs.creatureFolderId,dirs.cookingFolderId].includes(root))throw Error('Use a dedicated Cooking Meals root folder.');
+ const ids={root};
+ for(const name of ['General','Wraeclast','Custom']){
+  const existing=folders().find(f=>f.name===name&&(f.folder?.id||f.parent?.id||f._source?.folder)===root);
+  ids[name]=(existing||await Folder.create({name,type:'Item',folder:root})).id;
+ }
+ return ids;
+}
+const mealRecipe=item=>item.getFlag?.(MID,'cookingRecipe')||item.flags?.[MID]?.cookingRecipe;
+const scopedItems=ids=>(game.items?.contents||[]).filter(i=>!i.parent&&ids.includes(i.folder?.id));
+export function planMealRefresh(samples,catalog,items,ids,removeCustom=false){
+ const expected=new Map(samples.map(r=>[r.id,r])),known=new Map(catalog.map(r=>[r.id,r]));
+ const used=new Set(),updates=[],creates=[],deletes=[],moves=[];
+ // Prefer the existing catalogued UUID when it really has the same ID.
+ // Fall back to stable IDs, never ambiguous display names.
+ for(const r of samples){
+  const prior=known.get(r.id);
+  const matches=items.filter(i=>mealRecipe(i)?.id===r.id||(prior?.outputUuid===i.uuid&&!mealRecipe(i)));
+  const keep=matches.find(i=>i.uuid===prior?.outputUuid)||matches[0];
+  const recipe={...r,enabled:prior?.enabled??mealRecipe(keep||{})?.enabled??r.enabled??true};
+  if(keep){used.add(keep.id);updates.push({item:keep,recipe,folder:ids[mealGroup(recipe)]});}
+  else creates.push({recipe,folder:ids[mealGroup(recipe)]});
+  for(const dup of matches)if(dup!==keep&&!used.has(dup.id)){used.add(dup.id);deletes.push(dup);}
+ }
+ for(const i of items){
+  if(used.has(i.id))continue;
+  const r=mealRecipe(i);
+  if(r&&isBundledMeal(r)&&!expected.has(r.id)){deletes.push(i);continue;}
+  if(removeCustom){deletes.push(i);continue;}
+  if(i.folder?.id!==ids.Custom)moves.push(i);
+ }
+ return {updates,creates,deletes,moves};
+}
+function mealTemplate(recipe,folder){
+ return {name:recipe.name,type:'consumable',folder,img:mealIcon(recipe.tier),
+  system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)},activities:{}},
+  effects:String(recipe.effects||'').split(';').map(t=>buffEffect(t.trim(),recipe.tier,mealIcon(recipe.tier))).filter(Boolean),flags:{[MID]:{cookingRecipe:recipe}}};
+}
+export async function refreshMealCatalogue(removeCustom=false){
+ const ids=await ensureMealFolders(),samples=[...DEFAULT_RECIPES,...(await readData('cooking-recipes.json')).recipes].map(r=>({...r,culture:r.culture||'General',foodUnits:r.foodUnits??r.portions,enabled:r.enabled!==false,flavor:mealFlavor(r)}));
+ if(samples.length!==60||new Set(samples.map(r=>r.id)).size!==samples.length)throw Error('Incomplete bundled meal catalogue; refresh aborted.');
+ const catalog=cookingRecipes(),items=scopedItems(Object.values(ids));
+ const plan=planMealRefresh(samples,catalog,items,ids,removeCustom);
+ if(plan.deletes.length){
+  const yes=await foundry.applications.api.DialogV2.confirm({window:{title:'Refresh Cooking Meals'},content:'<p>Restore bundled recipes and delete '+plan.deletes.length+' obsolete, duplicate or explicitly selected custom templates? Character inventory and external compendiums are untouched.</p><ul>'+plan.deletes.map(i=>'<li>'+esc(i.name)+'</li>').join('')+'</ul>',yes:{label:'Refresh and remove'},no:{label:'Cancel'},rejectClose:false});
+  if(!yes)return 'Refresh cancelled.';
+ }
+ const saved=[];
+ for(const {item,recipe,folder} of plan.updates){
+  const data=mealTemplate(recipe,folder),effects=data.effects;delete data.effects;delete data.type;
+  // Replace authored system data, flags and embedded effects, but not identity,
+  // ownership, folder membership outside the dedicated root or actor inventory.
+  await item.update(data,{diff:false,recursive:false});
+  const oldIds=Array.from(item.effects||[]).map(e=>e.id);
+  if(oldIds.length)await item.deleteEmbeddedDocuments('ActiveEffect',oldIds);
+  if(effects.length)await item.createEmbeddedDocuments('ActiveEffect',effects);
+  saved.push({...recipe,outputUuid:item.uuid});
+ }
+ const created=plan.creates.length?await Item.createDocuments(plan.creates.map(({recipe,folder})=>mealTemplate(recipe,folder))):[];
+ for(let i=0;i<created.length;i++)saved.push({...plan.creates[i].recipe,outputUuid:created[i].uuid});
+ for(const item of plan.moves)await item.update({folder:ids.Custom});
+ if(plan.deletes.length)await Item.deleteDocuments(plan.deletes.map(i=>i.id));
+ const removed=new Set(plan.deletes.map(i=>i.uuid)),keptItems=scopedItems([ids.Custom]);
+ const custom=new Map(catalog.filter(r=>!isBundledMeal(r)&&!removed.has(r.outputUuid)).map(r=>[r.id,r]));
+ for(const item of keptItems){const r=recipeFromItem(item);if(r&&!isBundledMeal(r)&&!removed.has(item.uuid)&&(!custom.has(r.id)||custom.get(r.id).outputUuid===item.uuid))custom.set(r.id,r);}
+ // Remove stale local UUIDs; keep explicitly mapped external custom sources.
+ for(const [id,r] of custom)if(r.outputUuid?.startsWith('Item.')&&!worldItemFromUuid(r.outputUuid))custom.delete(id);
+ await game.settings.set(MID,'cookingRecipes',[...saved,...custom.values()]);
+ return created.length+' created, '+plan.updates.length+' restored, '+plan.moves.length+' moved to Custom, '+plan.deletes.length+' removed.';
+}
+export async function duplicateMealRecipe(recipe){
+ if(!game.user?.isGM||!recipe)throw Error('Select a recipe to duplicate.');
+ const copy={...structuredClone(recipe),id:'cook-custom-'+foundry.utils.randomID(14),name:recipe.name+' (Custom)',generated:false,sourceRecipeId:recipe.id};
+ delete copy.outputUuid;return saveWorldMealRecipe(copy,recipe.outputUuid);
+}
+export async function validateMealCatalogue(){
+ const cfg=cookingConfig(),root=cfg.mealFolderId,expected=[...DEFAULT_RECIPES,...(await readData('cooking-recipes.json')).recipes],catalog=cookingRecipes(),issues=[];
+ const children=Object.fromEntries(folders().filter(f=>(f.folder?.id||f.parent?.id||f._source?.folder)===root).map(f=>[f.name,f.id]));
+ const items=scopedItems([root,...Object.values(children)].filter(Boolean));
+ for(const r of expected){
+  const docs=items.filter(i=>mealRecipe(i)?.id===r.id),rows=catalog.filter(x=>x.id===r.id);
+  if(docs.length!==1)issues.push(r.name+': '+docs.length+' templates');
+  if(rows.length!==1||!docs.some(i=>i.uuid===rows[0]?.outputUuid))issues.push(r.name+': missing or stale catalogue link');
+  if(docs.some(i=>i.folder?.id!==children[mealGroup(r)]))issues.push(r.name+': incorrect folder');
+ }
+ for(const r of catalog)if(!isBundledMeal(r)&&!await documentFromUuid(r.outputUuid))issues.push(r.name+': missing custom output');
+ return issues;
 }
 const identityFor=(kind,item)=>kind==='ingredients'?item.getFlag?.(MID,'culinaryIngredientId'):item.getFlag?.(MID,kind==='meals'?'cookingRecipe':'cookingBuff')?.id;
 export async function refreshCookingCatalogue(kind,removeCustom,refreshDirectories){
  if(!game.user?.isGM)throw Error('GM only.');
  if(!['ingredients','meals','buffs'].includes(kind))throw Error('Unknown Cooking catalogue.');
+ if(kind==='meals')return refreshMealCatalogue(removeCustom);
  let folder,templates=[];
  if(kind==='ingredients'){
   const config=game.settings.get(MID,'directoryConfig')||{},map=game.settings.get(MID,'mappings');
@@ -322,27 +391,20 @@ export async function refreshCookingCatalogue(kind,removeCustom,refreshDirectori
  }else if(kind==='buffs'){
   folder=game.folders.get(await ensureFolder('buffFolderId','Cooking Buffs'));
   const {buffs}=await readData('cooking-buffs.json');
-  templates=buffs.map(b=>{const tier=b.rarities?.[0]||'common',effect=buffEffect(b.name,tier);return {id:b.id,data:{name:stripMealDuration(b.name),type:'feat',folder:folder.id,img:'icons/magic/life/heart-hand-gold-green.webp',system:{description:{value:'<p>'+esc(stripMealDuration(b.description))+'</p><p>Duration depends on meal rarity: Common 1 hour; Rare 8 hours; Exotic 24 hours. Healing is instantaneous.</p>'}},effects:effect?[effect]:[],flags:{[MID]:{cookingBuff:b}}}};});
- }else{
-  folder=game.folders.get(await ensureFolder('mealFolderId','Cooking Meals'));
-  const samples=[...DEFAULT_RECIPES,...(await readData('cooking-recipes.json')).recipes];
-  templates=samples.map(r=>{const recipe={...r,culture:r.culture||'General',foodUnits:r.foodUnits??r.portions,enabled:true,flavor:mealFlavor(r)};return {id:r.id,data:{name:r.name,type:'consumable',folder:folder.id,img:MEAL_ICON,system:{quantity:1,rarity:mealRarity(r.tier),description:{value:mealDescription(recipe)}},effects:recipeEffects(recipe),flags:{[MID]:{cookingRecipe:recipe}}}};});
+  templates=buffs.map(b=>{const tier=b.rarities?.[0]||'common',effect=buffEffect(b.name,tier);return {id:b.id,data:{name:stripMealDuration(b.name,tier),type:'feat',folder:folder.id,img:'icons/magic/life/heart-hand-gold-green.webp',system:{description:{value:'<p>'+esc(stripMealDuration(b.description,tier))+'</p><p>Duration depends on meal rarity: Common 1 hour; Rare 8 hours; Exotic 24 hours. Healing is instantaneous.</p>'}},effects:effect?[effect]:[],flags:{[MID]:{cookingBuff:b}}}};});
  }
  const cfg=cookingConfig(),dirs=game.settings.get(MID,'directoryConfig')||{};
  const other=[cfg.mealFolderId,cfg.buffFolderId,dirs.herbFolderId,dirs.reagentFolderId,dirs.potionFolderId,dirs.creatureFolderId,dirs.cookingFolderId].filter(Boolean);
  if(other.filter(id=>id===folder.id).length>1)throw Error('Use a dedicated folder before refreshing this catalogue.');
  const result=await refreshCatalogue({folderId:folder.id,templates,identity:i=>identityFor(kind,i),managed:i=>{
   const id=identityFor(kind,i);return Boolean(id&&(kind==='ingredients'?id.startsWith('cook-raw-')||id.startsWith('cook-default-'):kind==='meals'?id.startsWith('standard-')||id.startsWith('cook-')&&!i.getFlag?.(MID,'cookingRecipe')?.generated&&!id.startsWith('cook-custom-'):id.startsWith('buff-')&&!id.startsWith('buff-custom-')));
- },removeCustom,label:'Cooking '+kind,onUpdate:(item,patch)=>{
-  if(!needsCookingIcon(item.img))delete patch.img;
-  if(kind!=='ingredients'&&item.effects?.size){const custom=[...item.effects].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect'));if(custom.length)patch.effects=custom.map(e=>{const d=e.toObject();if(kind==='meals')d.duration={seconds:MEAL_DURATION[patch.flags[MID].cookingRecipe.tier]};return d;});}
+ },removeCustom,label:'Cooking '+kind,onUpdate:async(item,patch)=>{
+  if(kind==='ingredients'&&!needsCookingIcon(item.img))delete patch.img;
+  if(kind==='buffs'&&item.effects?.size){const ids=Array.from(item.effects).map(e=>e.id);if(ids.length)await item.deleteEmbeddedDocuments('ActiveEffect',ids);}
  }});
  if(result.cancelled)return refreshSummary(result);
  if(kind==='ingredients')await refreshDirectories({...dirs,cookingFolderId:folder.id});
- if(kind==='meals'){
-  const existing=cookingRecipes(),removed=new Set(result.deleted.map(i=>i.uuid)),saved=new Map([...result.updated,...result.created].map(item=>{const r=recipeFromItem(item);return [r.id,r];}));
-  await game.settings.set(MID,'cookingRecipes',[...existing.filter(r=>!removed.has(r.outputUuid)&&!saved.has(r.id)),...saved.values()]);
- }
+
  return refreshSummary(result);
 }
 export async function migrateCookingDurations(){

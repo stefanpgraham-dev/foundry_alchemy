@@ -67,7 +67,7 @@ export function compatibleBuffs(buffA,buffB){
 export function sampleLegal(recipe,buffs){
  const clauses=recipe.effects.split(';').map(normalizeText).filter(Boolean);
  const eligible=eligibleBuffs(buffs,recipe.tier,recipe.cost);
- const matched=clauses.map(t=>eligible.find(b=>b.name===t));
+ const matched=clauses.map(t=>eligible.find(b=>b.name===t&&b.sampleIds.includes(recipe.id))||eligible.find(b=>b.name===t));
  const budget=reagentPrice(recipe.cost)/15;
  const power=matched.reduce((s,b)=>s+(b?.power||0),0);
  const compatible=matched.every((b,i)=>b&&matched.slice(0,i).every(other=>compatibleBuffs(b,other)));
@@ -79,7 +79,7 @@ export function rollBuffs(buffItems,tier,cost,random=Math.random){
  let budget=reagentPrice(cost)/15;
  const selected=[],max=MAX_EFFECTS[tier],desired=Object.keys(cost).length===0?1:1+Math.floor(random()*max);
  for(let attempt=0;attempt<desired;attempt++){
-  const choices=pool.filter(b=>b.power<=budget+1e-8&&!selected.some(s=>s.id===b.id)
+  const choices=pool.filter(b=>b.power<=budget+1e-8&&!selected.some(s=>s.id===b.id||s.name===b.name)
     &&selected.every(s=>compatibleBuffs(s,b))
     );
   if(!choices.length)break;
@@ -127,7 +127,7 @@ export function rollExperimentalBuffs(buffItems,tier,cost,random=Math.random){
  function choose(index){
   if(index===slots.length)return true;
   if(++attempts>50000)return false;
-  const choices=slots[index].pool.filter(b=>!selected.some(s=>s.id===b.id)&&selected.every(s=>compatibleBuffs(s,b)));
+  const choices=slots[index].pool.filter(b=>!selected.some(s=>s.id===b.id||s.name===b.name)&&selected.every(s=>compatibleBuffs(s,b)));
   while(choices.length){
    let roll=random()*choices.reduce((n,b)=>n+b.weight,0);
    const i=choices.findIndex(b=>(roll-=b.weight)<0),chosen=choices.splice(i<0?choices.length-1:i,1)[0];

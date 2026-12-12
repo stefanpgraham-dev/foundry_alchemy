@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Sample-derived draft buff templates; GM can edit item metadata, weights and effects in World Item folder",
+  "note": "Cooking effects and experimental reagent eligibility",
   "buffs": [
     {
       "id": "buff-1-temporary-hp-for-1-hour",
@@ -284,28 +284,8 @@
     },
     {
       "id": "buff-immunity-to-frightened-for-24-hours-rebalanced-draft",
-      "name": "immunity to Frightened for 24 hours (rebalanced draft",
-      "description": "immunity to Frightened for 24 hours (rebalanced draft",
-      "minTier": "exotic",
-      "rarities": [
-        "exotic"
-      ],
-      "affinities": [
-        "curative",
-        "reactive",
-        "poisonous"
-      ],
-      "sampleIds": [
-        "cook-imperial-azmeri-imperial-banquet"
-      ],
-      "power": 5.33,
-      "weight": 1,
-      "minReagentTier": "rare"
-    },
-    {
-      "id": "buff-narrower-than-heroes-feast",
-      "name": "narrower than Heroes' Feast)",
-      "description": "narrower than Heroes' Feast)",
+      "name": "immunity to Frightened for 24 hours",
+      "description": "immunity to Frightened for 24 hours",
       "minTier": "exotic",
       "rarities": [
         "exotic"
@@ -765,8 +745,8 @@
     },
     {
       "id": "buff-1-on-wisdom-perception-checks-for-8-hours-rebalanced-draft",
-      "name": "+1 on Wisdom (Perception) checks for 8 hours (rebalanced draft)",
-      "description": "+1 on Wisdom (Perception) checks for 8 hours (rebalanced draft)",
+      "name": "+1 on Wisdom (Perception) checks for 8 hours",
+      "description": "+1 on Wisdom (Perception) checks for 8 hours",
       "minTier": "rare",
       "rarities": [
         "rare"
@@ -804,8 +784,8 @@
     },
     {
       "id": "buff-2-on-wisdom-ability-checks-for-8-hours-rebalanced-draft",
-      "name": "+2 on Wisdom ability checks for 8 hours (rebalanced draft)",
-      "description": "+2 on Wisdom ability checks for 8 hours (rebalanced draft)",
+      "name": "+2 on Wisdom ability checks for 8 hours",
+      "description": "+2 on Wisdom ability checks for 8 hours",
       "minTier": "rare",
       "rarities": [
         "rare"
@@ -881,27 +861,8 @@
     },
     {
       "id": "buff-once-during-the-meal-effect-use-an-action-to-sense-whether-magic-is-present-within-10-ft-for-1-minute-but-not-its-location-or-school",
-      "name": "once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school",
-      "description": "once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school",
-      "minTier": "exotic",
-      "rarities": [
-        "exotic"
-      ],
-      "affinities": [
-        "curative",
-        "reactive"
-      ],
-      "sampleIds": [
-        "cook-kalguur-fish-and-olive-banquet"
-      ],
-      "power": 6,
-      "weight": 1,
-      "minReagentTier": "rare"
-    },
-    {
-      "id": "buff-blocked-by-total-cover-manual-gm-adjudication-rebalanced-draft",
-      "name": "blocked by total cover (manual GM adjudication, rebalanced draft)",
-      "description": "blocked by total cover (manual GM adjudication, rebalanced draft)",
+      "name": "once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school, blocked by total cover",
+      "description": "once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school, blocked by total cover",
       "minTier": "exotic",
       "rarities": [
         "exotic"
@@ -1233,27 +1194,8 @@
     },
     {
       "id": "buff-advantage-on-saving-throws-against-becoming-frightened-rebalanced-draft",
-      "name": "Advantage on saving throws against becoming Frightened (rebalanced draft",
-      "description": "Advantage on saving throws against becoming Frightened (rebalanced draft",
-      "minTier": "exotic",
-      "rarities": [
-        "exotic"
-      ],
-      "affinities": [
-        "curative",
-        "reactive"
-      ],
-      "sampleIds": [
-        "cook-oriathen-plain-feast"
-      ],
-      "power": 4.66,
-      "weight": 1,
-      "minReagentTier": "common"
-    },
-    {
-      "id": "buff-no-blanket-frightened-immunity",
-      "name": "no blanket Frightened immunity)",
-      "description": "no blanket Frightened immunity)",
+      "name": "Advantage on saving throws against becoming Frightened",
+      "description": "Advantage on saving throws against becoming Frightened",
       "minTier": "exotic",
       "rarities": [
         "exotic"
@@ -1350,27 +1292,8 @@
     },
     {
       "id": "buff-tremorsense-10-ft-for-1-hour-after-finishing-only-for-creatures-touching-the-same-continuous-solid-surface-draft",
-      "name": "Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface (draft",
-      "description": "Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface (draft",
-      "minTier": "rare",
-      "rarities": [
-        "rare"
-      ],
-      "affinities": [
-        "reactive",
-        "poisonous"
-      ],
-      "sampleIds": [
-        "cook-stygian-fermented-mushroom-hotpot"
-      ],
-      "power": 3.77,
-      "weight": 3,
-      "minReagentTier": "rare"
-    },
-    {
-      "id": "buff-gm-adjudicates",
-      "name": "GM adjudicates)",
-      "description": "GM adjudicates)",
+      "name": "Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface",
+      "description": "Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface",
       "minTier": "rare",
       "rarities": [
         "rare"
@@ -1426,27 +1349,8 @@
     },
     {
       "id": "buff-resistance-to-poison-damage-draft",
-      "name": "resistance to Poison damage (draft",
-      "description": "resistance to Poison damage (draft",
-      "minTier": "exotic",
-      "rarities": [
-        "exotic"
-      ],
-      "affinities": [
-        "reactive",
-        "curative"
-      ],
-      "sampleIds": [
-        "cook-stygian-underground-feast"
-      ],
-      "power": 6.2,
-      "weight": 1,
-      "minReagentTier": "rare"
-    },
-    {
-      "id": "buff-gm-adjudicates-unusual-terrain",
-      "name": "GM adjudicates unusual terrain)",
-      "description": "GM adjudicates unusual terrain)",
+      "name": "resistance to Poison damage",
+      "description": "resistance to Poison damage",
       "minTier": "exotic",
       "rarities": [
         "exotic"

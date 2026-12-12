@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "source": "Notion draft recipe tables; provisional effects, 2026-12-01",
+  "source": "Wraeclast cultural recipes",
   "recipes": [
     {
       "id": "cook-imperial-azmeri-barley-pottage",
-      "name": "Barley Pottage",
+      "name": "Barley Pottage (Imperial Azmeri)",
       "culture": "Imperial Azmeri",
       "tier": "common",
       "portions": 1,
@@ -31,7 +31,7 @@
     },
     {
       "id": "cook-imperial-azmeri-fish-broth",
-      "name": "Fish Broth",
+      "name": "Fish Broth (Imperial Azmeri)",
       "culture": "Imperial Azmeri",
       "tier": "common",
       "portions": 1,
@@ -86,7 +86,7 @@
         "common_reactive": 6,
         "common_poisonous": 4
       },
-      "effects": "Maximum and current HP +10; Advantage on Strength saving throws; +2 on Constitution ability checks; immunity to Frightened for 24 hours (rebalanced draft; narrower than Heroes' Feast)",
+      "effects": "Maximum and current HP +10; Advantage on Strength saving throws; +2 on Constitution ability checks; immunity to Frightened for 24 hours",
       "public": false,
       "enabled": true
     },
@@ -317,7 +317,7 @@
         "common_curative": 2,
         "common_reactive": 3
       },
-      "effects": "+6 temporary HP; +1 on Intelligence ability checks; +1 on Wisdom (Perception) checks for 8 hours (rebalanced draft)",
+      "effects": "+6 temporary HP; +1 on Intelligence ability checks; +1 on Wisdom (Perception) checks for 8 hours",
       "public": false,
       "enabled": true
     },
@@ -333,7 +333,7 @@
         "common_reactive": 2,
         "common_poisonous": 1
       },
-      "effects": "Regain 2d8 HP; Advantage on Intelligence saves against spells; +2 on Wisdom ability checks for 8 hours (rebalanced draft)",
+      "effects": "Regain 2d8 HP; Advantage on Intelligence saves against spells; +2 on Wisdom ability checks for 8 hours",
       "public": false,
       "enabled": true
     },
@@ -348,7 +348,7 @@
         "rare_curative": 3,
         "common_reactive": 5
       },
-      "effects": "Maximum/current HP +8; Advantage on Intelligence saves; +2 on Intelligence ability checks; once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school; blocked by total cover (manual GM adjudication, rebalanced draft)",
+      "effects": "Maximum/current HP +8; Advantage on Intelligence saves; +2 on Intelligence ability checks; once during the meal effect, use an Action to sense whether magic is present within 10 ft for 1 minute, but not its location or school, blocked by total cover",
       "public": false,
       "enabled": true
     },
@@ -369,7 +369,7 @@
     },
     {
       "id": "cook-karui-root-cakes",
-      "name": "Root Cakes",
+      "name": "Root Cakes (Karui)",
       "culture": "Karui",
       "tier": "common",
       "portions": 1,
@@ -530,7 +530,7 @@
     },
     {
       "id": "cook-oriathen-barley-pottage",
-      "name": "Barley Pottage",
+      "name": "Barley Pottage (Oriathen)",
       "culture": "Oriathen",
       "tier": "common",
       "portions": 1,
@@ -610,7 +610,7 @@
         "common_curative": 18,
         "common_reactive": 10
       },
-      "effects": "Maximum/current HP +10; resistance to Poison damage; immunity to Poisoned; +2 on Wisdom ability checks; Advantage on saving throws against becoming Frightened (rebalanced draft; no blanket Frightened immunity)",
+      "effects": "Maximum/current HP +10; resistance to Poison damage; immunity to Poisoned; +2 on Wisdom ability checks; Advantage on saving throws against becoming Frightened",
       "public": false,
       "enabled": true
     },
@@ -682,7 +682,7 @@
         "common_reactive": 2,
         "common_poisonous": 1
       },
-      "effects": "Regain 2d8 HP on finishing; Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface (draft; GM adjudicates)",
+      "effects": "Regain 2d8 HP on finishing; Tremorsense 10 ft for 1 hour after finishing, only for creatures touching the same continuous solid surface",
       "public": false,
       "enabled": true
     },
@@ -697,7 +697,7 @@
         "rare_reactive": 3,
         "common_curative": 6
       },
-      "effects": "Maximum/current HP +10; Darkvision 120 ft (or extend existing to 150 ft maximum); Tremorsense 30 ft only for creatures touching the same continuous solid surface; resistance to Poison damage (draft; GM adjudicates unusual terrain)",
+      "effects": "Maximum/current HP +10; Darkvision 120 ft (or extend existing to 150 ft maximum); Tremorsense 30 ft only for creatures touching the same continuous solid surface; resistance to Poison damage",
       "public": false,
       "enabled": true
     },
@@ -715,7 +715,7 @@
     },
     {
       "id": "cook-wraeclast-root-cakes",
-      "name": "Root Cakes",
+      "name": "Root Cakes (Wraeclast)",
       "culture": "Wraeclast",
       "tier": "common",
       "portions": 1,
@@ -729,7 +729,7 @@
     },
     {
       "id": "cook-wraeclast-fish-broth",
-      "name": "Fish Broth",
+      "name": "Fish Broth (Wraeclast)",
       "culture": "Wraeclast",
       "tier": "common",
       "portions": 1,
@@ -759,7 +759,7 @@
     },
     {
       "id": "cook-wraeclast-roast-game",
-      "name": "Roast Game",
+      "name": "Roast Game (Wraeclast)",
       "culture": "Wraeclast",
       "tier": "rare",
       "portions": 2,
