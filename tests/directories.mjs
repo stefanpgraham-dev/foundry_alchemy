@@ -85,3 +85,12 @@ const glowScan=scanDirectories(glowWorld,{...config,cookingFolderId:'cooking'},{
 assert.deepEqual(glowScan.herbs.filter(h=>h.name==='Glowcap').map(h=>h.sourceUuid),['Item.herb-glow']);
 assert.equal(glowScan.herbs.find(h=>h.name==='Glowcap').materialType,null);
 console.log('Directory discovery, links, change detection and validation passed.');
+
+const cookingChild={id:'cooking-culture',name:'Karui',type:'Item',folder:{id:'cooking'}};
+const customChild={id:'cooking-custom',name:'Custom',type:'Item',folder:{id:'cooking'}};
+const nestedChild={id:'nested',name:'Nested',type:'Item',folder:{id:'cooking-custom'}};
+const nestedCooking=item('nested-cook','Cultural Salt','cooking-culture','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
+const nestedCustom=item('custom-cook','Custom Spice','nested','<p>@UUID[Item.rr]{Rare Reactive Reagent}</p>','rare');
+const nestedWorld={folders:{contents:[...cookWorld.folders.contents,cookingChild,customChild,nestedChild]},items:{contents:[...cookWorld.items.contents,nestedCooking,nestedCustom]}};
+const nestedScan=scanDirectories(nestedWorld,{...config,cookingFolderId:'cooking',includeSubfolders:false},{herbs:[],mappings:{reagents:{}}});
+for(const name of ['Cultural Salt','Custom Spice'])assert.equal(nestedScan.herbs.find(h=>h.name===name)?.materialType,'cooking','Cooking subfolders are scanned independently of general recursion');

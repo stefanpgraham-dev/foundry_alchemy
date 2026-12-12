@@ -244,7 +244,7 @@ export function scanDirectories(world,config,previous={},sources={}){
    if(type==='herb'&&!id&&!packs.length&&!selected.creatureFolderId&&!selected.creaturePackIds.length&&!selected.cookingFolderId&&!selected.cookingPackIds.length)
     throw new Error('Choose a World Item folder or compendium for herbs or creature materials.');
  }
- const cookingDocuments=[...folderItems(world,selected.cookingFolderId,selected.includeSubfolders),...(sources.cooking||[])];
+ const cookingDocuments=[...folderItems(world,selected.cookingFolderId,true),...(sources.cooking||[])];
  const cookingUuids=new Set(cookingDocuments.map(x=>x?.uuid).filter(Boolean));
  const plants=[...new Map([...folderItems(world,selected.herbFolderId,selected.includeSubfolders),
      ...cookingDocuments,
@@ -463,7 +463,7 @@ export async function scanConfiguredSources(world,config,previous={}, {packs,res
  const reagents=await load(selected.reagentPackIds,'Reagent');
  const potions=await load(selected.potionPackIds,'Potion');
  const worldHerbs=folderItems(world,selected.herbFolderId,selected.includeSubfolders);
-  const worldCooking=folderItems(world,selected.cookingFolderId,selected.includeSubfolders);
+  const worldCooking=folderItems(world,selected.cookingFolderId,true);
   const worldCreatures=folderItems(world,selected.creatureFolderId,selected.includeSubfolders);
  const pool=[...herbs,...creatures,...reagents,...potions,...worldHerbs,...worldCooking,...worldCreatures,...folderItems(world,selected.reagentFolderId,selected.includeSubfolders),...folderItems(world,selected.potionFolderId,selected.includeSubfolders)];
  const have=new Map(pool.filter(x=>x?.uuid).map(x=>[x.uuid,x]));

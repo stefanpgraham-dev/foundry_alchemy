@@ -192,7 +192,7 @@ export async function saveWorldMealRecipe(recipe,sourceUuid='',discoverer=null){
 
 // Culinary raw material Items are imported into the EXISTING Alchemy raw-material
 // directory and prepared through the normal Reagent Preparation workflow.
-const STANDARD_CULINARY_MATERIALS=[
+export const STANDARD_CULINARY_MATERIALS=[
  ['Restorative Herb Extract','common_curative'],
  ['Spiced Pepper Concentrate','common_poisonous'],
  ['Fermentation Starter','common_reactive'],
@@ -203,48 +203,106 @@ const STANDARD_CULINARY_MATERIALS=[
  name,cultures:['General'],reagents:[key],rarity:key.split('_')[0],
  value:{common:15,rare:125,exotic:400}[key.split('_')[0]],
  description:'A specially prepared culinary raw material. Refine into '+key.replace('_',' ')+' reagent before use in Cooking.'}));
-export async function importCookingIngredients(mode,refreshDirectories){
- if(!game.user?.isGM)throw Error('Only GMs can import Cooking ingredients.');
- const raws=mode==='wraeclast'?(await readData('cooking-ingredients.json')).ingredients:STANDARD_CULINARY_MATERIALS;
- const map=game.settings.get(MID,'mappings');
- const missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
- if(missing.length)throw Error('Map these shared Alchemy reagents before import: '+missing.join(', '));
- const directory=game.settings.get(MID,'directoryConfig')||{};
- let folder=game.folders.get(directory.cookingFolderId);
- if(folder?.id===directory.herbFolderId)folder=null;
- if(!folder){
-  folder=game.folders.contents.find(f=>f.type==='Item'&&f.id!==directory.herbFolderId&&f.name==='Alchemy Cooking Raw Materials');
-  folder??=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});
- }
- // Migrate ONLY previous module-imported culinary Items; never move actual herbs
- // based on their name, and preserve original Item IDs and ownership.
- const all=game.items.contents;
- const legacy=all.filter(i=>i.getFlag?.(MID,'culinaryIngredientId')&&!retiredCulinaryId(i.getFlag(MID,'culinaryIngredientId'))&&i.folder?.id!==folder.id);
- for(const doc of legacy)await doc.update({folder:folder.id});
- const migrated=legacy.length;
- const existing=new Set(all.map(i=>i.getFlag?.(MID,'culinaryIngredientId')).filter(Boolean));
- const queued=new Set();
- const pending=raws.filter(r=>{
-  if(existing.has(r.id)||all.some(i=>i.folder?.id===folder.id&&i.name===r.name)||queued.has(r.name))return false;
-  queued.add(r.name);return true;
- });
- const docs=await Promise.all(pending.map(async r=>{
-  const links=r.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('');
-  return {name:r.name,type:'loot',folder:folder.id,img:await ingredientIcon(r.name),
-   system:{quantity:1,rarity:r.rarity==='exotic'?'veryRare':r.rarity,
-    price:{value:r.value,denomination:'gp'},
-    description:{value:'<p>'+esc(r.description)+'</p><p><strong>Native origin:</strong> '+esc(r.cultures.join(', '))+'</p>'+
-    '<p><strong>Prepare into one of:</strong></p><ul>'+links+'</ul><p>Use Prepare Reagents before cooking.</p>'}},
-   flags:{[MID]:{culinaryIngredientId:r.id,culinaryCultures:r.cultures,alchemyTier:r.rarity}}
-  };
- }));
- if(docs.length)await Item.createDocuments(docs);
- // The Cooking folder is independent from the Herb folder but joins the same
- // reagent preparation scan. Refresh is persisted as part of source discovery.
- await refreshDirectories({...directory,cookingFolderId:folder.id});
- return {created:docs.length,migrated,skipped:raws.length-docs.length,total:raws.length,folder:folder.name};
+export const INGREDIENT_ICONS=Object.freeze(Object.fromEntries(['common','rare','exotic'].map(t=>[t,'modules/'+MID+'/assets/cooking/ingredient-'+t+'.svg'])));
+export const culinaryIcon=tier=>INGREDIENT_ICONS[tier==='veryRare'?'exotic':tier]||INGREDIENT_ICONS.common;
+export const INGREDIENT_CULTURES=Object.freeze({
+ 'Azmeri — Imperial':'Imperial Azmeri','Azmeri Remnant — Woodland':'Azmeri Remnant','Ezomyte — Celtic / Scottish':'Ezomyte',
+ 'Kalguur — Greek':'Kalguur','Karui — Oceanic':'Karui','Maraketh — Desert':'Maraketh','Oriathen — Temperance':'Oriathen',
+ 'Stygian — Subterranean':'Stygian','Wraeclast — Survival':'Wraeclast',General:'General'
+});
+export function ingredientGroup(raw){
+ const cultures=[...new Set((raw.cultures||[]).map(c=>INGREDIENT_CULTURES[c]||c))];
+ return cultures.length>1?'Shared':cultures[0]||'General';
 }
-
+const ingredientSeedId=item=>item.getFlag?.(MID,'culinaryIngredientId')||item.flags?.[MID]?.culinaryIngredientId;
+const isBundledIngredient=id=>typeof id==='string'&&(id.startsWith('cook-raw-')||id.startsWith('cook-default-'));
+const parentFolderId=f=>f.folder?.id||f.parent?.id||f._source?.folder||(typeof f.folder==='string'?f.folder:null);
+export function descendantFolderIds(root,all){
+ const ids=new Set([root]);let changed=true;
+ while(changed){changed=false;for(const f of all)if(f.type==='Item'&&ids.has(parentFolderId(f))&&!ids.has(f.id)){ids.add(f.id);changed=true;}}
+ return [...ids];
+}
+export async function ensureIngredientFolders(){
+ if(!game.user?.isGM)throw Error('GM only.');
+ const cfg=game.settings.get(MID,'directoryConfig')||{},cook=cookingConfig();
+ const other=[cfg.herbFolderId,cfg.creatureFolderId,cfg.reagentFolderId,cfg.potionFolderId,cook.mealFolderId,cook.buffFolderId].filter(Boolean);
+ let root=game.folders.get(cfg.cookingFolderId);
+ if(cfg.cookingFolderId&&!root)throw Error('Configured Cooking Ingredients folder no longer exists. Select a dedicated folder.');
+ if(!root)root=folders().find(f=>f.name==='Alchemy Cooking Raw Materials'&&!other.includes(f.id));
+ if(root){
+  if(root.type!=='Item'||other.some(id=>descendantFolderIds(root.id,folders()).includes(id)||descendantFolderIds(id,folders()).includes(root.id)))throw Error('Use a dedicated Cooking Ingredients root outside other source folders.');
+ }else root=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});
+ const ids={root:root.id};
+ for(const name of [...new Set([...Object.values(INGREDIENT_CULTURES),'Shared','Custom'])]){
+  const existing=folders().find(f=>f.name===name&&parentFolderId(f)===root.id);
+  ids[name]=(existing||await Folder.create({name,type:'Item',folder:root.id})).id;
+ }
+ return ids;
+}
+export function planIngredientRefresh(raws,items,ids,removeCustom=false,preferred=[]){
+ const expected=new Set(raws.map(r=>r.id)),used=new Set(),updates=[],creates=[],deletes=[],moves=[];
+ for(const raw of raws){
+  const matches=items.filter(i=>!used.has(i.id)&&ingredientSeedId(i)===raw.id);
+  const keep=matches.find(i=>preferred.includes(i.uuid))||matches.find(i=>i.folder?.id===ids[ingredientGroup(raw)])||matches[0];
+  const folder=ids[ingredientGroup(raw)];
+  if(!folder)throw Error('Missing ingredient folder for '+raw.name);
+  if(keep){used.add(keep.id);updates.push({item:keep,raw,folder});}
+  else creates.push({raw,folder});
+  for(const duplicate of matches)if(duplicate!==keep){used.add(duplicate.id);deletes.push(duplicate);}
+ }
+ for(const item of items){
+  if(used.has(item.id))continue;
+  const id=ingredientSeedId(item);
+  if((isBundledIngredient(id)&&!expected.has(id))||removeCustom){deletes.push(item);continue;}
+  if(item.folder?.id!==ids.Custom)moves.push(item);
+ }
+ return {updates,creates,deletes,moves};
+}
+export function ingredientTemplate(raw,folder,map){
+ return {name:raw.name,type:'loot',folder,img:culinaryIcon(raw.rarity),system:{quantity:1,rarity:mealRarity(raw.rarity),price:{value:raw.value,denomination:'gp'},description:{value:'<p>'+esc(raw.description)+'</p><p><strong>Native origin:</strong> '+esc(raw.cultures.join(', '))+'</p><p><strong>Prepare into one of:</strong></p><ul>'+raw.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('')+'</ul>'}},flags:{[MID]:{culinaryIngredientId:raw.id,culinaryCultures:raw.cultures,alchemyTier:raw.rarity}}};
+}
+let ingredientRefreshInProgress=false;
+export async function refreshIngredientCatalogue(removeCustom,refreshDirectories){
+ if(!game.user?.isGM)throw Error('GM only.');
+ if(ingredientRefreshInProgress)throw Error('Ingredient refresh is already in progress.');
+ ingredientRefreshInProgress=true;
+ try{
+  const map=game.settings.get(MID,'mappings')||{},cfg=game.settings.get(MID,'directoryConfig')||{};
+  const raws=[...STANDARD_CULINARY_MATERIALS,...(await readData('cooking-ingredients.json')).ingredients];
+  if(raws.length<=STANDARD_CULINARY_MATERIALS.length||new Set(raws.map(r=>r.id)).size!==raws.length)throw Error('Incomplete or duplicate bundled ingredient data; refresh aborted.');
+  const missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
+  if(missing.length)throw Error('Map shared reagents first: '+missing.join(', '));
+  const ids=await ensureIngredientFolders(),scope=descendantFolderIds(ids.root,folders()),expected=new Set(raws.map(r=>r.id));
+  // Recover only previously flagged bundled imports outside this root; never
+  // identify an unrelated herb by name or touch an embedded inventory Item.
+  const items=(game.items?.contents||[]).filter(i=>!i.parent&&(scope.includes(i.folder?.id)||expected.has(ingredientSeedId(i))||retiredCulinaryId(ingredientSeedId(i))));
+  const preferred=Object.values(map.herbs||{});
+  const plan=planIngredientRefresh(raws,items,ids,removeCustom,preferred);
+  const details='<p>Restore '+plan.updates.length+' bundled ingredients, create '+plan.creates.length+', move '+plan.moves.length+' custom Items, and remove '+plan.deletes.length+' obsolete, duplicate or explicitly selected custom templates. Bundled ingredient changes will be reset. Character inventories and external compendiums are untouched.</p>';
+  const list=plan.deletes.length?'<ul>'+plan.deletes.map(i=>'<li>'+esc(i.name)+'</li>').join('')+'</ul>':'';
+  const yes=await foundry.applications.api.DialogV2.confirm({window:{title:'Refresh Cooking Ingredients'},content:details+list,yes:{label:'Refresh from Module'},no:{label:'Cancel'},rejectClose:false});
+  if(!yes)return 'Refresh cancelled.';
+  for(const {item,raw,folder} of plan.updates){
+   const data=ingredientTemplate(raw,folder,map);delete data.type;
+   await item.update(data,{diff:false,recursive:false});
+   const oldEffects=Array.from(item.effects||[]).map(e=>e.id);if(oldEffects.length)await item.deleteEmbeddedDocuments('ActiveEffect',oldEffects);
+  }
+  const created=plan.creates.length?await Item.createDocuments(plan.creates.map(({raw,folder})=>ingredientTemplate(raw,folder,map))):[];
+  for(const item of plan.moves)await item.update({folder:ids.Custom});
+  if(plan.deletes.length)await Item.deleteDocuments(plan.deletes.map(i=>i.id));
+  await refreshDirectories({...cfg,cookingFolderId:ids.root});
+  return created.length+' created, '+plan.updates.length+' restored, '+plan.moves.length+' moved to Custom, '+plan.deletes.length+' removed. Ingredient sources refreshed.';
+ }finally{ingredientRefreshInProgress=false;}
+}
+export async function importCookingIngredients(_mode,refreshDirectories){return refreshIngredientCatalogue(false,refreshDirectories);}
+export async function copyCustomIngredient(doc,refreshDirectories){
+ if(!game.user?.isGM||!doc||doc.documentName!=='Item')throw Error('GM only; drop an Item.');
+ const ids=await ensureIngredientFolders(),data=doc.toObject();delete data._id;delete data.sort;delete data.ownership;
+ data.folder=ids.Custom;data.name=doc.name+' (Custom)';data.flags??={};data.flags[MID]??={};
+ data.flags[MID].culinaryIngredientId='cook-custom-ingredient-'+foundry.utils.randomID(14);
+ const created=await Item.create(data);
+ await refreshDirectories({...game.settings.get(MID,'directoryConfig'),cookingFolderId:ids.root});return created;
+}
 
 const ability={Strength:'str',Dexterity:'dex',Constitution:'con',Intelligence:'int',Wisdom:'wis',Charisma:'cha'};
 const skills={Athletics:'ath',Stealth:'ste',Survival:'sur',Perception:'prc',Insight:'ins'};
@@ -383,17 +441,9 @@ export async function refreshCookingCatalogue(kind,removeCustom,refreshDirectori
  if(!game.user?.isGM)throw Error('GM only.');
  if(!['ingredients','meals','buffs'].includes(kind))throw Error('Unknown Cooking catalogue.');
  if(kind==='meals')return refreshMealCatalogue(removeCustom);
+ if(kind==='ingredients')return refreshIngredientCatalogue(removeCustom,refreshDirectories);
  let folder,templates=[];
- if(kind==='ingredients'){
-  const config=game.settings.get(MID,'directoryConfig')||{},map=game.settings.get(MID,'mappings');
-  const raws=[...STANDARD_CULINARY_MATERIALS,...(await readData('cooking-ingredients.json')).ingredients];
-  const missing=[...new Set(raws.flatMap(r=>r.reagents))].filter(k=>!map.reagents?.[k]);
-  if(missing.length)throw Error('Map shared reagents first: '+missing.join(', '));
-  folder=game.folders.get(config.cookingFolderId);
-  if(!folder){folder=await Folder.create({name:'Alchemy Cooking Raw Materials',type:'Item'});}
-  if(folder.id===config.herbFolderId||folder.id===config.creatureFolderId||folder.id===config.reagentFolderId||folder.id===config.potionFolderId)throw Error('Use a dedicated Cooking Ingredients folder.');
-  for(const r of raws)templates.push({id:r.id,data:{name:r.name,type:'loot',folder:folder.id,img:await ingredientIcon(r.name),system:{quantity:1,rarity:mealRarity(r.rarity),price:{value:r.value,denomination:'gp'},description:{value:'<p>'+esc(r.description)+'</p><p><strong>Native origin:</strong> '+esc(r.cultures.join(', '))+'</p><p><strong>Prepare into one of:</strong></p><ul>'+r.reagents.map(k=>'<li>@UUID['+map.reagents[k]+']{'+k.replace('_',' ')+'}</li>').join('')+'</ul>'}},flags:{[MID]:{culinaryIngredientId:r.id,culinaryCultures:r.cultures,alchemyTier:r.rarity}}}});
- }else if(kind==='buffs'){
+ {
   folder=game.folders.get(await ensureFolder('buffFolderId','Cooking Buffs'));
   const {buffs}=await readData('cooking-buffs.json');
   templates=buffs.map(b=>{const tier=b.rarities?.[0]||'common',effect=buffEffect(b.name,tier);return {id:b.id,data:{name:stripMealDuration(b.name,tier),type:'feat',folder:folder.id,img:'icons/magic/life/heart-hand-gold-green.webp',system:{description:{value:'<p>'+esc(stripMealDuration(b.description,tier))+'</p><p>Duration depends on meal rarity: Common 1 hour; Rare 8 hours; Exotic 24 hours. Healing is instantaneous.</p>'}},effects:effect?[effect]:[],flags:{[MID]:{cookingBuff:b}}}};});
@@ -404,11 +454,9 @@ export async function refreshCookingCatalogue(kind,removeCustom,refreshDirectori
  const result=await refreshCatalogue({folderId:folder.id,templates,identity:i=>identityFor(kind,i),managed:i=>{
   const id=identityFor(kind,i);return Boolean(id&&(kind==='ingredients'?id.startsWith('cook-raw-')||id.startsWith('cook-default-'):kind==='meals'?id.startsWith('standard-')||id.startsWith('cook-')&&!i.getFlag?.(MID,'cookingRecipe')?.generated&&!id.startsWith('cook-custom-'):id.startsWith('buff-')&&!id.startsWith('buff-custom-')));
  },removeCustom,label:'Cooking '+kind,onUpdate:async(item,patch)=>{
-  if(kind==='ingredients'&&!needsCookingIcon(item.img))delete patch.img;
   if(kind==='buffs'&&item.effects?.size){const ids=Array.from(item.effects).map(e=>e.id);if(ids.length)await item.deleteEmbeddedDocuments('ActiveEffect',ids);}
  }});
  if(result.cancelled)return refreshSummary(result);
- if(kind==='ingredients')await refreshDirectories({...dirs,cookingFolderId:folder.id});
 
  return refreshSummary(result);
 }

@@ -95,7 +95,7 @@ export function directoryView(app){
   herb:sourceCard('Herb sources','Shared raw materials; only gatherable herbs enter biome tables.','herb','herbs','herb'),
   reagent:sourceCard('Reagent sources','Shared by all crafting subsystems.','reagent','reagents','reagent'),
   potion:sourceCard('Potion sources','Recipe output templates.','potion','potions','potion'),
-  cooking:sourceCard('Cooking Ingredients','Raw cooking ingredients are prepared into shared reagents.','cooking','cooking','cooking'),
+  cooking:sourceCard('Cooking Ingredients','Raw cooking ingredients are prepared into shared reagents. Cooking subfolders are always included.','cooking','cooking','cooking'),
   creature:sourceCard('Creature materials','Dedicated tissue and creature material sources.','creature','creatures','creature')
  };
  const sourceGroup=(...keys)=>'<div class="awb-folder-switches">'+keys.map(k=>sourceCards[k]).join('')+'</div>';

@@ -179,3 +179,25 @@ const named={...sample,name:'changed',effects:'Tremorsense 10 ft for 1 hour afte
 const {recipeEffects}=await import('../scripts/cooking-sources.mjs');
 assert.equal(recipeEffects(named)[0].duration.seconds,3600);
 assert.equal(recipeEffects(named)[0].img,mealIcon('rare'));
+
+const {culinaryIcon,ingredientGroup,descendantFolderIds,planIngredientRefresh,ingredientTemplate,STANDARD_CULINARY_MATERIALS}=await import('../scripts/cooking-sources.mjs');
+const rawSeeds=[...STANDARD_CULINARY_MATERIALS,...culinary.ingredients];
+assert.equal(rawSeeds.length,69);
+assert.equal(rawSeeds.filter(r=>ingredientGroup(r)==='Shared').length,2);
+assert.equal(rawSeeds.filter(r=>ingredientGroup(r)==='General').length,6);
+assert.equal(new Set(['common','rare','exotic'].map(culinaryIcon)).size,3);
+assert.equal(culinaryIcon('veryRare'),culinaryIcon('exotic'));
+for(const tier of ['common','rare','exotic'])assert.match(readFileSync(new URL('../assets/cooking/ingredient-'+tier+'.svg',import.meta.url),'utf8'),/<svg/);
+const rawSeed=culinary.ingredients[0];
+const rawIds={root:'rawroot',Shared:'shared',Custom:'rawcustom'};
+const rawDoc=(id,seed,folder)=>({id,uuid:'Item.'+id,folder:{id:folder},getFlag:()=>seed});
+const rawKeep=rawDoc('keepraw',rawSeed.id,'rawroot'),rawDuplicate=rawDoc('dupraw',rawSeed.id,'shared'),rawCustom=rawDoc('customraw','cook-custom-ingredient-test','rawroot'),rawUnknown=rawDoc('unknownraw',null,'shared'),retiredRaw=rawDoc('retired','cook-raw-glowcap','rawroot');
+const rawPlan=planIngredientRefresh([rawSeed],[rawDuplicate,rawKeep,rawCustom,rawUnknown,retiredRaw],rawIds,false,[rawKeep.uuid]);
+assert.equal(rawPlan.updates[0].item.id,'keepraw');assert.equal(rawPlan.updates[0].folder,'shared');
+assert.deepEqual(rawPlan.deletes.map(i=>i.id),['dupraw','retired']);
+assert.deepEqual(rawPlan.moves.map(i=>i.id),['customraw','unknownraw']);
+assert.equal(planIngredientRefresh([rawSeed],[rawCustom],rawIds,true).deletes[0].id,'customraw');
+assert.deepEqual(descendantFolderIds('root',[{id:'sub',type:'Item',folder:{id:'root'}},{id:'nested',type:'Item',folder:'sub'},{id:'outside',type:'Item'}]),['root','sub','nested']);
+const rawTemplate=ingredientTemplate(rawSeed,'shared',{reagents:{common_reactive:'Item.reagent'}});
+assert.equal(rawTemplate.img,culinaryIcon(rawSeed.rarity));assert.match(rawTemplate.system.description.value,/@UUID\[Item.reagent\]/);
+assert.equal(rawTemplate.flags['alchemy-workbench'].culinaryIngredientId,rawSeed.id);

@@ -2,7 +2,7 @@
 // Everything that moves inventory, teaches knowledge or applies meal effects runs on the GM.
 import {findMatchedInventory,getQty,identity} from './inventory.mjs';
 import {rollBuffs,normalizeBuff,eligibleBuffs,reagentPrice,RECIPE_PORTIONS,MEAL_TIERS,validateBuffCatalog,MAX_EFFECTS,validateExperimentalCost,rollExperimentalBuffs} from './cooking-generator.mjs';
-import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid,importCookingIngredients,MEAL_ICON,MEAL_DURATION,MEAL_EAT_TIME,mealTimingDescription,needsCookingIcon,refreshCookingCatalogue,recipeEffects,mealDescription,mealIcon,mealEffectDuration,isBundledMeal,mealGroup,duplicateMealRecipe,validateMealCatalogue} from './cooking-sources.mjs';
+import {cookingConfig,cookingRecipes,visibleRecipe,worldItemFromUuid,foodSourceOptions,addFoodSource,removeFoodSource,changeFoodSource,setFolder,folderItems,populateMeals,populateBuffs,linkMealOutput,saveWorldMealRecipe,documentFromUuid,importCookingIngredients,MEAL_ICON,MEAL_DURATION,MEAL_EAT_TIME,mealTimingDescription,needsCookingIcon,refreshCookingCatalogue,recipeEffects,mealDescription,mealIcon,mealEffectDuration,isBundledMeal,mealGroup,duplicateMealRecipe,validateMealCatalogue,copyCustomIngredient} from './cooking-sources.mjs';
 const MID='alchemy-workbench';
 const PRICE={common:15,rare:125,exotic:400};
 const TIER_DC={common:10,rare:15,exotic:20};
@@ -385,9 +385,10 @@ export function cookingSetupView(app){
  '<div class="awb-mapping-list">'+(base||'<p>No food sources mapped yet. Drag an Item below.</p>')+'</div>'+
  '<div class="awb-recipe-drop" data-cooking-drop="food"><i class="fas fa-bread-slice"></i> Drop base Food Item here — World or compendium</div>'+
  '<button type="button" data-action="gm-cooking-save-food">Save Food Supply values</button>'+
- close+section('cooking-imports','Import raw ingredients, meals & buffs')+'<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients folder or compendium in the Cooking source section above. Imported raw ingredients can be prepared into the nine standard reagents; they do not enter herb gathering tables.</p>'+
- ['ingredients','meals','buffs'].map(kind=>'<div class="awb-recipe-toolbar"><strong>'+pretty(kind)+'</strong><label><input type="checkbox" data-cooking-remove-custom="'+kind+'"> Remove custom items from directory</label><button type="button" data-action="gm-cooking-refresh-'+kind+'">Refresh from Module</button></div>').join('')+
- '<p class="awb-muted">Meals refresh restores General and Wraeclast exactly, retains permissions and enabled status, and moves legacy custom meals to Custom. Remove custom items deletes Custom templates only when explicitly selected and confirmed.</p>'+
+ close+section('cooking-imports','Import raw ingredients, meals & buffs')+'<h3>Cooking raw ingredients</h3><p class="awb-muted">Select a dedicated Cooking Ingredients root above. Sync creates cultural, General, Shared and Custom folders. All subfolders are scanned for reagent preparation; Cooking ingredients never enter herb gathering tables.</p>'+
+ ['ingredients','meals','buffs'].map(kind=>'<div class="awb-recipe-toolbar"><strong>'+pretty(kind)+'</strong><label><input type="checkbox" data-cooking-remove-custom="'+kind+'"> Remove custom items from directory</label><button type="button" data-action="gm-cooking-refresh-'+kind+'">'+(kind==='ingredients'?'Sync Ingredients from Module':'Refresh from Module')+'</button></div>').join('')+
+ '<p class="awb-muted">Ingredient and meal sync restores bundled templates exactly, retains their UUIDs and permissions, and moves unrecognised custom Items into Custom. Remove custom items is optional and requires confirmation. Meal availability is preserved.</p>'+
+ '<div class="awb-recipe-drop" data-cooking-drop="ingredient"><i class="fas fa-leaf"></i> Drop an ingredient Item here to copy as Custom</div>'+
  '<div class="awb-recipe-drop" data-cooking-drop="buff"><i class="fas fa-wand-magic-sparkles"></i> Drop a custom Buff Item to copy into the Cooking Buff folder</div>'+
  close+section('cooking-recipes','Recipe editor & validation')+
  '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+options+'</select></label>'+
@@ -424,6 +425,7 @@ export async function cookingSetupDrop(app,event){
  if(!doc)throw Error('Drop a World Item or Item compendium entry.');
  const type=zone.dataset.cookingDrop;
  if(type==='food')await addFoodSource(doc.uuid,1);
+ else if(type==='ingredient')await copyCustomIngredient(doc,app.services.refreshDirectories);
  else if(type==='meal'){
   if(!app.cookingEditId)throw Error('Select a recipe before mapping an output Item.');
   await linkMealOutput(app.cookingEditId,doc.uuid);
@@ -461,8 +463,7 @@ export async function cookingSetupAction(app,action,target){
  }
  if(action==='gm-cooking-remove-food')return removeFoodSource(target.dataset.cookingUuid);
  if(action==='gm-cooking-import-general-ingredients'||action==='gm-cooking-import-wraeclast-ingredients'){
-  const result=await importCookingIngredients(action.includes('wraeclast')?'wraeclast':'default',app.services.refreshDirectories);
-  return 'Imported '+result.created+' Cooking Ingredients into '+result.folder+'; moved '+result.migrated+' previously imported Items from other folders, '+result.skipped+' already present. Prepare them into reagents before cooking.';
+  return importCookingIngredients('all',app.services.refreshDirectories);
  }
  if(action==='gm-cooking-defaults'){
   return populateMeals();
