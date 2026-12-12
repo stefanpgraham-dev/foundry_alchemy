@@ -370,7 +370,7 @@ export function cookingSetupView(app){
   '<img class="awb-art" src="'+escape(row.img||'icons/consumables/food/bread-loaf-brown.webp')+'"><strong>'+escape(row.name)+'</strong>'+
   '<label>Units / Item <input data-cooking-food-units="'+escape(row.uuid)+'" type="number" min=".01" step=".25" max="100" value="'+row.units+'"></label>'+
   '<button type="button" data-action="gm-cooking-remove-food" data-cooking-uuid="'+escape(row.uuid)+'" title="Remove source"><i class="fas fa-trash"></i></button></div>').join('');
- const options=catalog.map(r=>'<option value="'+escape(r.id)+'" '+(selected?.id===r.id?'selected':'')+'>'+escape(r.name)+' · '+escape(r.culture||'General')+'</option>').join('');
+ const options=catalog.map(r=>'<option value="'+escape(r.id)+'" '+(selected?.id===r.id?'selected':'')+'>'+escape(r.name)+' · '+escape(mealGroup(r))+' / '+escape(r.culture||'General')+'</option>').join('');
  const buffCount=cookingBuffItems().length;
  const expanded=id=>(app.ruleSectionsDraft||app.services.ruleSections?.()||{})[id]===true?' open':'';
  const section=(id,title)=>'<details class="awb-config-rollup" data-rule-section="'+id+'"'+expanded(id)+'><summary data-rule-toggle="'+id+'">'+title+'</summary><div class="awb-config-body">';
@@ -393,14 +393,15 @@ export function cookingSetupView(app){
  '<label class="awb-field"><span>Recipe</span><select data-cooking-edit-id>'+options+'</select></label>'+
  (selected?'<div class="awb-recipe-editor"><h3>'+escape(selected.name)+'</h3>'+
  '<div class="awb-recipe-drop awb-recipe-output" data-cooking-drop="meal" data-item-uuid="'+escape(selected.outputUuid||'')+'">'+
- '<img class="awb-art awb-featured" src="'+escape(worldItemFromUuid(selected.outputUuid)?.img||'icons/consumables/food/bowl-stew-brown.webp')+'">'+
+ '<img class="awb-art awb-featured" src="'+escape(worldItemFromUuid(selected.outputUuid)?.img||mealIcon(selected.tier))+'">'+
  '<span>Output Item: '+escape(selected.outputUuid||'Unlinked — drag World Item or compendium Item here')+'</span></div>'+
- '<label class="awb-field"><span>Recipe name</span><input data-cooking-edit="name" value="'+escape(selected.name)+'"></label>'+
+ (isBundledMeal(selected)?'<p class="awb-muted">Bundled recipe: availability and Item permissions may be changed. Duplicate as Custom to edit recipe details.</p>':'')+
+ '<fieldset '+(isBundledMeal(selected)?'disabled':'')+'><label class="awb-field"><span>Recipe name</span><input data-cooking-edit="name" value="'+escape(selected.name)+'"></label>'+
  '<div class="awb-choice-grid"><label>Tier <select data-cooking-field="tier">'+MEAL_TIERS.map(t=>'<option '+(t===selected.tier?'selected':'')+' value="'+t+'">'+t+'</option>').join('')+'</select></label>'+
  '<label>Portions <input type="number" min="1" max="100" data-cooking-field="portions" value="'+selected.portions+'"></label>'+
  '<label>Food Units <input type="number" min="1" max="100" data-cooking-field="foodUnits" value="'+(selected.foodUnits??selected.portions)+'"></label></div>'+
  '<h4>Required reagents per recipe</h4><div class="awb-rule-fields">'+reagentKeys.map(key=>'<label class="awb-rule-field"><span>'+escape(key.replace('_',' '))+'</span><input type="number" min="0" max="1000" step="1" data-cooking-cost="'+key+'" value="'+escape(selected.cost?.[key]??0)+'"></label>').join('')+'</div>'+
- '<label class="awb-field"><span>Effects (fixed)</span><textarea rows="3" data-cooking-field="effects">'+escape(selected.effects)+'</textarea></label>'+
+ '<label class="awb-field"><span>Effects (fixed)</span><textarea rows="3" data-cooking-field="effects">'+escape(selected.effects)+'</textarea></label></fieldset>'+
  '<label><input type="checkbox" data-cooking-field="enabled" '+(selected.enabled!==false?'checked':'')+'> Enabled</label>'+
  '<div class="awb-bottom"><button type="button" data-action="gm-cooking-duplicate-recipe">Duplicate as Custom Recipe</button><button type="button" data-action="gm-cooking-save-recipe" class="awb-primary">'+(isBundledMeal(selected)?'Save availability':'Save Recipe')+'</button></div></div>':'<p>No recipes populated yet. Refresh Meals from Module to begin.</p>')+
  '<p class="awb-muted">Check whether reference recipes can be generated from the configured buff pool.</p>'+

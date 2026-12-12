@@ -351,3 +351,7 @@ No recipe formulas, inventory records, GM mappings, active brews or proficiency 
 - GM-selectable allowed kits for every recipe and player selection when multiple are qualified.
 - Migrated 44 default recipe formulas with tool assignments, keeping world overrides intact.
 - Added tests for the D&D5e `alchemist`, `herb` and `pois` IDs, tool permissions, progression and GM-side denial before reagent consumption.
+
+### Cooking meal catalogue (v0.14.0)
+
+Configure a dedicated Cooking Meals root. **Refresh from Module** creates General, Wraeclast and Custom child folders, restores bundled recipes and rarity artwork, removes duplicate or obsolete bundled IDs after confirmation, and migrates existing custom recipes into Custom. It preserves the canonical Item UUID, permissions and enabled status. The optional remove-custom checkbox also deletes custom templates after confirmation. Actor inventories and compendium entries are not modified. Use **Duplicate as Custom Recipe** for house variants and **Validate meal catalogue** to check links and placement. Successful experiments save directly into Custom. Common, Rare and Exotic meals have distinct bundled icons.

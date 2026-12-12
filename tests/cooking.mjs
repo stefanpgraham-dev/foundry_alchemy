@@ -171,3 +171,11 @@ assert.deepEqual(migration.moves.map(i=>i.id),['mine','unmapped']);
 assert.equal(planMealRefresh([sample],[],[authored],ids,true).deletes[0].id,'mine');
 assert.equal(mealGroup(DEFAULT_RECIPES[0]),'General');
 assert.equal(mealGroup(custom),'Custom');
+
+assert.equal(effectDuration('hold breath for 30 minutes','common'),3600);
+assert.equal(effectDuration('once during the meal effect, use an Action to sense magic within 10 ft for 1 minute','exotic'),86400);
+assert.equal(effectDuration('Tremorsense 10 ft for 1 hour after finishing','rare'),3600);
+const named={...sample,name:'changed',effects:'Tremorsense 10 ft for 1 hour after finishing',tier:'rare'};
+const {recipeEffects}=await import('../scripts/cooking-sources.mjs');
+assert.equal(recipeEffects(named)[0].duration.seconds,3600);
+assert.equal(recipeEffects(named)[0].img,mealIcon('rare'));

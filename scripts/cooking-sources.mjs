@@ -29,7 +29,11 @@ export async function ingredientIcon(name){
 }
 // Explicit effect durations can be shorter than the whole meal.
 export function effectDuration(text,tier){
- const cap=String(text).match(/\bfor (\d+) (minutes?|hours?)(?: after finishing)?\b/i);
+ const clause=String(text);
+ // A breath-holding limit or the duration of a once-per-meal activated ability
+ // is not the expiry of the ability to use that benefit.
+ if(/^(?:once\b|hold breath\b)/i.test(clause.trim()))return MEAL_DURATION[tier];
+ const cap=clause.match(/\bfor (\d+) (minutes?|hours?)(?: after finishing)?\b/i);
  return cap?Math.min(MEAL_DURATION[tier],Number(cap[1])*(cap[2].toLowerCase().startsWith('hour')?3600:60)):MEAL_DURATION[tier];
 }
 const stripMealDuration=(s,tier)=>String(s).replace(/ for (\d+) hours?\b(?! after finishing)/gi,(m,n)=>Number(n)*3600===MEAL_DURATION[tier]?'':m).replace(/\s*\(rebalanced draft\)/gi,'');
@@ -245,7 +249,7 @@ export async function importCookingIngredients(mode,refreshDirectories){
 const ability={Strength:'str',Dexterity:'dex',Constitution:'con',Intelligence:'int',Wisdom:'wis',Charisma:'cha'};
 const skills={Athletics:'ath',Stealth:'ste',Survival:'sur',Perception:'prc',Insight:'ins'};
 export function buffChanges(text){
- const s=stripMealDuration(text),out=[],add=(key,value,mode=2)=>out.push({key,value:String(value),mode,priority:20});
+ const s=String(text),out=[],add=(key,value,mode=2)=>out.push({key,value:String(value),mode,priority:20});
  let m;
  if((m=s.match(/^\+(\d+) on (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) ability checks$/i)))add('system.abilities.'+ability[m[2]]+'.bonuses.check',m[1]);
  else if(/^\+\d+ on /.test(s)&&!/(while|in darkness)/i.test(s)){
@@ -266,6 +270,7 @@ export function buffEffect(text,tier,img=MEAL_ICON){
 }
 export function recipeEffects(recipe,source=null){
  const parts=String(recipe.effects||'').split(';').map(x=>x.trim()).filter(Boolean);
+ if(isBundledMeal(recipe))return parts.map(part=>buffEffect(part,recipe.tier,mealIcon(recipe.tier))).filter(Boolean);
  const chosen=new Set(recipe.buffIds||[]);
  const mapped=folderItems('buffFolderId').filter(b=>chosen.has(b.getFlag?.(MID,'cookingBuff')?.id)||parts.includes(b.getFlag?.(MID,'cookingBuff')?.name));
  const effects=[];
@@ -273,7 +278,7 @@ export function recipeEffects(recipe,source=null){
   const item=mapped.find(b=>b.getFlag?.(MID,'cookingBuff')?.name===part);
   const existing=[...(item?.effects||[])].filter(e=>!e.getFlag?.(MID,'cookingBuffEffect'));
   if(existing.length){for(const effect of existing){const d=effect.toObject?effect.toObject():structuredClone(effect);delete d._id;d.transfer=false;d.duration={seconds:effectDuration(part,recipe.tier)};d.flags??={};d.flags[MID]={...(d.flags[MID]||{}),cookingDurationCap:effectDuration(part,recipe.tier)<MEAL_DURATION[recipe.tier]?effectDuration(part,recipe.tier):null};effects.push(d);}}
-  else {const effect=buffEffect(part,recipe.tier,item?.img||MEAL_ICON);if(effect)effects.push(effect);}
+  else {const effect=buffEffect(part,recipe.tier,item?.img||mealIcon(recipe.tier));if(effect)effects.push(effect);}
  }
  // Preserve explicitly hand-authored automation on mapped meals, replacing only
  // the module-generated effects with current definitions.
@@ -302,7 +307,7 @@ export function planMealRefresh(samples,catalog,items,ids,removeCustom=false){
  // Fall back to stable IDs, never ambiguous display names.
  for(const r of samples){
   const prior=known.get(r.id);
-  const matches=items.filter(i=>mealRecipe(i)?.id===r.id||(prior?.outputUuid===i.uuid&&!mealRecipe(i)));
+  const matches=items.filter(i=>!used.has(i.id)&&(mealRecipe(i)?.id===r.id||(prior?.outputUuid===i.uuid&&!mealRecipe(i))));
   const keep=matches.find(i=>i.uuid===prior?.outputUuid)||matches[0];
   const recipe={...r,enabled:prior?.enabled??mealRecipe(keep||{})?.enabled??r.enabled??true};
   if(keep){used.add(keep.id);updates.push({item:keep,recipe,folder:ids[mealGroup(recipe)]});}
@@ -321,11 +326,11 @@ export function planMealRefresh(samples,catalog,items,ids,removeCustom=false){
 function mealTemplate(recipe,folder){
  return {name:recipe.name,type:'consumable',folder,img:mealIcon(recipe.tier),
   system:{quantity:1,rarity:mealRarity(recipe.tier),description:{value:mealDescription(recipe)},activities:{}},
-  effects:String(recipe.effects||'').split(';').map(t=>buffEffect(t.trim(),recipe.tier,mealIcon(recipe.tier))).filter(Boolean),flags:{[MID]:{cookingRecipe:recipe}}};
+  effects:recipeEffects(recipe),flags:{[MID]:{cookingRecipe:recipe}}};
 }
 export async function refreshMealCatalogue(removeCustom=false){
  const ids=await ensureMealFolders(),samples=[...DEFAULT_RECIPES,...(await readData('cooking-recipes.json')).recipes].map(r=>({...r,culture:r.culture||'General',foodUnits:r.foodUnits??r.portions,enabled:r.enabled!==false,flavor:mealFlavor(r)}));
- if(samples.length!==60||new Set(samples.map(r=>r.id)).size!==samples.length)throw Error('Incomplete bundled meal catalogue; refresh aborted.');
+ if(!samples.length||new Set(samples.map(r=>r.id)).size!==samples.length)throw Error('Incomplete bundled meal catalogue; refresh aborted.');
  const catalog=cookingRecipes(),items=scopedItems(Object.values(ids));
  const plan=planMealRefresh(samples,catalog,items,ids,removeCustom);
  if(plan.deletes.length){
